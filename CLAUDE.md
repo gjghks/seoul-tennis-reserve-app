@@ -388,4 +388,4 @@ Every date/time is interpreted, displayed and compared in KST, regardless of the
 Service worker via Serwist (`@serwist/next`). Manifest at `public/manifest.json`. Install prompt component at `components/pwa/InstallPrompt.tsx`.
 
 ### Cron Jobs
-Scheduled via [cron-job.org](https://cron-job.org) (external cron service). Cron routes at `app/api/cron/` are triggered by HTTP GET from cron-job.org on configured schedules. All cron endpoints require `Authorization: Bearer ${CRON_SECRET}` header. `vercel.json` contains only region config (`icn1`), not cron entries.
+Scheduled via [cron-job.org](https://cron-job.org) (external cron service). Cron routes at `app/api/cron/` are triggered by HTTP GET from cron-job.org on configured schedules. All cron endpoints require `Authorization: Bearer ${CRON_SECRET}` header. `check-alerts` additionally runs every 10 minutes (06:02–22:52 KST) from the server's `seoul-tennis-alerts.timer` (see `DEPLOY.md`). `vercel.json` contains only region config (`icn1`), not cron entries.

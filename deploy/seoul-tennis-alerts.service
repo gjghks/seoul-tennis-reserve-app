@@ -1,0 +1,10 @@
+[Unit]
+Description=Check court openings and send push alerts
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+ExecStart=/opt/seoul-tennis/deploy/check-alerts.sh
+TimeoutStartSec=2min

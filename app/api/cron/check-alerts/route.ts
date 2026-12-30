@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { fetchTennisDataWithStatuses, type SeoulService } from '@/lib/seoulApi';
+import { fetchTennisAvailability, getServedDataMeta, type SeoulService } from '@/lib/seoulApi';
 import { createServiceRoleClient } from '@/lib/supabaseServer';
 import { isCourtAvailable } from '@/lib/utils/courtStatus';
 import { alertCovers, isNewRound } from '@/lib/utils/savedCourt';
@@ -45,15 +45,38 @@ type QueuedNotification = {
   payload: NotificationPayload;
 };
 
+// 10분마다 실행되므로 앱이 함께 쓰는 30분 캐시보다 새로운 데이터를 받는다.
+const MAX_DATA_AGE_MS = 5 * 60 * 1000;
+
+// 인기 코트는 취소와 예약이 반복된다. 같은 코트의 빈자리는 회원마다 한 시간에 한 번만 알린다(새 회차는 제외).
+// 서버가 한 대라 메모리에 두며, 다시 시작하면 초기화된다.
+const REOPEN_COOLDOWN_MS = 60 * 60 * 1000;
+const lastReopenPushAt = new Map<string, number>();
+
+function inReopenCooldown(key: string, now: Date): boolean {
+  for (const [k, sentAt] of lastReopenPushAt) {
+    if (now.getTime() - sentAt >= REOPEN_COOLDOWN_MS) lastReopenPushAt.delete(k);
+  }
+  return lastReopenPushAt.has(key);
+}
+
 export async function GET(request: Request) {
   if (!verifyCronSecret(request.headers.get('authorization'))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   try {
-    const services = await fetchTennisDataWithStatuses();
+    const services = await fetchTennisAvailability(MAX_DATA_AGE_MS);
     if (services.length === 0) {
       return NextResponse.json({ error: 'No data from Seoul API' }, { status: 502 });
+    }
+    // 서울시 API 장애로 옛 데이터를 받았다. 비교하면 이미 마감된 코트를 열렸다고 알리게 된다.
+    // 일부 페이지가 빠진 목록도 비교하지 않는다. 저장한 코트가 없어진 것으로 보고 다른 코트를 알리게 된다.
+    // 상태를 저장하지 않으므로 다음 실행이 이어서 비교한다.
+    const { isStale, isPartial } = getServedDataMeta();
+    if (isStale || isPartial) {
+      console.warn('Check alerts skipped: incomplete Seoul API data', { isStale, isPartial });
+      return NextResponse.json({ ok: true, skipped: 'incomplete-data' });
     }
 
     const supabase = createServiceRoleClient();
@@ -119,6 +142,7 @@ export async function GET(request: Request) {
     const districtAlerts = (districtAlertResult.data ?? []) as AlertSettingRow[];
 
     const notifications: QueuedNotification[] = [];
+    const reopenKeys: string[] = [];
 
     // 새 회차는 한 시설의 여러 코트가 한꺼번에 열리므로 회원·시설마다 알림을 하나로 묶는다.
     const openedByUserFacility = new Map<string, { userId: string; courts: Map<string, SeoulService> }>();
@@ -139,15 +163,26 @@ export async function GET(request: Request) {
     }
 
     for (const { userId, courts } of openedByUserFacility.values()) {
+      for (const id of courts.keys()) {
+        if (newRoundIds.has(id)) continue;
+        const key = `${userId}|${id}`;
+        if (inReopenCooldown(key, now)) courts.delete(id);
+        else reopenKeys.push(key);
+      }
+      if (courts.size === 0) continue;
       const [court] = courts.values();
+      const ids = Array.from(courts.keys());
+      const isOpening = ids.some((id) => newRoundIds.has(id));
+      const isFreedSlot = ids.every((id) => previousStatusMap.get(id)?.includes('마감'));
+      const name = courts.size === 1 ? court.SVCNM.trim() : `${court.PLACENM}에서 알림을 켠 코트 ${courts.size}건`;
       const districtSlug = KOREAN_TO_SLUG[court.AREANM];
       notifications.push({
         userId,
         payload: {
-          title: '🎾 접수 시작!',
-          body: courts.size === 1
-            ? `${court.SVCNM.trim()} 예약 접수가 시작되었습니다`
-            : `${court.PLACENM}에서 알림을 켠 코트 ${courts.size}건의 예약 접수가 시작되었습니다`,
+          title: isOpening ? '🎾 접수 시작!' : isFreedSlot ? '🎾 빈자리 알림' : '🎾 예약 가능 알림',
+          body: isOpening
+            ? `${name} 예약 접수가 시작되었습니다`
+            : `${name}${isFreedSlot ? '에 빈자리가 생겼습니다' : ' 지금 예약할 수 있습니다'}`,
           url: districtSlug ? `/${districtSlug}/${court.SVCID}` : `/${court.SVCID}`,
           svcUrl: courts.size === 1 ? court.SVCURL || undefined : undefined,
         },
@@ -159,6 +194,11 @@ export async function GET(request: Request) {
       const districtName = SLUG_TO_KOREAN[districtSlug];
       if (!districtName) {
         continue;
+      }
+      if (!newlyAvailableCourts.some((court) => court.AREANM === districtName && newRoundIds.has(court.SVCID))) {
+        const key = `${alert.user_id}|${districtSlug}`;
+        if (inReopenCooldown(key, now)) continue;
+        reopenKeys.push(key);
       }
 
       notifications.push({
@@ -194,6 +234,27 @@ export async function GET(request: Request) {
       existing.push(subscription);
       subscriptionsByUser.set(subscription.user_id, existing);
     }
+
+    // 보내기 전에 상태부터 저장한다. 저장하지 못하면 다음 실행에서 같은 알림을 또 보내게 된다.
+    const nowIso = new Date().toISOString();
+    const cacheUpsertRows = services.filter((court) => !court.SVCID.startsWith('INDEP_')).map((court) => ({
+      svc_id: court.SVCID,
+      status: court.SVCSTATNM,
+      svc_name: court.SVCNM,
+      district: court.AREANM,
+      updated_at: nowIso,
+    }));
+
+    const { error: upsertCacheError } = await supabase
+      .from('court_status_cache')
+      .upsert(cacheUpsertRows, { onConflict: 'svc_id' });
+
+    if (upsertCacheError) {
+      console.error('Failed to update court status cache:', upsertCacheError);
+      return NextResponse.json({ error: 'DB write failed' }, { status: 500 });
+    }
+
+    for (const key of reopenKeys) lastReopenPushAt.set(key, now.getTime());
 
     const expiredEndpoints = new Set<string>();
     let sentCount = 0;
@@ -244,24 +305,6 @@ export async function GET(request: Request) {
       if (deleteExpiredError) {
         console.error('Failed to delete expired push subscriptions:', deleteExpiredError);
       }
-    }
-
-    const nowIso = new Date().toISOString();
-    const cacheUpsertRows = services.filter((court) => !court.SVCID.startsWith('INDEP_')).map((court) => ({
-      svc_id: court.SVCID,
-      status: court.SVCSTATNM,
-      svc_name: court.SVCNM,
-      district: court.AREANM,
-      updated_at: nowIso,
-    }));
-
-    const { error: upsertCacheError } = await supabase
-      .from('court_status_cache')
-      .upsert(cacheUpsertRows, { onConflict: 'svc_id' });
-
-    if (upsertCacheError) {
-      console.error('Failed to update court status cache:', upsertCacheError);
-      return NextResponse.json({ error: 'DB write failed' }, { status: 500 });
     }
 
     return NextResponse.json({

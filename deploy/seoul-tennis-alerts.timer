@@ -1,0 +1,9 @@
+[Unit]
+Description=Push-alert check every 10 minutes, 06:02-22:52 KST
+
+[Timer]
+OnCalendar=*-*-* 06..22:02/10:00 Asia/Seoul
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target

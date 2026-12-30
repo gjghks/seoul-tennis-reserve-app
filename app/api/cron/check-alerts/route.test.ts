@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-const m = vi.hoisted(() => ({ services: [] as unknown[], tables: {} as Record<string, unknown[]>, send: vi.fn(), upsert: vi.fn() }));
-vi.mock('@/lib/seoulApi', () => ({ fetchTennisDataWithStatuses: async () => m.services }));
+const m = vi.hoisted(() => ({ services: [] as unknown[], tables: {} as Record<string, unknown[]>, send: vi.fn(), upsert: vi.fn(), fetch: vi.fn(), stale: false, partial: false, upsertError: null as unknown }));
+vi.mock('@/lib/seoulApi', () => ({
+  fetchTennisAvailability: async (maxAge: number) => { m.fetch(maxAge); return m.services; },
+  getServedDataMeta: () => ({ isStale: m.stale, isPartial: m.partial }),
+}));
 vi.mock('@/lib/cronAuth', () => ({ verifyCronSecret: () => true }));
 vi.mock('@/lib/webPush', () => ({ getWebPush: () => ({ sendNotification: m.send }), isSubscriptionGone: () => false }));
 vi.mock('@/lib/supabaseServer', () => ({
@@ -12,7 +15,7 @@ vi.mock('@/lib/supabaseServer', () => ({
         select: () => query,
         eq: (col: string, v: unknown) => { rows = rows.filter((r) => r[col] === v); return query; },
         in: (col: string, v: unknown[]) => { rows = rows.filter((r) => v.includes(r[col])); return query; },
-        upsert: async (v: unknown) => { m.upsert(v); return { error: null }; },
+        upsert: async (v: unknown) => { m.upsert(v); return { error: m.upsertError }; },
         then: (resolve: (v: unknown) => void) => resolve({ data: rows, error: null }),
       };
       return query;
@@ -28,6 +31,11 @@ const run = async () => (await import('./route')).GET(new Request('http://x'));
 const bodies = () => m.send.mock.calls.map(([sub, payload]) => [sub.endpoint, JSON.parse(payload).body, JSON.parse(payload).url]);
 
 beforeEach(() => {
+  vi.resetModules();
+  m.stale = false;
+  m.partial = false;
+  m.upsertError = null;
+  m.upsert.mockReset();
   vi.useFakeTimers({ now: new Date('2026-12-25T10:05:00+09:00'), toFake: ['Date'] });
   m.send.mockReset().mockResolvedValue({});
   m.tables = {
@@ -65,4 +73,69 @@ it('sends nothing on a first run with an empty status record', async () => {
   m.services = [court('NEW7', '1/1~1/15장충테니스장 7번코트(주말 및 공휴일)')];
   await run();
   expect(m.send).not.toHaveBeenCalled();
+});
+
+const reopened = () => {
+  m.tables.court_status_cache = [{ svc_id: 'OLD', status: '예약마감' }];
+  m.services = [court('OLD', '12/16~12/31장충테니스장 7번코트(주말 및 공휴일)', '접수중', '2026-12-10 10:00:00.0')];
+};
+
+it('asks for data newer than the shared 30-minute cache', async () => {
+  reopened();
+  await run();
+  expect(m.fetch.mock.lastCall?.[0]).toBeLessThanOrEqual(5 * 60_000);
+});
+
+it.each(['stale', 'partial'] as const)('neither compares nor records %s data', async (kind) => {
+  reopened();
+  m[kind] = true;
+  const response = await run();
+  expect(response.status).toBe(200);
+  expect(m.send).not.toHaveBeenCalled();
+  expect(m.upsert).not.toHaveBeenCalled();
+});
+
+it('sends nothing when the new status cannot be saved, so a push is never repeated', async () => {
+  reopened();
+  m.upsertError = { message: 'down' };
+  expect((await run()).status).toBe(500);
+  expect(m.send).not.toHaveBeenCalled();
+});
+
+it('says a cancelled slot is free instead of calling it a new opening', async () => {
+  reopened();
+  await run();
+  expect(bodies()[0][1]).toContain('빈자리');
+});
+
+it('does not call it a cancelled slot when a suspended court resumes', async () => {
+  reopened();
+  m.tables.court_status_cache = [{ svc_id: 'OLD', status: '예약일시중지' }];
+  await run();
+  expect(bodies()[0][1]).toContain('지금 예약할 수 있습니다');
+});
+
+it('still announces another court of the facility within the hour', async () => {
+  const name8 = '12/16~12/31장충테니스장 8번코트(주말 및 공휴일)';
+  m.tables.alert_settings.push(alert('u1', 'OLD8', name8));
+  reopened();
+  await run();
+  m.tables.court_status_cache.push({ svc_id: 'OLD8', status: '예약마감' });
+  m.services.push(court('OLD8', name8, '접수중', '2026-12-10 10:00:00.0'));
+  await run();
+  expect(bodies().map(([, body]) => body)).toEqual([expect.stringContaining('7번코트'), `${name8}에 빈자리가 생겼습니다`]);
+});
+
+it('limits repeated free-slot pushes for a court to one an hour, but never holds back a new round', async () => {
+  reopened();
+  await run();
+  await run();
+  expect(m.send).toHaveBeenCalledTimes(1);
+  m.services = [court('NEW7', '1/1~1/15장충테니스장 7번코트(주말 및 공휴일)')];
+  await run();
+  expect(m.send).toHaveBeenCalledTimes(2);
+  vi.setSystemTime(new Date('2026-12-25T11:06:00+09:00'));
+  reopened();
+  await run();
+  expect(m.send).toHaveBeenCalledTimes(3);
 });

@@ -18,6 +18,7 @@
 | 컨테이너 | `deploy/docker-compose.yml` — `app`(127.0.0.1:3000) + `cloudflared` |
 | 도메인 | 등록: Vercel registrar / 네임서버: Cloudflare |
 | 크론 | cron-job.org → `https://seoul-tennis.com/api/cron/*` (`Authorization: Bearer $CRON_SECRET`) |
+| 알림 확인 | 서버 `seoul-tennis-alerts.timer` → `deploy/check-alerts.sh` (06:02~22:52 KST, 10분마다). 정각의 cron-job.org 실행과 겹치지 않게 2분부터 돈다. 결과: `journalctl -u seoul-tennis-alerts.service -n 20` |
 
 ### Cloudflare 캐시 규칙 (zone `seoul-tennis.com`)
 
@@ -130,6 +131,7 @@ pg_restore --data-only --schema=public --table=reviews -d "<DB URL>" db.dump   #
 4. `deploy/deploy.sh master`
    - 백업: `sudo apt-get install -y age`, `~/.config/seoul-tennis-backup/` 배치 후
      `sudo cp deploy/seoul-tennis-backup.{service,timer} /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now seoul-tennis-backup.timer`
+   - 알림 확인: `sudo cp deploy/seoul-tennis-alerts.{service,timer} /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now seoul-tennis-alerts.timer`
 5. GitHub 배포 키 공개키를 `authorized_keys`에 forced command로 등록하고 secrets(`ORACLE_HOST`, `ORACLE_HOST_FINGERPRINT`) 갱신
 
 ## 비용 가드

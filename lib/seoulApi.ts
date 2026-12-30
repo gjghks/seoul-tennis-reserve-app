@@ -291,8 +291,8 @@ export function getCachedTennisData(): TennisDataCache | null {
     return tennisDataCache;
 }
 
-function isCacheFresh(): boolean {
-    return !!tennisDataCache && (Date.now() - tennisDataCache.timestamp) < CACHE_TTL_MS;
+function isCacheFresh(maxAgeMs: number): boolean {
+    return !!tennisDataCache && (Date.now() - tennisDataCache.timestamp) < maxAgeMs;
 }
 
 /**
@@ -334,7 +334,11 @@ function getServiceRoleClient() {
  * when the Seoul API is down (survives cold starts / fresh deploys, unlike the
  * per-instance in-memory cache). Best-effort: never throws into the caller.
  */
+let lastSnapshotAt = 0;
+
 async function persistSnapshot(courts: SeoulService[]): Promise<void> {
+    // 알림 확인이 10분마다 새로 받아도 큰 행을 매번 다시 쓰지 않는다.
+    if (Date.now() - lastSnapshotAt < CACHE_TTL_MS) return;
     // `next build` runs several workers that each fetch the list, and all of them would upsert the
     // same large row at once. That stalled the production DB on 2026-12-30. Runtime writes it soon after.
     if (process.env.NEXT_PHASE === 'phase-production-build') return;
@@ -348,6 +352,7 @@ async function persistSnapshot(courts: SeoulService[]): Promise<void> {
                 { onConflict: 'id' },
             );
         if (error) console.error('Failed to persist tennis snapshot:', error.message);
+        else lastSnapshotAt = Date.now();
     } catch (error) {
         console.error('Unexpected error persisting tennis snapshot:', error);
     }
@@ -374,8 +379,9 @@ async function readSnapshot(): Promise<{ data: SeoulService[]; updatedAt: number
     }
 }
 
-export async function fetchTennisAvailability(): Promise<SeoulService[]> {
-    if (isCacheFresh()) {
+/** @param maxAgeMs 이보다 오래된 메모리 캐시는 쓰지 않는다. 알림 확인처럼 더 새로운 상태가 필요할 때만 줄인다. */
+export async function fetchTennisAvailability(maxAgeMs: number = CACHE_TTL_MS): Promise<SeoulService[]> {
+    if (isCacheFresh(maxAgeMs)) {
         setServedMeta(tennisDataCache!.timestamp, false, tennisDataCache!.isPartial ?? false);
         return tennisDataCache!.data;
     }
@@ -449,6 +455,14 @@ export async function fetchTennisAvailability(): Promise<SeoulService[]> {
             );
 
             const allCourts = prepareCourts(tennisServices);
+
+            // 새 데이터를 일찍 요청한 호출이 불완전한 응답을 받았다. 아직 유효한 온전한 목록을
+            // 덮어쓰지 않고, 받은 행은 그 호출에만 돌려준다.
+            const isDegraded = isPartial || tennisServices.length < SNAPSHOT_MIN_SEOUL_COURTS;
+            if (isDegraded && isCacheFresh(CACHE_TTL_MS) && !tennisDataCache!.isPartial) {
+                setServedMeta(Date.now(), false, true);
+                return allCourts;
+            }
 
             tennisDataCache = {
                 data: allCourts,
