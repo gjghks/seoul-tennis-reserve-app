@@ -335,6 +335,9 @@ function getServiceRoleClient() {
  * per-instance in-memory cache). Best-effort: never throws into the caller.
  */
 async function persistSnapshot(courts: SeoulService[]): Promise<void> {
+    // `next build` runs several workers that each fetch the list, and all of them would upsert the
+    // same large row at once. That stalled the production DB on 2026-12-30. Runtime writes it soon after.
+    if (process.env.NEXT_PHASE === 'phase-production-build') return;
     try {
         const client = getServiceRoleClient();
         if (!client) return;
