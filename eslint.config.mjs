@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
         varsIgnorePattern: "^_",
         destructuredArrayIgnorePattern: "^_",
       }],
+      // New/stricter in eslint-plugin-react-hooks 7.1 (via eslint-config-next 16.5): 12 existing hits.
+      // Warn until those components are reworked, then drop these overrides.
+      "react-hooks/set-state-in-effect": "warn",
+      "react-hooks/preserve-manual-memoization": "warn",
+      "react-hooks/static-components": "warn",
     },
   },
   // Override default ignores of eslint-config-next.

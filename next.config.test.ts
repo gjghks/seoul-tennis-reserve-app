@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { NextConfig } from 'next';
+import nextPkg from 'next/package.json';
+import sharp from 'sharp';
 
 async function loadImages() {
   vi.resetModules();
@@ -9,11 +11,21 @@ async function loadImages() {
   return config.images!;
 }
 
+function isAtLeast(version: string, min: [number, number, number]) {
+  const parts = version.split('-')[0].split('.').map(Number);
+  const i = min.findIndex((m, idx) => parts[idx] !== m);
+  return i === -1 || parts[i] > min[i];
+}
+
 afterEach(() => vi.unstubAllEnvs());
 
 describe('next.config images', () => {
-  it('disables the /_next/image endpoint while next/sharp have known RCE advisories', async () => {
-    expect((await loadImages()).unoptimized).toBe(true);
+  // Image optimizer RCE advisories: GHSA-2xp9-vwfh-vxw4, GHSA-2464-fhr4-w9xw, GHSA-7qx7-33qx-rqx2 (next),
+  // GHSA-wq5f-xc86-pv6w (sharp). /_next/image may only be on with the patched versions installed.
+  it('serves /_next/image only with patched next and sharp versions', async () => {
+    expect((await loadImages()).unoptimized).toBeFalsy();
+    expect(isAtLeast(nextPkg.version, [16, 4, 5])).toBe(true);
+    expect(isAtLeast(sharp.versions.sharp!, [0, 35, 5])).toBe(true);
   });
 
   it('allows only this project\'s public storage, never every Supabase project', async () => {

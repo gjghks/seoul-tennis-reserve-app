@@ -108,10 +108,8 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
-    // Turns /_next/image off (404). next 16.2.6 + sharp 0.34.5 have published RCE advisories in the
-    // optimizer (GHSA-2xp9-vwfh-vxw4, GHSA-2464-fhr4-w9xw, GHSA-7qx7-33qx-rqx2).
-    // Remove only after next >= 16.4.5 and sharp >= 0.35.5 are deployed.
-    unoptimized: true,
+    // Never enable the optimizer on next < 16.4.5 or sharp < 0.35.5 (published RCE advisories);
+    // next.config.test.ts enforces it. Emergency switch if a new one appears: `unoptimized: true`.
     minimumCacheTTL: 2678400, // 31 days
     deviceSizes: [640, 750, 828],
     imageSizes: [80, 256],
