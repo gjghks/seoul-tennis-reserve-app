@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import useSWR from 'swr';
 import { useThemeClass } from '@/lib/cn';
 import { useScrollFade } from '@/lib/hooks/useScrollFade';
@@ -31,10 +31,10 @@ interface WeatherResponse {
 interface CityDataWeatherResponse {
   area: string;
   weather: {
-    temp: number;
-    sensibleTemp: number;
-    humidity: number;
-    windSpeed: number;
+    temp: number | null;
+    sensibleTemp: number | null;
+    humidity: number | null;
+    windSpeed: number | null;
     precipType: string;
     uvIndex: string;
     uvIndexLevel: string;
@@ -42,7 +42,7 @@ interface CityDataWeatherResponse {
     sunrise: string;
     sunset: string;
     pcpMsg: string;
-    forecast24h: { time: string; temp: number; rainChance: number; sky: string; precipitation: string }[];
+    forecast24h: { time: string; temp: number | null; rainChance: number; sky: string; precipitation: string }[];
   } | null;
 }
 
@@ -214,9 +214,14 @@ export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, dis
   }
 
   // Resolved values: prefer primary, fall back to city-data
-  const temperature = primaryOk ? data.temperature! : cityW!.temp;
+  const temperature = primaryOk ? data.temperature! : cityW!.temp!;
   const humidity = primaryOk ? data.humidity : hasCityWeather ? cityW!.humidity : null;
   const windSpeed = primaryOk ? data.windSpeed : hasCityWeather ? cityW!.windSpeed : null;
+  const details = [
+    humidity !== null && `습도 ${humidity}%`,
+    windSpeed !== null && `바람 ${windSpeed}m/s`,
+    cityW?.sensibleTemp != null && `체감 ${Math.round(cityW.sensibleTemp)}°C`,
+  ].filter((detail): detail is string => Boolean(detail));
   const cityDataSky = resolveCityDataSky(cityW?.precipType, cityW?.forecast24h?.[0]?.sky);
   const sky = (primaryOk && data.sky) ? data.sky : (primaryOk ? cityDataSky ?? data.sky : cityDataSky);
   const rainfall = primaryOk ? data.rainfall : null;
@@ -257,15 +262,12 @@ export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, dis
             'flex items-center gap-1.5 text-[11px] font-bold text-black/60 dark:text-slate-400',
             'flex items-center gap-1.5 text-[11px] text-gray-400 dark:text-slate-500'
           )}>
-            {humidity !== null && <span>습도 {humidity}%</span>}
-            {humidity !== null && windSpeed !== null && <span>·</span>}
-            {windSpeed !== null && <span>바람 {windSpeed}m/s</span>}
-            {uvData?.sensibleTemp !== undefined && (
-              <>
-                <span>·</span>
-                <span>체감 {Math.round(uvData.sensibleTemp)}°C</span>
-              </>
-            )}
+            {details.map((detail, i) => (
+              <Fragment key={detail}>
+                {i > 0 && <span>·</span>}
+                <span>{detail}</span>
+              </Fragment>
+            ))}
           </div>
         </div>
 
@@ -461,7 +463,7 @@ export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, dis
                         {resolveForecastIcon(f.sky, f.precipitation)}
                       </span>
                       <span className={themeClass('text-[11px] font-black text-black dark:text-slate-100', 'text-[11px] font-semibold text-gray-700 dark:text-slate-200')}>
-                        {f.temp}°
+                        {f.temp === null ? '–' : `${f.temp}°`}
                       </span>
                       {f.rainChance > 0 && (
                         <span className={themeClass('text-[9px] font-bold text-[#3b82f6]', 'text-[9px] text-blue-500')}>

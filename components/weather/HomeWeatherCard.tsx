@@ -41,7 +41,7 @@ const dustAlertFetcher = async (url: string): Promise<SeoulDustAlertStatus> => {
 interface CityWeatherData {
   area: string;
   weather: {
-    sensibleTemp: number;
+    sensibleTemp: number | null;
     uvIndex: string;
     uvIndexLevel: string;
     sunrise: string;
@@ -71,7 +71,7 @@ function resolveTennisMessage(
   if (dustAlertLevel === '경보') return `미세먼지 경보${suffix} 야외 활동을 자제하세요`;
   if (dustAlertLevel === '주의보') return `미세먼지 주의보${suffix} 실내 코트를 추천합니다`;
   if (airGrade && isAirQualityBad(airGrade)) return '미세먼지 주의! 실내 코트를 추천합니다';
-  if (temperature < 0) return '체감 온도가 낮아요. 방한 준비를 하세요';
+  if (temperature < 0) return '기온이 낮아요. 방한 준비를 하세요';
   if (temperature > 33) return '무더위 주의! 충분한 수분을 섭취하세요';
   if (sky === '맑음' && temperature >= 5 && temperature <= 30) return '테니스 하기 좋은 날씨예요!';
   return '오늘의 테니스장을 확인해보세요';
@@ -151,7 +151,7 @@ export default function HomeWeatherCard({ nx, ny }: HomeWeatherCardProps) {
 
   const cw = cityWeather?.weather;
   const sensibleTemp = cw?.sensibleTemp;
-  const showSensible = sensibleTemp !== undefined && Math.abs(sensibleTemp - data.temperature) >= 2;
+  const showSensible = sensibleTemp != null && Math.abs(sensibleTemp - data.temperature) >= 2;
 
   const details: string[] = [];
   if (showSensible) details.push(`체감 ${Math.round(sensibleTemp)}°C`);

@@ -545,11 +545,12 @@ export function findNearestAreas(lat: number, lng: number, count = 5): SeoulArea
     .slice(0, count);
 }
 
+// 서울시 API는 측정값을 비워 보낼 때가 있다. 0으로 바꾸면 실제 값처럼 보이므로 null로 둔다.
 export interface CityWeatherInfo {
-  temp: number;
-  sensibleTemp: number;
-  humidity: number;
-  windSpeed: number;
+  temp: number | null;
+  sensibleTemp: number | null;
+  humidity: number | null;
+  windSpeed: number | null;
   windDirection: string;
   precipitation: string;
   precipType: string;
@@ -568,7 +569,7 @@ export interface CityWeatherInfo {
   airIndexMain: string;
   airMsg: string;
   sky: string | null;
-  forecast24h: { time: string; temp: number; rainChance: number; sky: string; precipitation: string }[];
+  forecast24h: { time: string; temp: number | null; rainChance: number; sky: string; precipitation: string }[];
   weatherTime: string;
 }
 
@@ -599,16 +600,11 @@ export function extractWeather(cityData: CityData): CityWeatherInfo | null {
   const weather = cityData.WEATHER_STTS?.[0];
   if (!weather) return null;
 
-  const temp = parseNumber(weather.TEMP);
-  const sensibleTemp = parseNumber(weather.SENSIBLE_TEMP);
-  const humidity = parseNumber(weather.HUMIDITY);
-  const windSpeed = parseNumber(weather.WIND_SPD);
-
   return {
-    temp: temp ?? 0,
-    sensibleTemp: sensibleTemp ?? 0,
-    humidity: humidity ?? 0,
-    windSpeed: windSpeed ?? 0,
+    temp: parseNumber(weather.TEMP),
+    sensibleTemp: parseNumber(weather.SENSIBLE_TEMP),
+    humidity: parseNumber(weather.HUMIDITY),
+    windSpeed: parseNumber(weather.WIND_SPD),
     windDirection: weather.WIND_DIRCT,
     precipitation: weather.PRECIPITATION,
     precipType: weather.PRECPT_TYPE,
@@ -629,7 +625,7 @@ export function extractWeather(cityData: CityData): CityWeatherInfo | null {
     sky: weather.PRECPT_TYPE || null,
     forecast24h: (weather.FCST24HOURS ?? []).map(item => ({
       time: item.FCST_DT,
-      temp: parseNumber(item.TEMP) ?? 0,
+      temp: parseNumber(item.TEMP),
       rainChance: parseInteger(item.RAIN_CHANCE),
       sky: item.SKY_STTS,
       precipitation: item.PRECIPITATION,
