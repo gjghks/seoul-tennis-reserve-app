@@ -68,9 +68,14 @@ values ('review-images', 'review-images', true)
 on conflict (id) do nothing;
 
 -- Storage RLS policies for review-images bucket
-create policy "Anyone can view review images"
+-- Images load through public URLs, which skip RLS. SELECT only controls the Storage list/delete APIs.
+create policy "Users can view their own uploaded images"
 on storage.objects for select
-using (bucket_id = 'review-images');
+to authenticated
+using (
+  bucket_id in ('record-images', 'review-images')
+  and (storage.foldername(name))[1] = (select auth.uid())::text
+);
 
 create policy "Authenticated users can upload review images"
 on storage.objects for insert
@@ -384,10 +389,6 @@ create policy "Users can delete their own records" on public.game_records
 insert into storage.buckets (id, name, public)
 values ('record-images', 'record-images', true)
 on conflict (id) do nothing;
-
-create policy "Anyone can view record images"
-  on storage.objects for select
-  using (bucket_id = 'record-images');
 
 create policy "Authenticated users can upload record images"
   on storage.objects for insert
