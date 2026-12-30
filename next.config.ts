@@ -34,6 +34,19 @@ function buildDistrictRedirects() {
 // STRICT_CSP mirrors the Vercel production CSP (drops http:// dev-only sources).
 const strictCsp = !!process.env.VERCEL || process.env.STRICT_CSP === '1';
 
+// Only this project's public storage. '**.supabase.co' would let anyone host files on their own
+// Supabase project and have our server fetch and decode them.
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const supabaseImagePatterns = supabaseUrl
+  ? [
+      {
+        protocol: 'https' as const,
+        hostname: new URL(supabaseUrl).hostname,
+        pathname: '/storage/v1/object/public/**',
+      },
+    ]
+  : [];
+
 const nextConfig: NextConfig = {
   ...(process.env.BUILD_STANDALONE === '1' ? { output: 'standalone' as const } : {}),
   turbopack: {},
@@ -95,6 +108,10 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
+    // Turns /_next/image off (404). next 16.2.6 + sharp 0.34.5 have published RCE advisories in the
+    // optimizer (GHSA-2xp9-vwfh-vxw4, GHSA-2464-fhr4-w9xw, GHSA-7qx7-33qx-rqx2).
+    // Remove only after next >= 16.4.5 and sharp >= 0.35.5 are deployed.
+    unoptimized: true,
     minimumCacheTTL: 2678400, // 31 days
     deviceSizes: [640, 750, 828],
     imageSizes: [80, 256],
@@ -109,10 +126,7 @@ const nextConfig: NextConfig = {
         protocol: 'http',
         hostname: '**.seoul.go.kr',
       },
-      {
-        protocol: 'https',
-        hostname: '**.supabase.co',
-      },
+      ...supabaseImagePatterns,
       {
         protocol: 'https',
         hostname: '**.nowonsc.kr',
