@@ -10,6 +10,7 @@ import type {
   MatchScore,
   MatchType,
 } from '@/lib/constants/tennis';
+import { toDateTimeLocalValue } from '@/lib/date';
 import { inferResult, validateScore } from '@/lib/utils/tennis';
 
 interface RecordFormProps {
@@ -73,10 +74,7 @@ type RecordFormAction =
     };
 
 function getInitialPlayedAt(initialData?: GameRecord): string {
-  if (initialData?.played_at) {
-    return new Date(initialData.played_at).toISOString().slice(0, 16);
-  }
-  return new Date().toISOString().slice(0, 16);
+  return toDateTimeLocalValue(initialData?.played_at ? new Date(initialData.played_at) : new Date());
 }
 
 function createInitialState(initialData?: GameRecord): RecordFormState {

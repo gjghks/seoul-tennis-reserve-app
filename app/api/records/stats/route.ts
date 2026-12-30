@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabaseServer';
 import type { GameRecord, MatchType, MatchResult, RecordStats } from '@/lib/constants/tennis';
+import { getKSTComponents, getKSTDateString } from '@/lib/date';
 import { calculateWinRate } from '@/lib/utils/tennis';
 
 export async function GET(request: NextRequest) {
@@ -66,16 +67,15 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  const now = new Date();
+  const now = getKSTComponents();
   const monthlyMap = new Map<string, { total: number; wins: number }>();
   for (let i = 11; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const d = new Date(now.year, now.month - 1 - i, 1);
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     monthlyMap.set(key, { total: 0, wins: 0 });
   }
   for (const record of records) {
-    const d = new Date(record.played_at);
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const key = getKSTDateString(new Date(record.played_at)).slice(0, 7);
     const entry = monthlyMap.get(key);
     if (entry) {
       entry.total++;

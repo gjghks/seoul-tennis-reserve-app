@@ -42,3 +42,9 @@ export function getKSTComponents(date?: Date): {
     minutes: kst.getMinutes(),
   };
 }
+
+/** `<input type="datetime-local">` 값. toISOString()은 UTC라서 쓰면 안 되고, 브라우저 로컬 시간이어야 저장 시 원래 시각으로 돌아온다. */
+export function toDateTimeLocalValue(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
