@@ -109,6 +109,11 @@ function resolveUvLabel(value: number): string {
   return '낮음';
 }
 
+/** 자외선 지수(0~11+)를 resolveUvColor가 쓰는 1~5단계로 바꾼다. */
+function uvIndexToLevel(value: number): number {
+  return 1 + [3, 6, 8, 11].filter((min) => value >= min).length;
+}
+
 function resolveAirDiffusionColor(level: number) {
   if (level >= 100) return { bg: 'bg-red-50', text: 'text-red-700', bgNeo: 'bg-[#fca5a5]', textNeo: 'text-black', borderNeo: 'border-black', border: 'border-red-200' };
   return { bg: 'bg-orange-50', text: 'text-orange-700', bgNeo: 'bg-[#fed7aa]', textNeo: 'text-black', borderNeo: 'border-black', border: 'border-orange-200' };
@@ -185,8 +190,8 @@ export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, dis
   const { data: livingWeather } = useSWR<LivingWeatherData>(livingWeatherUrl, livingWeatherFetcher, {
     revalidateOnFocus: false,
     revalidateOnReconnect: true,
-    refreshInterval: 3 * 60 * 60 * 1000,
-    dedupingInterval: 3 * 60 * 60 * 1000,
+    refreshInterval: 60 * 60 * 1000,
+    dedupingInterval: 60 * 60 * 1000,
     keepPreviousData: true,
   });
 
@@ -359,7 +364,7 @@ export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, dis
             { label: '내일', value: livingWeather.uv.tomorrowMax },
             { label: '모레', value: livingWeather.uv.dayAfterMax },
           ].filter(d => d.value > 0).map(d => {
-            const color = resolveUvColor(String(d.value));
+            const color = resolveUvColor(String(uvIndexToLevel(d.value)));
             return (
               <span
                 key={d.label}

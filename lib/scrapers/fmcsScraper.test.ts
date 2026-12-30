@@ -54,6 +54,17 @@ describe('FMCS_SCRAPE_TARGETS (dfmc)', () => {
   });
 });
 
+describe('FMCS_SCRAPE_TARGETS (efmc)', () => {
+  it('uses the centre codes that replaced EFMC/EFMC04/EFMC06, for every court', () => {
+    const codes = FMCS_SCRAPE_TARGETS.filter((t) => t.district === '은평구').map((t) => [t.svcId, t.companyCode, t.partCode, t.placeCodes]);
+    expect(codes).toEqual([
+      ['INDEP_EP001', 'EFMC01', '15', ['3', '4', '5']],
+      ['INDEP_EP002', 'EFMC01', '19', ['9', '10']],
+      ['INDEP_EP003', 'EFMC01', '23', ['12', '13', '14']],
+    ]);
+  });
+});
+
 describe('resolveTodayStatus', () => {
   it('counts each court that is 예약가능 today', () => {
     expect(resolveTodayStatus([IMUN_COURT_A, IMUN_COURT_B], '2026-09-30')).toEqual({
@@ -175,7 +186,7 @@ describe('scrapeFmcsCourt', () => {
 
     const result = await scrapeFmcsCourt(imun);
 
-    expect(result).toMatchObject({ svcId: 'INDEP_DD002', status: '외부예약', availableSlots: 0, totalSlots: 0 });
+    expect(result).toMatchObject({ svcId: 'INDEP_DD002', status: '외부예약', availableSlots: 0, totalSlots: 0, failed: true });
   });
 
   it('falls back to 외부예약 on a non-2xx response', async () => {

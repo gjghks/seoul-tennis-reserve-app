@@ -46,9 +46,11 @@ export interface FmcsMonthStateItem {
  *   {restPath}/common/company → {restPath}/common/part → {restPath}/common/place
  *
  * Eunpyeong (efmc.or.kr):
- *   EP001 은평구립테니스장: company=EFMC, part=07(테니스장), place=0701/0702/0703 (A/B/C코트)
- *   EP002 장미테니스장: company=EFMC04, part=01(테니스장), place=0101/0102 (A/B코트)
- *   EP003 선정테니스장: company=EFMC06, part=01(테니스장), place=0101/0102/0103/0104 (A~D코트)
+ *   All three are now under company=EFMC01(은평종합스포츠타운); verified 2026-12-30.
+ *   EP001 구민체육센터 구립테니스장: part=15, place=3/4/5 (1~3면)
+ *   EP002 북한산 장미테니스장: part=19, place=9/10 (1~2면)
+ *   EP003 선정테니스장: part=23, place=12/13/14 (1~3면)
+ *   Old company codes EFMC/EFMC04/EFMC06 return {"error":true,"message":"오류"}
  *
  * Dongdaemun (dfmc.kr:8443, restPath=/course/sports/rest — /rest/... returns 404):
  *   DD002 이문체육문화센터: company=DFMC02, part=09(테니스장), place=3/4 (코트A/코트B)
@@ -56,14 +58,14 @@ export interface FmcsMonthStateItem {
  *   (verified 2026-09-29 via common/place; old codes 0901/0301 return {"error":true,"message":"오류"})
  */
 export const FMCS_SCRAPE_TARGETS: FmcsCourtConfig[] = [
-  // 은평구 - 은평구립테니스장 (3 courts → pick first court to determine day availability)
+  // 은평구 - 은평구립테니스장 (3면)
   {
     svcId: 'INDEP_EP001',
     baseUrl: 'https://www.efmc.or.kr',
     restPath: '/rest',
-    companyCode: 'EFMC',
-    partCode: '07',
-    placeCodes: ['0701'],
+    companyCode: 'EFMC01',
+    partCode: '15',
+    placeCodes: ['3', '4', '5'],
     district: '은평구',
   },
   // 은평구 - 장미테니스장
@@ -71,9 +73,9 @@ export const FMCS_SCRAPE_TARGETS: FmcsCourtConfig[] = [
     svcId: 'INDEP_EP002',
     baseUrl: 'https://www.efmc.or.kr',
     restPath: '/rest',
-    companyCode: 'EFMC04',
-    partCode: '01',
-    placeCodes: ['0101'],
+    companyCode: 'EFMC01',
+    partCode: '19',
+    placeCodes: ['9', '10'],
     district: '은평구',
   },
   // 은평구 - 선정테니스장
@@ -81,9 +83,9 @@ export const FMCS_SCRAPE_TARGETS: FmcsCourtConfig[] = [
     svcId: 'INDEP_EP003',
     baseUrl: 'https://www.efmc.or.kr',
     restPath: '/rest',
-    companyCode: 'EFMC06',
-    partCode: '01',
-    placeCodes: ['0101'],
+    companyCode: 'EFMC01',
+    partCode: '23',
+    placeCodes: ['12', '13', '14'],
     district: '은평구',
   },
   // 동대문구 - 이문체육문화센터 (코트A/B)
@@ -128,6 +130,7 @@ function getFallbackResult(svcId: string, scrapedAt: string): ScrapedCourtStatus
     availableSlots: 0,
     totalSlots: 0,
     scrapedAt,
+    failed: true,
   };
 }
 

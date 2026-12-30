@@ -27,6 +27,27 @@ disk_free() { [ "$(df --output=pcent / | tail -1 | tr -dc 0-9)" -lt 85 ]; }
 REBOOT_FLAG="${REBOOT_FLAG:-/var/run/reboot-required}"
 reboot_done() { [ ! -e "$REBOOT_FLAG" ] || [ -n "$(find "$REBOOT_FLAG" -mmin -4320)" ]; }
 
+# External court sites: fail when the last three runs all had a failure (one bad run is normal),
+# or when nothing ran although the container has been up for 6 hours.
+scrape_ok() {
+  local log
+  log=$(docker logs --since 24h "${APP_CONTAINER:-deploy-app-1}" 2>&1 | grep '^\[scrape-external\]' | tail -3)
+  if [ -z "$log" ]; then
+    [ $(( $(date +%s) - $(date -d "$(docker inspect -f '{{.State.StartedAt}}' "${APP_CONTAINER:-deploy-app-1}")" +%s) )) -lt 21600 ]
+    return
+  fi
+  [ "$(grep -c . <<<"$log")" -lt 3 ] || grep -q ' ok$' <<<"$log"
+}
+
+# KMA retires old API versions; the app then answers null without an error. The district is 강남구.
+weather_index_ok() {
+  for _ in 1 2 3; do
+    curl -fsS -m 20 'http://127.0.0.1:3000/api/living-weather?district=%EA%B0%95%EB%82%A8%EA%B5%AC' | grep -q '"uv":{.*"airDiffusion":{' && return 0
+    sleep 10
+  done
+  return 1
+}
+
 check "site"         http_ok https://seoul-tennis.com/
 check "app+database" http_ok http://127.0.0.1:3000/api/popular-courts
 check "backup"       backup_recent
@@ -35,4 +56,6 @@ check "alerts"       alerts_recent
 check "alerts timer" systemctl is-active seoul-tennis-alerts.timer
 check "disk"         disk_free
 check "reboot"       reboot_done
+check "ext. courts"  scrape_ok
+check "weather idx"  weather_index_ok
 exit "$FAILED"

@@ -48,7 +48,7 @@ export async function GET(request: Request) {
     const failedResults = allResults
       .map((result, index) => {
         if (result.status === 'fulfilled') {
-          return null;
+          return result.value.failed ? { svcId: result.value.svcId, error: 'scrape failed' } : null;
         }
 
         return {
@@ -79,14 +79,18 @@ export async function GET(request: Request) {
 
       if (upsertError) {
         console.error('Failed to upsert scraped external statuses:', upsertError);
+        console.log('[scrape-external] failed: db');
         return NextResponse.json({ error: 'DB write failed' }, { status: 500 });
       }
     }
 
+    // deploy/check-health.sh가 이 줄을 읽는다.
+    console.log(failedResults.length ? `[scrape-external] failed: ${failedResults.map((r) => r.svcId).join(',')}` : '[scrape-external] ok');
+
     return NextResponse.json({
       ok: true,
       totalTargets: allTargetIds.length,
-      scrapedCount: successfulResults.length,
+      scrapedCount: allTargetIds.length - failedResults.length,
       failedCount: failedResults.length,
       results: successfulResults,
       errors: failedResults,
@@ -94,6 +98,7 @@ export async function GET(request: Request) {
     });
   } catch (err) {
     console.error('Scrape external cron error:', err);
+    console.log('[scrape-external] failed: error');
     return NextResponse.json({ error: 'Internal error' }, { status: 500 });
   }
 }

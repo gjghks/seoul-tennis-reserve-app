@@ -4,31 +4,23 @@ export interface ScrapedCourtStatus {
   availableSlots: number;
   totalSlots: number;
   scrapedAt: string;
+  /** 가져오지 못해 '외부예약'으로 대신한 결과. */
+  failed?: boolean;
 }
 
 export interface CourtScrapeConfig {
   svcId: string;
   url: string;
-  format: 'jnrent2' | 'myeonmok';
 }
 
 const REQUEST_TIMEOUT_MS = 8_000;
 
+// 중랑구립(INDEP_JN001)·용마폭포공원(INDEP_JN002)은 수집하지 않는다. jnrent2 달력은 자리가 없어도 늘
+// '예약가능 시간확인' 링크를 보여주고, 실제 시간표는 로그인해야 나온다(2026-12-30 확인). '외부예약'으로 둔다.
 export const SCRAPE_TARGETS: CourtScrapeConfig[] = [
-  {
-    svcId: 'INDEP_JN001',
-    url: 'https://jnrent2.jungnangimc.or.kr/page/rent/s01.od.list.php',
-    format: 'jnrent2',
-  },
-  {
-    svcId: 'INDEP_JN002',
-    url: 'https://jnrent2.jungnangimc.or.kr/page/rent/s02.od.list.php',
-    format: 'jnrent2',
-  },
   {
     svcId: 'INDEP_JN003',
     url: 'https://tennis.jungnangimc.or.kr/page/rent/s01.od.list.php',
-    format: 'myeonmok',
   },
 ];
 
@@ -50,6 +42,7 @@ function getFallbackResult(svcId: string, scrapedAt: string): ScrapedCourtStatus
     availableSlots: 0,
     totalSlots: 0,
     scrapedAt,
+    failed: true,
   };
 }
 
@@ -68,23 +61,9 @@ function findTodayCell(html: string, todayLabel: string): string | null {
   return null;
 }
 
-function parseJnrent2Cell(tdHtml: string): Pick<ScrapedCourtStatus, 'status' | 'availableSlots' | 'totalSlots'> {
-  const normalMatches = tdHtml.match(/fn_cote_odchk1\s*\(/g) ?? [];
-  const waitMatches = tdHtml.match(/fn_wait_cote_odchk1\s*\(/g) ?? [];
-  const availableSlots = normalMatches.length + waitMatches.length;
-  const liMatches = tdHtml.match(/<li\b[^>]*>[\s\S]*?<\/li>/gi) ?? [];
-  const totalSlots = liMatches.length > 0 ? liMatches.length : availableSlots;
-
-  return {
-    status: availableSlots > 0 ? '접수중' : '외부예약',
-    availableSlots,
-    totalSlots,
-  };
-}
-
 function parseMyeonmokCell(tdHtml: string): Pick<ScrapedCourtStatus, 'status' | 'availableSlots' | 'totalSlots'> {
   const availableSlots = (tdHtml.match(/<span[^>]*class=["'][^"']*status_y[^"']*["'][^>]*>[\s\S]*?<\/span>/gi) ?? []).length;
-  const closedSlots = (tdHtml.match(/<span[^>]*class=["'][^"']*status_e[^"']*["'][^>]*>[\s\S]*?<\/span>/gi) ?? []).length;
+  const closedSlots = (tdHtml.match(/<span[^>]*class=["'][^"']*status_[er][^"']*["'][^>]*>[\s\S]*?<\/span>/gi) ?? []).length;
   const totalSlots = availableSlots + closedSlots;
 
   let status: ScrapedCourtStatus['status'] = '외부예약';
@@ -131,7 +110,7 @@ export async function scrapeJungrangCourt(config: CourtScrapeConfig): Promise<Sc
       return getFallbackResult(config.svcId, scrapedAt);
     }
 
-    const parsed = config.format === 'jnrent2' ? parseJnrent2Cell(todayCell) : parseMyeonmokCell(todayCell);
+    const parsed = parseMyeonmokCell(todayCell);
 
     return {
       svcId: config.svcId,
