@@ -1,142 +1,58 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import useSWR from 'swr';
-import { useAuth } from '@/contexts/AuthContext';
 import { useThemeClass, cn } from '@/lib/cn';
-import { useToast } from '@/contexts/ToastContext';
 import TournamentCard from '@/components/tournament/TournamentCard';
 import TournamentLifecycleDemo from '@/components/tournament/TournamentLifecycleDemo';
-import TournamentPausedNotice from '@/components/tournament/TournamentPausedNotice';
-import { TOURNAMENT_CREATION_ENABLED } from '@/lib/constants/tournament';
+import type { Tournament } from '@/lib/constants/tournament';
+import { tournamentRequest } from '@/lib/tournament/request';
 import EmptyState from '@/components/ui/EmptyState';
 import Spinner from '@/components/ui/Spinner';
 
-interface Tournament {
-  id: string;
-  creator_id: string;
-  title: string;
-  description: string | null;
-  format: string;
-  match_type: string;
-  scoring_format: string;
-  no_ad_scoring: boolean;
-  max_participants: number;
-  status: string;
-  share_token: string | null;
-  is_public: boolean;
-  draw_type: string;
-  play_date: string | null;
-  location: string | null;
-  district: string | null;
-  court_name: string | null;
-  created_at: string;
-  updated_at: string;
-  participants?: TournamentParticipant[];
-}
-
-interface TournamentParticipant {
-  id: string;
-  tournament_id: string;
-  user_id: string | null;
-  name: string;
-  seed_number: number | null;
-  partner_name: string | null;
-  created_at: string;
-}
-
 interface TournamentListResponse {
-  tournaments?: Tournament[];
-  data?: Tournament[];
-  total?: number;
+  data: (Tournament & { participant_count: number })[];
+  total: number;
 }
 
 const PAGE_SIZE = 12;
 
 const STATUS_OPTIONS = [
   { value: '', label: '전체' },
-  { value: 'registration', label: '모집중' },
+  { value: 'draft', label: '준비중' },
   { value: 'in_progress', label: '진행중' },
-  { value: 'completed', label: '완료' },
+  { value: 'completed', label: '종료' },
+  { value: 'cancelled', label: '취소' },
 ];
 
-const fetcher = async (url: string): Promise<TournamentListResponse> => {
-  const response = await fetch(url);
-  const data = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    throw new Error(data.error || '대회 목록을 불러오지 못했습니다.');
-  }
-
-  return data;
-};
-
 export default function TournamentContent() {
-  const { user } = useAuth();
   const themeClass = useThemeClass();
-  const { showToast } = useToast();
   const router = useRouter();
 
   const [status, setStatus] = useState('');
-  const [myOnly, setMyOnly] = useState(false);
   const [page, setPage] = useState(1);
   const [exampleOpen, setExampleOpen] = useState(false);
 
-  const query = new URLSearchParams({
-    limit: String(page * PAGE_SIZE),
-    offset: '0',
-  });
-
-  if (status) {
-    query.set('status', status);
-  }
-
-  if (myOnly) {
-    query.set('my', 'true');
-  }
-
   const { data, isLoading, error, mutate } = useSWR<TournamentListResponse>(
-    `/api/tournaments?${query.toString()}`,
-    fetcher,
+    `?limit=${page * PAGE_SIZE}${status ? `&status=${status}` : ''}`,
+    (query: string) => tournamentRequest<TournamentListResponse>(query),
     { revalidateOnFocus: false }
   );
 
-  const tournaments = data?.tournaments || data?.data || [];
-  const total = data?.total;
-  const hasMore = typeof total === 'number' ? tournaments.length < total : tournaments.length >= page * PAGE_SIZE;
+  const tournaments = data?.data ?? [];
+  const hasMore = tournaments.length < (data?.total ?? 0);
 
-  const onToggleMyOnly = useCallback(() => {
-    if (!user) {
-      showToast('내 대회 보기는 로그인 후 이용할 수 있습니다.', 'error');
-      router.push('/login?redirect=/tournaments');
-      return;
-    }
-
-    setMyOnly((prev) => !prev);
-    setPage(1);
-  }, [user, showToast, router]);
-
-  const onStatusChange = useCallback((next: string) => {
+  const onStatusChange = (next: string) => {
     setStatus(next);
     setPage(1);
-  }, []);
-
-  const onCreateClick = useCallback(() => {
-    if (!user) {
-      showToast('대진표 생성은 로그인 후 이용할 수 있습니다.', 'error');
-      router.push('/login?redirect=/tournaments/new');
-      return;
-    }
-
-    router.push('/tournaments/new');
-  }, [user, showToast, router]);
+  };
 
   return (
     <div className={cn('container mx-auto px-4 py-6 min-h-screen scrollbar-hide', themeClass('bg-nb-bg', 'bg-gray-50 dark:bg-slate-900'))}>
       <div className="flex items-center justify-between mb-4">
-        <h1 className={cn('text-xl', themeClass('font-black text-black dark:text-slate-100', 'font-bold text-gray-900 dark:text-slate-100'))}>대진표</h1>
+        <h1 className={cn('text-xl', themeClass('font-black text-black dark:text-slate-100', 'font-bold text-gray-900 dark:text-slate-100'))}>내 대회</h1>
         <Link
           href="/guide/tournaments"
           className={cn(
@@ -153,8 +69,6 @@ export default function TournamentContent() {
           <span>사용법</span>
         </Link>
       </div>
-
-      {!TOURNAMENT_CREATION_ENABLED && <TournamentPausedNotice className="mb-6" />}
 
       <div
         className={cn(
@@ -182,19 +96,6 @@ export default function TournamentContent() {
             </option>
           ))}
         </select>
-
-        <button
-          type="button"
-          onClick={onToggleMyOnly}
-          className={cn(
-            'px-4 py-2 rounded-full text-sm font-bold transition-colors',
-            myOnly
-              ? themeClass('bg-black text-white', 'bg-gray-900 text-white')
-              : themeClass('bg-white dark:bg-slate-900 border-2 border-black dark:border-[#f1f3f8] hover:bg-gray-100 dark:hover:bg-slate-700', 'bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-400 hover:bg-gray-50 dark:hover:bg-slate-800')
-          )}
-        >
-          내 대회만 보기
-        </button>
 
         <button
           type="button"
@@ -252,17 +153,15 @@ export default function TournamentContent() {
             <div className="pt-3">
               {exampleOpen && <TournamentLifecycleDemo compact autoPlay />}
             </div>
-            {TOURNAMENT_CREATION_ENABLED && (
-              <Link
-                href="/tournaments/new"
-                className={cn(
-                  'block w-full py-2.5 text-center text-sm font-bold rounded-lg transition-all',
-                  themeClass('bg-black/10 dark:bg-white/10 text-black/60 dark:text-slate-300 hover:bg-black/20 dark:hover:bg-white/20', 'bg-gray-200 dark:bg-slate-700 text-gray-600 dark:text-slate-300 hover:bg-gray-300 dark:hover:bg-slate-600')
-                )}
-              >
-                나도 대진표 만들기 →
-              </Link>
-            )}
+            <Link
+              href="/tournaments/new"
+              className={cn(
+                'block w-full py-2.5 text-center text-sm font-bold rounded-lg transition-all',
+                themeClass('bg-black/10 dark:bg-white/10 text-black/60 dark:text-slate-300 hover:bg-black/20 dark:hover:bg-white/20', 'bg-gray-200 dark:bg-slate-700 text-gray-600 dark:text-slate-300 hover:bg-gray-300 dark:hover:bg-slate-600')
+              )}
+            >
+              나도 대진표 만들기 →
+            </Link>
           </div>
         </div>
       </div>
@@ -284,13 +183,9 @@ export default function TournamentContent() {
       ) : tournaments.length === 0 ? (
         <EmptyState
           icon="🏆"
-          title={myOnly ? '내 대회가 없습니다' : '등록된 대회가 없습니다'}
-          description={
-            !TOURNAMENT_CREATION_ENABLED
-              ? undefined
-              : myOnly ? '직접 대진표를 만들고 참가자를 모집해보세요.' : '첫 대진표를 만들어 경기를 시작해보세요.'
-          }
-          action={TOURNAMENT_CREATION_ENABLED ? { label: '새 대진표 만들기', onClick: onCreateClick } : undefined}
+          title={status ? '이 상태의 대회가 없습니다' : '만든 대회가 없습니다'}
+          description="대진표를 만들어 경기를 시작해보세요. 다른 사람이 만든 대회는 공유 링크로 볼 수 있습니다."
+          action={{ label: '새 대진표 만들기', onClick: () => router.push('/tournaments/new') }}
           className={cn(
             themeClass('bg-white dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8]', 'bg-white dark:bg-slate-800 rounded-2xl border border-gray-100 dark:border-slate-700 shadow-sm')
           )}
@@ -323,27 +218,19 @@ export default function TournamentContent() {
         </>
       )}
 
-      {TOURNAMENT_CREATION_ENABLED && (
-        <Link
-          href="/tournaments/new"
-          onClick={(event) => {
-            if (!user) {
-              event.preventDefault();
-              onCreateClick();
-            }
-          }}
-          className={cn(
-            'fixed bottom-20 right-4 sm:bottom-6 sm:right-6 px-6 py-3 flex items-center justify-center z-40 transition-all gap-2',
-            themeClass(
-              'bg-[#22c55e] text-black border-2 border-black rounded-[5px] shadow-[4px_4px_0px_0px_#000] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_#000] font-black uppercase',
-              'bg-green-600 text-white rounded-full shadow-lg hover:bg-green-700 hover:shadow-xl font-bold'
-            )
-          )}
-        >
-          <span className="text-xl leading-none">+</span>
-          <span>글쓰기</span>
-        </Link>
-      )}
+      <Link
+        href="/tournaments/new"
+        className={cn(
+          'fixed bottom-20 right-4 sm:bottom-6 sm:right-6 px-6 py-3 flex items-center justify-center z-40 transition-all gap-2',
+          themeClass(
+            'bg-[#22c55e] text-black border-2 border-black rounded-[5px] shadow-[4px_4px_0px_0px_#000] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_#000] font-black uppercase',
+            'bg-green-600 text-white rounded-full shadow-lg hover:bg-green-700 hover:shadow-xl font-bold'
+          )
+        )}
+      >
+        <span className="text-xl leading-none">+</span>
+        <span>새 대회</span>
+      </Link>
     </div>
   );
 }

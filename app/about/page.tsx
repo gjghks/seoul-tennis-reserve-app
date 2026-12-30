@@ -20,7 +20,7 @@ const CORE_FEATURES = [
   { emoji: '🤝', title: '매칭', desc: '같이 테니스 칠 파트너를 직접 모집하거나 참여' },
   { emoji: '🏆', title: '래더', desc: 'ELO 랭킹 시스템으로 실력을 증명하고 순위를 올리기' },
   { emoji: '🔄', title: '양도 마켓', desc: '코트 예약을 양도하거나 원하는 시간대의 코트를 구하기' },
-  { emoji: '🏅', title: '대진표', desc: '동호회 대진표 생성·관리, 실시간 스코어 입력, 공유 링크' },
+  { emoji: '🏅', title: '대진표', desc: '동호회 토너먼트 대진 추첨, 점수 입력, 공유 링크' },
 ] as const;
 
 const COURT_DETAIL_FEATURES = [

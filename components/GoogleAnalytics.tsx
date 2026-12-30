@@ -2,10 +2,13 @@
 
 import { useEffect } from 'react';
 import Script from 'next/script';
+import { usePathname } from 'next/navigation';
 
 const GA_TRACKING_ID = process.env.NEXT_PUBLIC_GA_ID;
 
 export default function GoogleAnalytics() {
+  const pathname = usePathname();
+
   useEffect(() => {
     if (!GA_TRACKING_ID) return;
 
@@ -19,7 +22,8 @@ export default function GoogleAnalytics() {
     return () => window.removeEventListener('pageshow', handlePageShow);
   }, []);
 
-  if (!GA_TRACKING_ID) {
+  // 대회 공유 주소는 그 자체가 열람 권한이라 분석 도구로 보내지 않는다.
+  if (!GA_TRACKING_ID || pathname.startsWith('/tournaments/share/')) {
     return null;
   }
 

@@ -1,9 +1,3 @@
-/**
- * 참가자 등록 API가 없고 상세 화면이 응답을 잘못 읽어, 만든 대회를 진행할 수 없다.
- * 두 가지를 고친 뒤 true로 바꾸면 만들기와 참가자 관리가 다시 열린다.
- */
-export const TOURNAMENT_CREATION_ENABLED: boolean = false;
-
 export type TournamentFormat = 'single_elimination' | 'round_robin' | 'round_robin_playoff';
 export type TournamentStatus = 'draft' | 'registration' | 'in_progress' | 'completed' | 'cancelled';
 export type TournamentMatchType =
@@ -16,76 +10,65 @@ export type ScoringFormat = 'games_4' | 'games_6' | 'pro_set_8' | 'tiebreak_10' 
 export type DrawType = 'random' | 'seeded' | 'manual';
 export type BracketMatchStatus = 'pending' | 'in_progress' | 'completed' | 'bye';
 
+/** 화면이 쓰는 대회 정보. 만든 사람 id와 공유 토큰은 들어 있지 않다. */
 export interface Tournament {
   id: string;
-  creator_id: string;
   title: string;
   description: string | null;
-  format: TournamentFormat;
   match_type: TournamentMatchType;
   scoring_format: ScoringFormat;
   no_ad_scoring: boolean;
   max_participants: number;
   status: TournamentStatus;
-  share_token: string;
-  is_public: boolean;
-  draw_type: DrawType;
   play_date: string | null;
   location: string | null;
   district: string | null;
   court_name: string | null;
   court_count: number | null;
-  created_at: string;
+  /** 저장할 때 함께 보내 다른 기기의 변경을 덮어쓰지 않게 한다. */
   updated_at: string;
 }
 
 export interface TournamentParticipant {
   id: string;
-  tournament_id: string;
-  user_id: string | null;
   name: string;
-  seed_number: number | null;
   partner_name: string | null;
-  created_at: string;
-}
-
-export interface BracketScoreSet {
-  participant1: number;
-  participant2: number;
-  tiebreak_participant1?: number;
-  tiebreak_participant2?: number;
-}
-
-export interface BracketScore {
-  sets: BracketScoreSet[];
-  notes?: string;
+  seed_number: number | null;
 }
 
 export interface BracketMatch {
   id: string;
-  tournament_id: string;
   round: number;
   match_number: number;
   participant1_id: string | null;
   participant2_id: string | null;
   winner_id: string | null;
-  score: BracketScore | null;
+  score: { p1: number; p2: number }[] | null;
   status: BracketMatchStatus;
   next_match_id: string | null;
   court_number: number | null;
-  completed_at: string | null;
-  created_at: string;
+}
+
+export interface SharedTournament {
+  tournament: Tournament;
+  participants: TournamentParticipant[];
+  matches: BracketMatch[];
+}
+
+/** 만든 사람이 받는 응답. */
+export interface OwnedTournament extends SharedTournament {
+  share_token: string | null;
 }
 
 export const TOURNAMENT_FORMAT_LABELS: Record<TournamentFormat, string> = {
-  single_elimination: '싱글 엘리미네이션',
+  single_elimination: '토너먼트',
   round_robin: '라운드 로빈 (리그전)',
   round_robin_playoff: '라운드 로빈 + 결선',
 };
 
 export const TOURNAMENT_STATUS_LABELS: Record<TournamentStatus, string> = {
-  draft: '임시저장',
-  registration: '참가 모집',
+  draft: '준비중',
+  registration: '준비중',
   in_progress: '진행중',
   completed: '종료',
   cancelled: '취소',

@@ -94,9 +94,10 @@ To skip in emergencies: `git push --no-verify` (use with caution)
 | `/transfers` | `app/transfers/page.tsx` | Court transfer market |
 | `/transfers/new` | `app/transfers/new/page.tsx` | Create transfer listing |
 | `/transfers/[id]` | `app/transfers/[id]/page.tsx` | Transfer detail (interest, contact reveal) |
-| `/tournaments` | `app/tournaments/page.tsx` | Tournament list (create, manage brackets) |
+| `/tournaments` | `app/tournaments/page.tsx` | My tournaments (single elimination only; nobody else can list them) |
 | `/tournaments/new` | `app/tournaments/new/page.tsx` | Create new tournament |
-| `/tournaments/[id]` | `app/tournaments/[id]/page.tsx` | Tournament detail (bracket, live scores, draw) |
+| `/tournaments/[id]` | `app/tournaments/[id]/page.tsx` | Organiser view (participants, draw, scores, cancel/delete); `/edit` edits the info |
+| `/tournaments/share/[token]` | `app/tournaments/share/[token]/page.tsx` | Read-only shared bracket (noindex; the URL is the access right, so ads/analytics are blocked by CSP) |
 | `/[district]` | `app/[district]/page.tsx` | District court listing with real-time status |
 | `/[district]/[courtId]` | `app/[district]/[courtId]/page.tsx` | Court detail (reviews, weather, map, similar courts) |
 | `/my` | `app/my/page.tsx` | User dashboard (favorites, recent courts, alert settings, tennis profile) |
@@ -143,8 +144,11 @@ To skip in emergencies: `git push --no-verify` (use with caution)
 | `/api/transfers/[id]/interest` | POST, DELETE | Express/cancel interest in transfer |
 | `/api/tournaments` | GET, POST | Tournament CRUD (list, create) |
 | `/api/tournaments/[id]` | GET, PUT, DELETE | Individual tournament operations |
-| `/api/tournaments/[id]/draw` | POST | Generate tournament draw/bracket |
-| `/api/tournaments/[id]/matches` | GET, POST, PUT | Tournament match operations (list, create, update scores) |
+| `/api/tournaments/[id]/participants` | PUT | Replace the whole participant list (removes an unplayed bracket) |
+| `/api/tournaments/[id]/draw` | POST | Draw or redraw the bracket |
+| `/api/tournaments/[id]/matches` | PUT | Save, correct or clear one result |
+| `/api/tournaments/[id]/share` | POST | Replace the share link |
+| `/api/tournaments/share/[token]` | GET | Shared bracket (no login) |
 | `/api/reviews` | GET, POST, PUT, DELETE | User reviews with ratings and images |
 | `/api/favorites` | GET, POST, DELETE | User favorite courts |
 | `/api/visit` | GET, POST | Recent court visit tracking |
@@ -188,9 +192,9 @@ components/
   compare/         # CompareContent
   trends/          # TrendsContent, HeatmapChart
   calendar/        # CalendarContent
-  tournament/      # TournamentContent, TournamentCard, TournamentForm, TournamentDetail,
-                   #   BracketView, BracketConnector, DrawGenerator, MatchCard,
-                   #   LiveScoreInput, TournamentLifecycleDemo
+  tournament/      # TournamentContent, TournamentCard, TournamentForm, TournamentDetail (organiser),
+                   #   SharedTournamentView, TournamentBoard, MatchList, BracketView, ScoreDialog,
+                   #   ParticipantEditor, EditTournament, TournamentLifecycleDemo
   guide/           # GuideContent, RecordsGuideContent, ReservationGuideContent,
                    #   MatchingGuideContent, LadderGuideContent, TransfersGuideContent,
                    #   TournamentsGuideContent
@@ -221,7 +225,7 @@ components/
     - `airQualityApi.ts` / `airkoreaApi.ts` - Air quality API clients
     - `livingWeatherApi.ts` - Living weather index API client
     - `seoulCityDataApi.ts` - Seoul city data (congestion) API client
-    - `bracket-engine.ts` - Tournament bracket generation engine
+    - `bracket-engine.ts` - Single-elimination bracket generation; `lib/tournament/` holds entry parsing, score checks and API helpers
     - `webPush.ts` - Web Push notification utilities
     - `cronAuth.ts` - Cron endpoint authentication helper
     - `popularCourts.ts` - Popular courts ranking logic
@@ -236,7 +240,7 @@ components/
     - `facilityEnrichment.types.ts` - Enrichment type definitions (includes mapPOIName for map navigation)
     - `facilityEnrichment.ts` - Enrichment lookup functions (getEnrichment, getEnrichmentOperatingHours, getEnrichmentImageUrl, getMapPOIName)
     - `independentCourts.ts` - Courts not in Seoul API (Gangbuk, Nowon, Dongdaemun, Eunpyeong, Jungnang)
-  - `lib/hooks/` - Custom hooks (useAlertSettings, useCountUp, useGameRecords, useInView, useKakaoLoaderWithHttps, usePushSubscription, useRecentCourts, useRecentSearches, useRecordStats, useReservationTip, useScrollFade, useTennisProfile, useMatchingPosts, useMatchingPost, useLeaderboard, useEloHistory, useLadderProfile, useTransfers, useTransferInterest, useUserProfile, useTournaments)
+  - `lib/hooks/` - Custom hooks (useAlertSettings, useCountUp, useGameRecords, useInView, useKakaoLoaderWithHttps, usePushSubscription, useRecentCourts, useRecentSearches, useRecordStats, useReservationTip, useScrollFade, useTennisProfile, useMatchingPosts, useMatchingPost, useLeaderboard, useEloHistory, useLadderProfile, useTransfers, useTransferInterest, useUserProfile)
   - `lib/utils/` - Utilities (courtSearch, courtStatus, districtStats, facilityTags, inAppBrowser, mapNavigation, phoneLink, sanitize, sanitizeRedirect, searchAnalytics, searchExperiment, searchHighlight, svgPath, tennis, weatherGrid, contentParser/)
   - `lib/scrapers/` - External facility data scrapers (`fmcsScraper.ts`, `jungrangScraper.ts`)
   - `lib/mockData/` - Mock/sample data for guides (`guideExamples.ts`)
@@ -301,6 +305,7 @@ All tables use Row Level Security (RLS). Storage buckets: `review-images` for re
 | `increment_site_visit()` | Atomic daily visit counter with KST timezone |
 | `get_daily_trends()` | Daily booking rate aggregation (bypasses PostgREST row limit) |
 | `get_latest_district_rates()` | Latest reservation rates per district |
+| `tournament_save_participants()` / `tournament_draw()` / `tournament_record_result()` | Atomic tournament writes (security invoker; reject stale versions) |
 | `get_heatmap_data()` | Day-of-week × time-slot booking rate for heatmap |
 
 Schema is maintained in two places:

@@ -4,8 +4,6 @@ import { useState, useCallback, useRef, useId } from 'react';
 import Link from 'next/link';
 import { useThemeClass, cn } from '@/lib/cn';
 import TournamentLifecycleDemo from '@/components/tournament/TournamentLifecycleDemo';
-import TournamentPausedNotice from '@/components/tournament/TournamentPausedNotice';
-import { TOURNAMENT_CREATION_ENABLED } from '@/lib/constants/tournament';
 
 const FEATURE_DEMOS = [
   {
@@ -23,14 +21,14 @@ const FEATURE_DEMOS = [
   {
     id: 'live',
     emoji: '📊',
-    title: '실시간 점수 입력',
-    desc: '경기 결과를 입력하면 대진표가 실시간으로 업데이트됩니다.',
+    title: '점수 입력',
+    desc: '점수를 넣으면 승자가 다음 라운드로 올라갑니다. 잘못 넣은 결과도 고칠 수 있습니다.',
   },
   {
     id: 'share',
     emoji: '📤',
     title: '대진표 공유',
-    desc: '카카오톡이나 링크로 대진표를 공유하고 모두가 실시간으로 확인합니다.',
+    desc: '링크를 받은 사람은 로그인 없이 대진표를 봅니다. 열어 둔 화면은 30초마다 새로 불러옵니다.',
   },
 ] as const;
 
@@ -40,31 +38,31 @@ const GUIDE_STEPS = [
   {
     step: 1,
     title: '대진표 생성',
-    desc: '대회명, 형식(싱글 엘리미네이션 등), 경기 종류(단식/남복/여복/혼복/잡복), 스코어 방식을 설정합니다.',
+    desc: '대회명, 경기 종류(단식/남복/여복/혼복/잡복), 스코어 형식을 정합니다. 진행 방식은 지면 탈락하는 토너먼트입니다.',
     icon: '📝',
   },
   {
     step: 2,
     title: '참가자 등록',
-    desc: '참가자 이름을 입력하고, 필요시 시드 번호를 지정합니다. 복식의 경우 파트너도 함께 등록합니다.',
+    desc: '한 줄에 한 명씩 이름을 붙여넣습니다. 복식은 "이름/파트너"로 적습니다. 필요하면 시드 번호를 정합니다.',
     icon: '👥',
   },
   {
     step: 3,
     title: '대진 추첨',
-    desc: '랜덤 또는 시드 방식으로 대진표를 생성합니다. 참가자 수에 맞게 bye가 자동 배치되며, 코트 수를 설정했다면 각 매치에 코트 번호가 자동 배정됩니다.',
+    desc: '무작위 또는 시드로 추첨합니다. 인원이 맞지 않으면 첫 라운드에 부전승이 들어가고, 코트 수를 정했다면 경기마다 코트 번호가 붙습니다. 첫 결과를 넣기 전까지 다시 추첨할 수 있습니다.',
     icon: '🎯',
   },
   {
     step: 4,
     title: '경기 진행',
-    desc: '각 매치의 점수를 입력하면 승자가 자동으로 다음 라운드에 배치됩니다.',
+    desc: '경기마다 점수를 넣으면 승자가 다음 라운드로 올라갑니다. 앞 경기 승자를 고치면 그 뒤 결과가 지워지며, 지우기 전에 먼저 물어봅니다.',
     icon: '🎾',
   },
   {
     step: 5,
     title: '우승자 확정',
-    desc: '모든 경기가 완료되면 우승자 경로가 빨간색으로 빛나며 대회가 종료됩니다.',
+    desc: '결승 결과를 넣으면 우승자가 표시되고 대회가 종료됩니다.',
     icon: '🏅',
   },
 ];
@@ -74,7 +72,7 @@ const MATCH_TYPES = [
   { type: '남복', desc: '남자 2인 복식' },
   { type: '여복', desc: '여자 2인 복식' },
   { type: '혼복', desc: '남녀 혼합 복식' },
-  { type: '잡복', desc: '성별 무관 랜덤 복식 (한국 동호회 문화)' },
+  { type: '잡복', desc: '성별 무관. 추첨할 때 짝을 무작위로 뽑음 (짝수 인원)' },
 ];
 
 const SCORING_FORMATS = [
@@ -88,7 +86,7 @@ const SCORING_FORMATS = [
 const TIPS = [
   {
     title: '적절한 참가자 수',
-    desc: '4, 8, 16, 32명 등 2의 거듭제곱이 이상적입니다. 그 외 인원은 bye(부전승)가 자동 배치됩니다.',
+    desc: '4, 8, 16, 32로 맞추면 부전승 없이 진행됩니다. 단식은 32명, 복식은 32팀까지 등록할 수 있습니다.',
   },
   {
     title: '시드 활용',
@@ -143,8 +141,6 @@ export default function TournamentsGuideContent() {
           )
         )}
       >
-        {!TOURNAMENT_CREATION_ENABLED && <TournamentPausedNotice className="mb-8" />}
-
         <div className="mb-10 text-center">
           <div className="text-4xl mb-4">🏆</div>
           <h1 className={cn('text-3xl font-bold mb-3', themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100'))}>
@@ -247,7 +243,7 @@ export default function TournamentsGuideContent() {
                             <span className={cn('inline-block text-xs font-bold px-2 py-1 rounded', themeClass('bg-black text-white', 'bg-red-100 text-red-700'))}>대회 설정 예시</span>
                             <div className={cn('p-4 rounded-lg space-y-2 text-sm', themeClass('bg-white dark:bg-slate-900 border-2 border-black dark:border-[#f1f3f8]', 'bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700'))}>
                               <div className="flex justify-between"><span className="text-gray-500 dark:text-slate-400">대회명</span><span className={cn('font-bold', themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100'))}>3월 월례 친선대회</span></div>
-                              <div className="flex justify-between"><span className="text-gray-500 dark:text-slate-400">형식</span><span>싱글 엘리미네이션</span></div>
+                              <div className="flex justify-between"><span className="text-gray-500 dark:text-slate-400">형식</span><span>토너먼트</span></div>
                               <div className="flex justify-between"><span className="text-gray-500 dark:text-slate-400">종목</span><span>남복 (남자 복식)</span></div>
                               <div className="flex justify-between"><span className="text-gray-500 dark:text-slate-400">스코어</span><span>4게임 (노애드)</span></div>
                               <div className="flex justify-between"><span className="text-gray-500 dark:text-slate-400">참가자</span><span>8팀</span></div>
@@ -261,7 +257,7 @@ export default function TournamentsGuideContent() {
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                               <div className={cn('p-3 rounded-lg', themeClass('bg-white dark:bg-slate-900 border-2 border-black dark:border-[#f1f3f8]', 'bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700'))}>
                                 <div className={cn('font-bold text-sm mb-1', themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100'))}>🎲 랜덤 추첨</div>
-                                <p className="text-xs">모든 참가자를 무작위로 배치합니다. 완전 공정한 방식.</p>
+                                <p className="text-xs">모든 참가자를 무작위로 배치합니다.</p>
                               </div>
                               <div className={cn('p-3 rounded-lg', themeClass('bg-white dark:bg-slate-900 border-2 border-black dark:border-[#f1f3f8]', 'bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700'))}>
                                 <div className={cn('font-bold text-sm mb-1', themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100'))}>🎯 시드 배정</div>
@@ -300,14 +296,14 @@ export default function TournamentsGuideContent() {
                                 <span className="text-2xl">💬</span>
                                 <div>
                                   <div className={cn('font-bold text-sm', themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100'))}>카카오톡 공유</div>
-                                  <p className="text-xs text-gray-500 dark:text-slate-400">대진표 미리보기와 함께 전송</p>
+                                  <p className="text-xs text-gray-500 dark:text-slate-400">대회 이름과 링크를 전송</p>
                                 </div>
                               </div>
                               <div className={cn('p-3 rounded-lg flex items-center gap-3', themeClass('bg-white dark:bg-slate-900 border-2 border-black dark:border-[#f1f3f8]', 'bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700'))}>
                                 <span className="text-2xl">🔗</span>
                                 <div>
                                   <div className={cn('font-bold text-sm', themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100'))}>링크 공유</div>
-                                  <p className="text-xs text-gray-500 dark:text-slate-400">공유 링크로 실시간 확인</p>
+                                  <p className="text-xs text-gray-500 dark:text-slate-400">로그인 없이 결과 확인</p>
                                 </div>
                               </div>
                             </div>
@@ -434,22 +430,20 @@ export default function TournamentsGuideContent() {
                   )
                 )}
               >
-                대진표 둘러보기
+                내 대회 보기
               </Link>
-              {TOURNAMENT_CREATION_ENABLED && (
-                <Link
-                  href="/tournaments/new"
-                  className={cn(
-                    'px-6 py-3 rounded-lg text-center font-bold transition-all',
-                    themeClass(
-                      'bg-white dark:bg-slate-800 text-black dark:text-slate-100 border-2 border-black dark:border-[#f1f3f8] hover:bg-gray-100 dark:hover:bg-slate-700 shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_#000] dark:hover:shadow-[2px_2px_0px_0px_#f1f3f8]',
-                      'bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 border border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-700 shadow-sm hover:shadow'
-                    )
-                  )}
-                >
-                  대진표 만들기
-                </Link>
-              )}
+              <Link
+                href="/tournaments/new"
+                className={cn(
+                  'px-6 py-3 rounded-lg text-center font-bold transition-all',
+                  themeClass(
+                    'bg-white dark:bg-slate-800 text-black dark:text-slate-100 border-2 border-black dark:border-[#f1f3f8] hover:bg-gray-100 dark:hover:bg-slate-700 shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_#000] dark:hover:shadow-[2px_2px_0px_0px_#f1f3f8]',
+                    'bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 border border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-700 shadow-sm hover:shadow'
+                  )
+                )}
+              >
+                대진표 만들기
+              </Link>
             </div>
           </section>
         </div>

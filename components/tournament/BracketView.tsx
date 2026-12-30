@@ -4,38 +4,18 @@ import { useMemo } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useThemeClass } from '@/lib/cn';
 import { useInView } from '@/lib/hooks/useInView';
+import type { BracketMatch, TournamentParticipant } from '@/lib/constants/tournament';
+import { championId, roundLabel, totalRounds as countRounds } from '@/lib/tournament/rounds';
 import MatchCard from './MatchCard';
 import BracketConnector from './BracketConnector';
 
-interface Participant {
-  id: string;
-  name: string;
-  seed?: number;
-}
-
-interface BracketMatch {
-  id: string;
-  round: number;
-  matchNumber: number;
-  participant1: Participant | null;
-  participant2: Participant | null;
-  winner: { id: string; name: string } | null;
-  score: { p1: number; p2: number }[] | null;
-  status: 'pending' | 'in_progress' | 'completed' | 'bye';
-  nextMatchId: string | null;
-}
-
 interface BracketViewProps {
   matches: BracketMatch[];
-  totalRounds: number;
-  tournamentName?: string;
-  onMatchClick?: (matchId: string) => void;
-  isLive?: boolean;
-  championId?: string | null;
+  participants: TournamentParticipant[];
 }
 
 const CARD_W = 200;
-const CARD_H = 64;
+const CARD_H = 84;
 const H_GAP = 80;
 const BASE_V_GAP = 16;
 const LEFT_PAD = 40;
@@ -58,47 +38,17 @@ function calculateMatchPosition(
   return { x, y };
 }
 
-function getRoundLabel(round: number, totalRounds: number): string {
-  const roundsFromEnd = totalRounds - round;
-  if (roundsFromEnd === 0) return '결승';
-  if (roundsFromEnd === 1) return '4강';
-  if (roundsFromEnd === 2) return '8강';
-  if (roundsFromEnd === 3) return '16강';
-  return `${round}라운드`;
-}
-
-function buildWinnerPath(
-  matches: BracketMatch[],
-  championId: string
-): Set<string> {
-  const winnerMatchIds = new Set<string>();
-  const matchMap = new Map<string, BracketMatch>();
-
-  for (const m of matches) {
-    matchMap.set(m.id, m);
-  }
-
-  for (const m of matches) {
-    if (m.winner?.id === championId) {
-      winnerMatchIds.add(m.id);
-    }
-  }
-
-  return winnerMatchIds;
+function buildWinnerPath(matches: BracketMatch[], champion: string): Set<string> {
+  return new Set(matches.filter((m) => m.winner_id === champion).map((m) => m.id));
 }
 
 function buildConnectorKey(fromId: string, toId: string): string {
   return `${fromId}->${toId}`;
 }
 
-export default function BracketView({
-  matches,
-  totalRounds,
-  tournamentName,
-  onMatchClick,
-  isLive = false,
-  championId = null,
-}: BracketViewProps) {
+export default function BracketView({ matches, participants }: BracketViewProps) {
+  const totalRounds = countRounds(matches);
+  const champion = championId(matches);
   const { isNeoBrutalism } = useTheme();
   const themeClass = useThemeClass();
   const { ref: bracketRef, inView } = useInView({ threshold: 0.05 });
@@ -109,15 +59,15 @@ export default function BracketView({
   }, [matches, totalRounds]);
 
   const winnerMatchIds = useMemo(() => {
-    if (!championId) return new Set<string>();
-    return buildWinnerPath(matches, championId);
-  }, [matches, championId]);
+    if (!champion) return new Set<string>();
+    return buildWinnerPath(matches, champion);
+  }, [matches, champion]);
 
   const { positions, svgWidth, svgHeight } = useMemo(() => {
     const posMap = new Map<string, { x: number; y: number }>();
 
     for (const m of matches) {
-      const matchIndex = m.matchNumber - 1;
+      const matchIndex = m.match_number - 1;
       const pos = calculateMatchPosition(m.round, matchIndex, firstRoundMatches);
       posMap.set(m.id, pos);
     }
@@ -138,18 +88,18 @@ export default function BracketView({
     }> = [];
 
     for (const m of matches) {
-      if (!m.nextMatchId) continue;
+      if (!m.next_match_id) continue;
       const fromPos = positions.get(m.id);
-      const toPos = positions.get(m.nextMatchId);
+      const toPos = positions.get(m.next_match_id);
       if (!fromPos || !toPos) continue;
 
       const isWinner =
-        championId !== null &&
+        champion !== null &&
         winnerMatchIds.has(m.id) &&
-        winnerMatchIds.has(m.nextMatchId);
+        winnerMatchIds.has(m.next_match_id);
 
       result.push({
-        key: buildConnectorKey(m.id, m.nextMatchId),
+        key: buildConnectorKey(m.id, m.next_match_id),
         fromPosition: { ...fromPos, width: CARD_W, height: CARD_H },
         toPosition: { ...toPos, height: CARD_H },
         isWinnerPath: isWinner,
@@ -158,34 +108,19 @@ export default function BracketView({
     }
 
     return result;
-  }, [matches, positions, championId, winnerMatchIds]);
+  }, [matches, positions, champion, winnerMatchIds]);
 
   const roundHeaders = useMemo(() => {
     const headers: Array<{ round: number; label: string; x: number }> = [];
     for (let r = 1; r <= totalRounds; r++) {
       const x = (r - 1) * (CARD_W + H_GAP) + LEFT_PAD + CARD_W / 2;
-      headers.push({ round: r, label: getRoundLabel(r, totalRounds), x });
+      headers.push({ round: r, label: roundLabel(r, totalRounds), x });
     }
     return headers;
   }, [totalRounds]);
 
-  const finalMatch = matches.find(
-    (m) => m.round === totalRounds && m.status === 'completed' && m.winner
-  );
-
   return (
     <div className="space-y-3">
-      {tournamentName && (
-        <h2
-          className={themeClass(
-            'text-xl font-black text-black dark:text-slate-100',
-            'text-xl font-bold text-gray-900 dark:text-slate-100'
-          )}
-        >
-          {tournamentName}
-        </h2>
-      )}
-
       <div
         ref={bracketRef}
         className={`overflow-x-auto ${themeClass(
@@ -198,9 +133,8 @@ export default function BracketView({
           width={svgWidth}
           height={svgHeight}
           viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-          className={`min-w-[${svgWidth}px]`}
-          role="img"
-          aria-label={tournamentName ?? '토너먼트 대진표'}
+          className="max-w-none"
+          aria-label="토너먼트 대진표"
         >
           {inView &&
             roundHeaders.map((header) => (
@@ -234,10 +168,8 @@ export default function BracketView({
               const pos = positions.get(match.id);
               if (!pos) return null;
 
-              const isFinalMatch =
-                match.round === totalRounds && match.status === 'completed';
-              const isChampionMatch = isFinalMatch && match.winner?.id === championId;
-              const cardDelay = (match.round - 1) * 0.15 + (match.matchNumber - 1) * 0.05;
+              const isChampionMatch = match.round === totalRounds && match.status === 'completed';
+              const cardDelay = (match.round - 1) * 0.15 + (match.match_number - 1) * 0.05;
 
               return (
                 <MatchCard
@@ -248,57 +180,13 @@ export default function BracketView({
                   height={CARD_H}
                   animationDelay={cardDelay}
                   isChampionMatch={isChampionMatch}
-                  isLive={isLive}
-                  onClick={onMatchClick ? () => onMatchClick(match.id) : undefined}
+                  participants={participants}
                 />
               );
             })}
 
-          {inView && finalMatch?.winner && championId && (
-            <g>
-              <text
-                x={(totalRounds - 1) * (CARD_W + H_GAP) + LEFT_PAD + CARD_W + 30}
-                y={svgHeight / 2 - 8}
-                textAnchor="start"
-                className={isNeoBrutalism ? 'fill-black dark:fill-slate-100' : 'fill-gray-800 dark:fill-slate-200'}
-                fontSize="11"
-                fontWeight="700"
-              >
-                우승
-              </text>
-              <text
-                x={(totalRounds - 1) * (CARD_W + H_GAP) + LEFT_PAD + CARD_W + 30}
-                y={svgHeight / 2 + 10}
-                textAnchor="start"
-                className="fill-red-500"
-                fontSize="15"
-                fontWeight="900"
-              >
-                {finalMatch.winner.name}
-              </text>
-            </g>
-          )}
         </svg>
       </div>
-
-      {championId && finalMatch?.winner && (
-        <div
-          className={themeClass(
-            'flex items-center gap-2 rounded-[5px] border-2 border-black bg-[#facc15] px-4 py-2.5 shadow-[4px_4px_0px_0px_#000]',
-            'flex items-center gap-2 rounded-xl border border-yellow-200 dark:border-yellow-900/50 bg-yellow-50 dark:bg-yellow-950/40 px-4 py-2.5 shadow-sm'
-          )}
-        >
-          <span className="text-lg">🏆</span>
-          <span
-            className={themeClass(
-              'font-black text-black',
-              'font-bold text-gray-900 dark:text-yellow-100'
-            )}
-          >
-            우승: {finalMatch.winner.name}
-          </span>
-        </div>
-      )}
     </div>
   );
 }

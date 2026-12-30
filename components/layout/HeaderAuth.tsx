@@ -1,5 +1,6 @@
 'use client';
 
+import { loginUrl } from '@/lib/utils/loginUrl';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
@@ -13,7 +14,7 @@ export default function HeaderAuth() {
   const { showToast } = useToast();
   const router = useRouter();
   const pathname = usePathname();
-  const loginUrl = pathname === '/' ? '/login' : `/login?redirect=${encodeURIComponent(pathname)}`;
+  const loginHref = loginUrl(pathname);
 
   const handleSignOut = async () => {
     try {
@@ -51,7 +52,7 @@ export default function HeaderAuth() {
 
   return (
     <Link
-      href={loginUrl}
+      href={loginHref}
       className={`text-sm py-2 px-4 ${themeClass('btn-nb btn-nb-primary', 'btn btn-primary')}`}
     >
       로그인

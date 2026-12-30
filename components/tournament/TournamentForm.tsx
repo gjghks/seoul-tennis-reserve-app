@@ -9,43 +9,15 @@ import { useToast } from '@/contexts/ToastContext';
 import Spinner from '@/components/ui/Spinner';
 import { DISTRICTS } from '@/lib/constants/districts';
 import { getKSTDateString } from '@/lib/date';
-
-interface Tournament {
-  id: string;
-  creator_id: string;
-  title: string;
-  description: string | null;
-  format: string;
-  match_type: string;
-  scoring_format: string;
-  no_ad_scoring: boolean;
-  max_participants: number;
-  status: string;
-  share_token: string | null;
-  is_public: boolean;
-  draw_type: string;
-  play_date: string | null;
-  location: string | null;
-  district: string | null;
-  court_name: string | null;
-  court_count: number | null;
-  created_at: string;
-  updated_at: string;
-}
-
-// NOTE: Only single-elimination is currently supported by the draw engine
-// (lib/bracket-engine.ts). Round-robin formats are gated until their generators exist;
-// re-add them here once the draw route handles tournament.format.
-const FORMAT_OPTIONS = [
-  { value: 'single_elimination', label: '싱글 엘리미네이션', emoji: '🏆', desc: '지면 탈락. 가장 일반적인 토너먼트 방식' },
-];
+import type { Tournament } from '@/lib/constants/tournament';
+import { RequestError, tournamentRequest } from '@/lib/tournament/request';
 
 const MATCH_TYPE_OPTIONS = [
   { value: 'singles', label: '단식', emoji: '🧑', desc: '1:1 개인전' },
   { value: 'mens_doubles', label: '남복', emoji: '👬', desc: '남자 2인 복식' },
   { value: 'womens_doubles', label: '여복', emoji: '👭', desc: '여자 2인 복식' },
   { value: 'mixed_doubles', label: '혼복', emoji: '👫', desc: '남녀 혼합 복식' },
-  { value: 'random_doubles', label: '잡복', emoji: '🎲', desc: '성별 무관, 파트너 랜덤 배정' },
+  { value: 'random_doubles', label: '잡복', emoji: '🎲', desc: '성별 무관, 추첨할 때 짝 뽑기' },
 ];
 
 const SCORING_FORMAT_OPTIONS = [
@@ -56,28 +28,15 @@ const SCORING_FORMAT_OPTIONS = [
   { value: 'best_of_3', label: '3세트 매치', desc: '정식 경기. 결승전이나 중요 대회용' },
 ];
 
-const PARTICIPANTS_OPTIONS = [
-  { value: 4, label: '4명', desc: '2라운드 (4강→결승)' },
-  { value: 8, label: '8명', desc: '3라운드 (8강→4강→결승)' },
-  { value: 16, label: '16명', desc: '4라운드' },
-  { value: 32, label: '32명', desc: '5라운드' },
-];
-
-const DRAW_TYPE_OPTIONS = [
-  { value: 'random', label: '랜덤 추첨', emoji: '🎲', desc: '모든 참가자를 무작위로 배치' },
-  { value: 'seeded', label: '시드 배정', emoji: '🎯', desc: '상위 시드를 대진표 상하단에 분리 배치' },
-  { value: 'manual', label: '수동 배치', emoji: '✋', desc: '주최자가 직접 대진표 위치를 지정' },
-];
+const PARTICIPANTS_OPTIONS = [4, 8, 16, 32];
 
 interface TournamentFormState {
   title: string;
   description: string;
-  format: string;
   match_type: string;
   scoring_format: string;
   no_ad_scoring: boolean;
   max_participants: number;
-  draw_type: string;
   play_date: string;
   location: string;
   district: string;
@@ -104,13 +63,11 @@ function getInitialState(initialData?: Partial<Tournament>): TournamentFormState
   return {
     title: initialData?.title ?? '',
     description: initialData?.description ?? '',
-    format: initialData?.format ?? FORMAT_OPTIONS[0].value,
     match_type: initialData?.match_type ?? MATCH_TYPE_OPTIONS[0].value,
     scoring_format: initialData?.scoring_format ?? SCORING_FORMAT_OPTIONS[1].value,
     no_ad_scoring: initialData?.no_ad_scoring ?? true,
-    max_participants: initialData?.max_participants ?? PARTICIPANTS_OPTIONS[1].value,
-    draw_type: initialData?.draw_type ?? DRAW_TYPE_OPTIONS[0].value,
-    play_date: initialData?.play_date ? initialData.play_date.split('T')[0] : getKSTDateString(),
+    max_participants: initialData?.max_participants ?? PARTICIPANTS_OPTIONS[1],
+    play_date: initialData?.play_date ?? getKSTDateString(),
     location: initialData?.location ?? '',
     district: initialData?.district ?? DISTRICTS[0].nameKo,
     court_name: initialData?.court_name ?? '',
@@ -119,11 +76,18 @@ function getInitialState(initialData?: Partial<Tournament>): TournamentFormState
 }
 
 interface TournamentFormProps {
-  mode?: 'create' | 'edit';
-  initialData?: Partial<Tournament>;
+  /** 있으면 수정, 없으면 새로 만들기. */
+  initialData?: Tournament;
+  /** 추첨한 뒤에는 대진에 영향을 주는 항목을 잠근다. */
+  drawn?: boolean;
+  /** 참가자가 있으면 경기 종류를 바꿀 수 없다. */
+  hasEntries?: boolean;
+  /** 양식을 연 뒤 다른 기기에서 바뀌어 저장하지 못했을 때. */
+  onStale?: () => void;
 }
 
-export default function TournamentForm({ mode = 'create', initialData }: TournamentFormProps) {
+export default function TournamentForm({ initialData, drawn = false, hasEntries = false, onStale }: TournamentFormProps) {
+  const [version] = useState(initialData?.updated_at);
   const { user } = useAuth();
   const themeClass = useThemeClass();
   const { showToast } = useToast();
@@ -182,12 +146,10 @@ export default function TournamentForm({ mode = 'create', initialData }: Tournam
         const payload = {
           title: state.title.trim(),
           description: state.description.trim() || null,
-          format: state.format,
           match_type: state.match_type,
           scoring_format: state.scoring_format,
           no_ad_scoring: state.no_ad_scoring,
           max_participants: Number(state.max_participants),
-          draw_type: state.draw_type,
           play_date: state.play_date || null,
           location: state.location.trim() || null,
           district: state.district || null,
@@ -195,34 +157,19 @@ export default function TournamentForm({ mode = 'create', initialData }: Tournam
           court_count: state.court_count > 0 ? state.court_count : null,
         };
 
-        const endpoint = mode === 'edit' && initialData?.id ? `/api/tournaments/${initialData.id}` : '/api/tournaments';
-        const method = mode === 'edit' ? 'PUT' : 'POST';
+        const { id } = initialData
+          ? await tournamentRequest<{ id: string }>(`/${initialData.id}`, 'PUT', { ...payload, version })
+          : await tournamentRequest<{ id: string }>('', 'POST', payload);
 
-        const response = await fetch(endpoint, {
-          method,
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-
-        const data = await response.json().catch(() => ({}));
-
-        if (!response.ok) {
-          throw new Error(data.error || '대회 저장에 실패했습니다.');
-        }
-
-        const createdId = data.tournament?.id || data.id;
-        if (!createdId) {
-          throw new Error('대회 ID를 확인할 수 없습니다.');
-        }
-
-        showToast(mode === 'edit' ? '대회 정보가 수정되었습니다.' : '대회가 생성되었습니다.', 'success');
-        router.push(`/tournaments/${createdId}`);
+        showToast(initialData ? '대회 정보를 수정했습니다.' : '대회를 만들었습니다. 이제 참가자를 등록해주세요.', 'success');
+        router.push(`/tournaments/${id}`);
       } catch (error) {
         showToast(error instanceof Error ? error.message : '대회 저장 중 오류가 발생했습니다.', 'error');
         setIsSubmitting(false);
+        if (error instanceof RequestError && error.code === 'stale') onStale?.();
       }
     },
-    [user, validate, state, mode, initialData?.id, showToast, router]
+    [user, validate, state, initialData, version, onStale, showToast, router]
   );
 
   const labelClass = cn('block mb-2 text-sm', themeClass('font-black text-black dark:text-slate-100', 'font-bold text-gray-700 dark:text-slate-200'));
@@ -275,52 +222,15 @@ export default function TournamentForm({ mode = 'create', initialData }: Tournam
           />
         </div>
 
-        <div>
-          <span className={labelClass}>
-            대회 형식 <span className="text-red-500">*</span>
-          </span>
-          <div className="grid grid-cols-1 gap-2">
-            {FORMAT_OPTIONS.map((option) => (
-              <label
-                key={option.value}
-                className={cn(
-                  'flex items-center gap-3 px-4 py-3 cursor-pointer transition-all',
-                  state.format === option.value
-                    ? themeClass(
-                        'bg-[#22c55e]/10 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[2px_2px_0px_0px_#000] dark:shadow-[2px_2px_0px_0px_#f1f3f8]',
-                        'bg-green-50 dark:bg-green-950/40 border-2 border-green-600 rounded-xl'
-                      )
-                    : themeClass(
-                        'bg-white dark:bg-slate-900 border-2 border-black/20 dark:border-slate-700 rounded-[5px] hover:border-black dark:hover:border-slate-500',
-                        'bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl hover:border-gray-300 dark:hover:border-slate-600'
-                      )
-                )}
-              >
-                <input
-                  type="radio"
-                  name="format"
-                  value={option.value}
-                  checked={state.format === option.value}
-                  onChange={() => setField('format', option.value)}
-                  className="sr-only"
-                />
-                <span className="text-xl shrink-0">{option.emoji}</span>
-                <div className="min-w-0">
-                  <div className={cn('text-sm', themeClass('font-black text-black dark:text-slate-100', 'font-bold text-gray-900 dark:text-slate-100'))}>{option.label}</div>
-                  <div className={cn('text-xs mt-0.5', themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400'))}>{option.desc}</div>
-                </div>
-                {state.format === option.value && (
-                  <span className={cn('ml-auto text-sm shrink-0', themeClass('text-black dark:text-slate-100 font-black', 'text-green-700 font-bold'))}>✓</span>
-                )}
-              </label>
-            ))}
-          </div>
-        </div>
+        {drawn && (
+          <p className={labelClass}>추첨을 마쳐 경기 종류, 스코어 형식, 최대 참가 수, 코트 수는 바꿀 수 없습니다.</p>
+        )}
 
-        <div>
+        <fieldset disabled={drawn || hasEntries} className="disabled:opacity-60">
           <span className={labelClass}>
             경기 종류 <span className="text-red-500">*</span>
           </span>
+          {hasEntries && !drawn && <p className="mb-2 text-sm text-gray-600 dark:text-slate-400">바꾸려면 먼저 참가자를 모두 지워주세요.</p>}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {MATCH_TYPE_OPTIONS.map((option) => (
               <label
@@ -357,9 +267,9 @@ export default function TournamentForm({ mode = 'create', initialData }: Tournam
               </label>
             ))}
           </div>
-        </div>
+        </fieldset>
 
-        <div>
+        <fieldset disabled={drawn} className="disabled:opacity-60">
           <span className={labelClass}>
             스코어 형식 <span className="text-red-500">*</span>
           </span>
@@ -398,19 +308,19 @@ export default function TournamentForm({ mode = 'create', initialData }: Tournam
               </label>
             ))}
           </div>
-        </div>
+        </fieldset>
 
-        <div>
+        <fieldset disabled={drawn} className="disabled:opacity-60">
           <span className={labelClass}>
-            최대 참가자 <span className="text-red-500">*</span>
+            최대 참가 {state.match_type === 'singles' ? '인원' : '팀'} <span className="text-red-500">*</span>
           </span>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {PARTICIPANTS_OPTIONS.map((option) => (
               <label
-                key={option.value}
+                key={option}
                 className={cn(
                   'flex flex-col items-center gap-1 px-3 py-3 cursor-pointer transition-all text-center',
-                  state.max_participants === option.value
+                  state.max_participants === option
                     ? themeClass(
                         'bg-[#22c55e]/10 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[2px_2px_0px_0px_#000] dark:shadow-[2px_2px_0px_0px_#f1f3f8]',
                         'bg-green-50 dark:bg-green-950/40 border-2 border-green-600 rounded-xl'
@@ -424,59 +334,16 @@ export default function TournamentForm({ mode = 'create', initialData }: Tournam
                 <input
                   type="radio"
                   name="max_participants"
-                  value={option.value}
-                  checked={state.max_participants === option.value}
-                  onChange={() => setField('max_participants', option.value)}
+                  value={option}
+                  checked={state.max_participants === option}
+                  onChange={() => setField('max_participants', option)}
                   className="sr-only"
                 />
-                <div className={cn('text-lg', themeClass('font-black text-black dark:text-slate-100', 'font-bold text-gray-900 dark:text-slate-100'))}>{option.label}</div>
-                <div className={cn('text-xs', themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400'))}>{option.desc}</div>
+                <div className={cn('text-lg', themeClass('font-black text-black dark:text-slate-100', 'font-bold text-gray-900 dark:text-slate-100'))}>{option}{state.match_type === 'singles' ? '명' : '팀'}</div>
               </label>
             ))}
           </div>
-        </div>
-
-        <div>
-          <span className={labelClass}>
-            추첨 방식 <span className="text-red-500">*</span>
-          </span>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            {DRAW_TYPE_OPTIONS.map((option) => (
-              <label
-                key={option.value}
-                className={cn(
-                  'flex items-center gap-3 px-4 py-3 cursor-pointer transition-all',
-                  state.draw_type === option.value
-                    ? themeClass(
-                        'bg-[#22c55e]/10 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[2px_2px_0px_0px_#000] dark:shadow-[2px_2px_0px_0px_#f1f3f8]',
-                        'bg-green-50 dark:bg-green-950/40 border-2 border-green-600 rounded-xl'
-                      )
-                    : themeClass(
-                        'bg-white dark:bg-slate-900 border-2 border-black/20 dark:border-slate-700 rounded-[5px] hover:border-black dark:hover:border-slate-500',
-                        'bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl hover:border-gray-300 dark:hover:border-slate-600'
-                      )
-                )}
-              >
-                <input
-                  type="radio"
-                  name="draw_type"
-                  value={option.value}
-                  checked={state.draw_type === option.value}
-                  onChange={(event) => setField('draw_type', event.target.value)}
-                  className="sr-only"
-                />
-                <span className="text-lg shrink-0">{option.emoji}</span>
-                <div className="min-w-0">
-                  <div className={cn('text-sm', themeClass('font-black text-black dark:text-slate-100', 'font-bold text-gray-900 dark:text-slate-100'))}>{option.label}</div>
-                  <div className={cn('text-xs mt-0.5', themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400'))}>{option.desc}</div>
-                </div>
-                {state.draw_type === option.value && (
-                  <span className={cn('ml-auto text-sm shrink-0', themeClass('text-black dark:text-slate-100 font-black', 'text-green-700 font-bold'))}>✓</span>
-                )}
-              </label>
-            ))}
-          </div>
-        </div>
+        </fieldset>
 
         <label className="flex items-center gap-2 cursor-pointer">
           <input
@@ -555,10 +422,8 @@ export default function TournamentForm({ mode = 'create', initialData }: Tournam
           </div>
         </div>
 
-        <div>
-          <label htmlFor="court_count" className={labelClass}>
-            사용 코트 수
-          </label>
+        <fieldset disabled={drawn} className="disabled:opacity-60">
+          <span className={labelClass}>사용 코트 수</span>
           <p className={cn('text-xs mb-2', themeClass('text-black/50 dark:text-slate-400', 'text-gray-400 dark:text-slate-500'))}>
             입력하면 대진 추첨 시 매치별로 코트 번호가 자동 배정됩니다.
           </p>
@@ -593,12 +458,12 @@ export default function TournamentForm({ mode = 'create', initialData }: Tournam
               </label>
             ))}
           </div>
-        </div>
+        </fieldset>
       </div>
 
       <div className="flex gap-3">
         <Link
-          href="/tournaments"
+          href={initialData ? `/tournaments/${initialData.id}` : '/tournaments'}
           className={cn(
             'flex-1 py-4 text-center transition-all',
             themeClass(
@@ -625,7 +490,7 @@ export default function TournamentForm({ mode = 'create', initialData }: Tournam
               <Spinner className="border-current border-t-transparent" />
               저장 중...
             </span>
-          ) : mode === 'edit' ? (
+          ) : initialData ? (
             '대회 수정하기'
           ) : (
             '대회 만들기'

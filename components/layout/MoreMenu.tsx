@@ -1,5 +1,6 @@
 'use client';
 
+import { loginUrl } from '@/lib/utils/loginUrl';
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -158,7 +159,7 @@ export default function MoreMenu({ isOpen, onClose }: MoreMenuProps) {
 
   if (!isOpen) return null;
 
-  const loginUrl = pathname === '/' ? '/login' : `/login?redirect=${encodeURIComponent(pathname)}`;
+  const loginHref = loginUrl(pathname);
 
   const [myPageItem, ...analysisItems] = NAV_ITEMS;
 
@@ -191,7 +192,7 @@ export default function MoreMenu({ isOpen, onClose }: MoreMenuProps) {
 
         <div className="px-4 pb-4 max-h-[60vh] overflow-y-auto">
           <Link
-            href={user ? myPageItem.href : loginUrl}
+            href={user ? myPageItem.href : loginHref}
             onClick={onClose}
             className={`flex items-center gap-3 p-3 mb-3 transition-colors ${themeClass(
               'bg-[var(--nb-accent-bg-muted)] hover:bg-[var(--nb-accent-bg-hover)] border-2 border-black dark:border-[#f1f3f8] rounded-[10px]',

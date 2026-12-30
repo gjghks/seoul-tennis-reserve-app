@@ -38,6 +38,8 @@ interface KakaoShareButtonProps {
   url?: string;
   imageUrl?: string;
   className?: string;
+  /** 카카오톡 메시지에 붙는 버튼 이름 */
+  buttonTitle?: string;
 }
 
 function ensureKakaoInit(): boolean {
@@ -67,6 +69,7 @@ export default function KakaoShareButton({
   url,
   imageUrl,
   className = '',
+  buttonTitle = '예약 현황 보기',
 }: KakaoShareButtonProps) {
   const themeClass = useThemeClass();
   const { showToast } = useToast();
@@ -84,7 +87,7 @@ export default function KakaoShareButton({
         link: { mobileWebUrl: shareUrl, webUrl: shareUrl },
       },
       buttons: [{
-        title: '예약 현황 보기',
+        title: buttonTitle,
         link: { mobileWebUrl: shareUrl, webUrl: shareUrl },
       }],
     });

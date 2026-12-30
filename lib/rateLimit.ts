@@ -1,4 +1,4 @@
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 
 type RateLimitEntry = {
   count: number;
@@ -106,4 +106,11 @@ export function createRateLimiter(options: RateLimitOptions) {
       resetTime: now + Math.ceil(nextCount / refillRatePerMs),
     };
   };
+}
+
+export function rateLimitResponse(result: RateLimitResult): NextResponse {
+  return NextResponse.json(
+    { error: '요청이 너무 많습니다. 잠시 후 다시 시도해주세요.' },
+    { status: 429, headers: { 'Retry-After': String(Math.max(1, Math.ceil((result.resetTime - Date.now()) / 1000))) } }
+  );
 }
