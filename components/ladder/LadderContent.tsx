@@ -77,15 +77,10 @@ export default function LadderContent() {
     
     return {
       user_id: user.id,
-      full_name: user.user_metadata?.name || '나의 순위',
-      avatar_url: user.user_metadata?.avatar_url || null,
-      ntrp_rating: null,
-      skill_level: null,
-      primary_district: profile.primary_district,
+      nickname: '나의 순위',
       elo,
       matches_played: matches,
       peak_elo,
-      last_match_at: profile.last_match_at,
       is_provisional: matches < 15,
       rank: 0,
     };

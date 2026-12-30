@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import useSWR from 'swr';
+import useSWR, { useSWRConfig } from 'swr';
 import { useThemeClass, cn } from '@/lib/cn';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
@@ -33,6 +33,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
   const { user } = useAuth();
   const router = useRouter();
   const { showToast } = useToast();
+  const { mutate: mutateCache } = useSWRConfig();
   
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState('');
@@ -92,6 +93,23 @@ export default function TransferDetail({ id }: TransferDetailProps) {
     } catch {
       showToast('오류가 발생했습니다.', 'error');
     } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (isSubmitting) return;
+    if (!window.confirm('이 양도글을 삭제하시겠습니까? 등록한 연락처와 관심 표시도 함께 삭제되며 복구할 수 없습니다.')) return;
+    setIsSubmitting(true);
+    try {
+      const res = await fetch(`/api/transfers/${id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('삭제에 실패했습니다.');
+      // 목록은 30초 동안 다시 불러오지 않으므로, 지운 글이 남아 보이지 않게 목록 캐시를 비운다.
+      await mutateCache((key) => typeof key === 'string' && key.startsWith('/api/transfers?'), undefined);
+      showToast('삭제되었습니다.', 'success');
+      router.push('/transfers');
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : '오류가 발생했습니다.', 'error');
       setIsSubmitting(false);
     }
   };
@@ -522,6 +540,14 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                       거래 취소
                     </button>
                   )}
+                  <button
+                    type="button"
+                    onClick={handleDelete}
+                    disabled={isSubmitting}
+                    className="px-4 py-3 text-sm font-bold text-red-600 dark:text-red-400 underline"
+                  >
+                    삭제하기
+                  </button>
                 </>
               )}
             </div>

@@ -3,6 +3,8 @@
 import { createContext, useContext, useEffect, useState, useCallback, useMemo, ReactNode } from 'react';
 import { supabase } from '@/lib/supabase';
 import { User } from '@supabase/supabase-js';
+import { forgetPushSync, removePushFromBrowser, removePushFromServer } from '@/lib/pushSubscriptionSync';
+import { clearSignedInCaches } from '@/lib/signOutCleanup';
 import { LOGIN_PROVIDER_KEY } from '@/lib/hooks/useReservationTip';
 
 interface AuthContextType {
@@ -35,13 +37,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    if (user) await removePushFromServer(user.id);
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
+    if (error) {
+      // 세션이 그대로 남아 있다. 알림이 말없이 끊기지 않도록 다음 방문 때 다시 등록하게 한다.
+      if (user) forgetPushSync();
+      throw error;
+    }
+    if (user) await removePushFromBrowser(user.id);
+    await clearSignedInCaches();
+
     let loginProvider: string | null = null;
     try {
       loginProvider = localStorage.getItem(LOGIN_PROVIDER_KEY);
       localStorage.removeItem(LOGIN_PROVIDER_KEY);
     } catch { /* noop */ }
-
-    await supabase.auth.signOut({ scope: 'local' });
 
     // 카카오 로그인이었으면 카카오 세션도 파괴 (브라우저 쿠키 제거)
     const kakaoClientId = process.env.NEXT_PUBLIC_KAKAO_REST_API_KEY;
@@ -50,7 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.location.href = `https://kauth.kakao.com/oauth/logout?client_id=${kakaoClientId}&logout_redirect_uri=${encodeURIComponent(logoutRedirectUri)}`;
       return;
     }
-  }, []);
+  }, [user]);
 
   const value = useMemo(() => ({ user, loading, signOut }), [user, loading, signOut]);
 

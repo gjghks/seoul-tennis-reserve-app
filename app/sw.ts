@@ -3,6 +3,8 @@ import { defaultCache } from "@serwist/next/worker";
 import type { PrecacheEntry, SerwistGlobalConfig } from "serwist";
 import { Serwist, CacheFirst, NetworkFirst, NetworkOnly, ExpirationPlugin } from "serwist";
 
+import { isPersonalApi } from '../lib/swCacheRules';
+
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
     __SW_MANIFEST: (PrecacheEntry | string)[] | undefined;
@@ -50,6 +52,16 @@ const kakaoSdkBypass = {
   handler: new NetworkOnly({ fetchOptions: { cache: 'no-store' } }),
 };
 
+const personalApiBypass = {
+  matcher: ({ url, sameOrigin }: { url: URL; sameOrigin: boolean }) => sameOrigin && isPersonalApi(url.pathname),
+  handler: new NetworkOnly(),
+};
+
+// Versions before 2026-12-30 stored signed-in API responses here.
+self.addEventListener("activate", (event: ExtendableEvent) => {
+  event.waitUntil(self.caches.delete("apis"));
+});
+
 const serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST,
   precacheOptions: {
@@ -58,7 +70,7 @@ const serwist = new Serwist({
   skipWaiting: true,
   clientsClaim: true,
   navigationPreload: true,
-  runtimeCaching: [kakaoSdkBypass, externalImageCache, localImageCache, ...defaultCache],
+  runtimeCaching: [kakaoSdkBypass, personalApiBypass, externalImageCache, localImageCache, ...defaultCache],
 });
 
 serwist.addEventListeners();

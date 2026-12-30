@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getDisplayName } from '@/lib/constants/profile';
 import { createServerSupabaseClient } from '@/lib/supabaseServer';
 import { createRateLimiter } from '@/lib/rateLimit';
 import { VALID_MATCH_TYPES } from '@/lib/constants/tennis';
@@ -228,7 +229,7 @@ export async function POST(request: NextRequest) {
       .eq('id', user.id)
       .single();
 
-    const authorName = userData?.nickname || userData?.full_name || user.email?.split('@')[0] || '익명';
+    const authorName = getDisplayName(userData);
 
     const { data, error } = await supabase
       .from('match_posts')

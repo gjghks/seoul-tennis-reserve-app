@@ -3,19 +3,25 @@
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from '@/contexts/ToastContext';
 import { useThemeClass } from '@/lib/cn';
 import { ProviderIcon } from '@/components/auth/ProviderBadge';
 
 export default function HeaderAuth() {
   const { user, loading, signOut } = useAuth();
   const themeClass = useThemeClass();
+  const { showToast } = useToast();
   const router = useRouter();
   const pathname = usePathname();
   const loginUrl = pathname === '/' ? '/login' : `/login?redirect=${encodeURIComponent(pathname)}`;
 
   const handleSignOut = async () => {
-    await signOut();
-    router.refresh();
+    try {
+      await signOut();
+      router.refresh();
+    } catch {
+      showToast('로그아웃하지 못했습니다. 연결 상태를 확인한 뒤 다시 시도해주세요.', 'error');
+    }
   };
 
   if (loading) {

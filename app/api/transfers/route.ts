@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getDisplayName } from '@/lib/constants/profile';
 import { createServerSupabaseClient } from '@/lib/supabaseServer';
 import { createRateLimiter } from '@/lib/rateLimit';
 import { TRANSFER_COLUMNS, TRANSFER_PAGE_SIZE, VALID_TRANSFER_STATUSES } from '@/lib/constants/transfers';
@@ -148,7 +149,7 @@ export async function POST(request: NextRequest) {
       .from('court_transfers')
       .insert([{
         seller_id: user.id,
-        seller_name: userData?.nickname || userData?.full_name || '익명',
+        seller_name: getDisplayName(userData),
         court_id: court_id ?? null,
         court_name,
         district,

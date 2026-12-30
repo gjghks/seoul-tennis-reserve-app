@@ -37,7 +37,7 @@ export default function RankCard({ player, isCurrentUser = false }: RankCardProp
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 mb-1">
           <span className={cn('font-bold truncate', themeClass('text-black', 'text-gray-900 dark:text-slate-100'))}>
-            {player.full_name || '익명 플레이어'}
+            {player.nickname || '익명 플레이어'}
           </span>
           {player.is_provisional && (
             <span className={cn(

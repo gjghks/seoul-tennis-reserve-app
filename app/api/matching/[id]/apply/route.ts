@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getDisplayName } from '@/lib/constants/profile';
 import { createServerSupabaseClient } from '@/lib/supabaseServer';
 import { createRateLimiter } from '@/lib/rateLimit';
 import { sendPushToUser } from '@/lib/pushNotification';
@@ -85,7 +86,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       .eq('id', user.id)
       .single();
 
-    const applicantName = userData?.nickname || userData?.full_name || user.email?.split('@')[0] || '익명';
+    const applicantName = getDisplayName(userData);
 
     const { data, error } = await supabase
       .from('match_applications')

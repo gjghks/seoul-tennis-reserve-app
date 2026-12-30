@@ -7,6 +7,7 @@ import { queueToastAfterReload } from '@/contexts/ToastContext';
 import { supabase } from '@/lib/supabase';
 import { useThemeClass, cn } from '@/lib/cn';
 import { ACCOUNT_DELETE_CONFIRM_TEXT } from '@/lib/account/constants';
+import { clearSignedInCaches } from '@/lib/signOutCleanup';
 import Button from '@/components/ui/Button';
 
 /** Browser-side keys that hold personal data (theme/mode/PWA preferences are kept). */
@@ -15,6 +16,7 @@ const PERSONAL_LOCAL_STORAGE_KEYS = [
   'tennis-recent-searches', // lib/hooks/useRecentSearches.ts
   'current_login_provider', // lib/hooks/useReservationTip.ts
   'auth_redirect', // app/login/page.tsx
+  'push-subscription-sync', // lib/pushSubscriptionSync.ts
   'seoul-tennis.search.anon-id', // lib/utils/searchExperiment.ts
   'seoul-tennis.search.variant', // lib/utils/searchExperiment.ts
 ];
@@ -165,6 +167,7 @@ export default function AccountDeleteSection() {
     } catch {
       /* session is already invalid */
     }
+    await clearSignedInCaches();
     // Hard navigation resets AuthContext, the in-memory SWR cache and every
     // hook's state for sure (a soft router.replace + refresh would not).
     window.location.replace('/');

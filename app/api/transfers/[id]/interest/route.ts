@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getDisplayName } from '@/lib/constants/profile';
 import { createServerSupabaseClient } from '@/lib/supabaseServer';
 import { createRateLimiter } from '@/lib/rateLimit';
 import { sendPushToUser } from '@/lib/pushNotification';
@@ -105,7 +106,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       .eq('id', user.id)
       .single();
 
-    const buyerName = userData?.nickname || userData?.full_name || user.email?.split('@')[0] || '익명';
+    const buyerName = getDisplayName(userData);
 
     const { data, error } = await supabase
       .from('transfer_interests')

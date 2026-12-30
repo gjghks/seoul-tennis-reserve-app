@@ -9,15 +9,10 @@ export type LadderMatchType = 'singles' | 'doubles';
 
 export interface LeaderboardPlayer {
   user_id: string;
-  full_name: string | null;
-  avatar_url: string | null;
-  ntrp_rating: number | null;
-  skill_level: string | null;
-  primary_district: string | null;
+  nickname: string | null;
   elo: number;
   matches_played: number;
   peak_elo: number;
-  last_match_at: string | null;
   is_provisional: boolean;
   rank: number;
 }
