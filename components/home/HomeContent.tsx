@@ -17,6 +17,7 @@ import HomeWeatherCard from '@/components/weather/HomeWeatherCard';
 import CourtSearch from '@/components/home/CourtSearch';
 import DustAlertBanner from '@/components/weather/DustAlertBanner';
 import SeasonBanner from '@/components/seasonal/SeasonBanner';
+import { TOURNAMENT_CREATION_ENABLED } from '@/lib/constants/tournament';
 
 const SEOUL_WEATHER_GRID = convertToWeatherGrid(126.978, 37.5665);
 
@@ -211,7 +212,7 @@ export default function HomeContent({ initialStats }: HomeContentProps) {
 
       <MatchingPromoCard user={user} authLoading={authLoading} />
       <TransferPromoCard />
-      <TournamentPromoCard />
+      {TOURNAMENT_CREATION_ENABLED && <TournamentPromoCard />}
       <RecordsPromoCard user={user} authLoading={authLoading} />
       <LadderPromoCard user={user} authLoading={authLoading} />
 

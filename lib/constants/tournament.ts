@@ -1,3 +1,9 @@
+/**
+ * 참가자 등록 API가 없고 상세 화면이 응답을 잘못 읽어, 만든 대회를 진행할 수 없다.
+ * 두 가지를 고친 뒤 true로 바꾸면 만들기와 참가자 관리가 다시 열린다.
+ */
+export const TOURNAMENT_CREATION_ENABLED: boolean = false;
+
 export type TournamentFormat = 'single_elimination' | 'round_robin' | 'round_robin_playoff';
 export type TournamentStatus = 'draft' | 'registration' | 'in_progress' | 'completed' | 'cancelled';
 export type TournamentMatchType =

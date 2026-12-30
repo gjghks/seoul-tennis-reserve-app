@@ -9,6 +9,8 @@ import { useThemeClass, cn } from '@/lib/cn';
 import { useToast } from '@/contexts/ToastContext';
 import TournamentCard from '@/components/tournament/TournamentCard';
 import TournamentLifecycleDemo from '@/components/tournament/TournamentLifecycleDemo';
+import TournamentPausedNotice from '@/components/tournament/TournamentPausedNotice';
+import { TOURNAMENT_CREATION_ENABLED } from '@/lib/constants/tournament';
 import EmptyState from '@/components/ui/EmptyState';
 import Spinner from '@/components/ui/Spinner';
 
@@ -152,6 +154,8 @@ export default function TournamentContent() {
         </Link>
       </div>
 
+      {!TOURNAMENT_CREATION_ENABLED && <TournamentPausedNotice className="mb-6" />}
+
       <div
         className={cn(
           'mb-6 p-4 rounded-xl flex flex-wrap gap-3',
@@ -248,15 +252,17 @@ export default function TournamentContent() {
             <div className="pt-3">
               {exampleOpen && <TournamentLifecycleDemo compact autoPlay />}
             </div>
-            <Link
-              href="/tournaments/new"
-              className={cn(
-                'block w-full py-2.5 text-center text-sm font-bold rounded-lg transition-all',
-                themeClass('bg-black/10 dark:bg-white/10 text-black/60 dark:text-slate-300 hover:bg-black/20 dark:hover:bg-white/20', 'bg-gray-200 dark:bg-slate-700 text-gray-600 dark:text-slate-300 hover:bg-gray-300 dark:hover:bg-slate-600')
-              )}
-            >
-              나도 대진표 만들기 →
-            </Link>
+            {TOURNAMENT_CREATION_ENABLED && (
+              <Link
+                href="/tournaments/new"
+                className={cn(
+                  'block w-full py-2.5 text-center text-sm font-bold rounded-lg transition-all',
+                  themeClass('bg-black/10 dark:bg-white/10 text-black/60 dark:text-slate-300 hover:bg-black/20 dark:hover:bg-white/20', 'bg-gray-200 dark:bg-slate-700 text-gray-600 dark:text-slate-300 hover:bg-gray-300 dark:hover:bg-slate-600')
+                )}
+              >
+                나도 대진표 만들기 →
+              </Link>
+            )}
           </div>
         </div>
       </div>
@@ -279,11 +285,12 @@ export default function TournamentContent() {
         <EmptyState
           icon="🏆"
           title={myOnly ? '내 대회가 없습니다' : '등록된 대회가 없습니다'}
-          description={myOnly ? '직접 대진표를 만들고 참가자를 모집해보세요.' : '첫 대진표를 만들어 경기를 시작해보세요.'}
-          action={{
-            label: '새 대진표 만들기',
-            onClick: onCreateClick,
-          }}
+          description={
+            !TOURNAMENT_CREATION_ENABLED
+              ? undefined
+              : myOnly ? '직접 대진표를 만들고 참가자를 모집해보세요.' : '첫 대진표를 만들어 경기를 시작해보세요.'
+          }
+          action={TOURNAMENT_CREATION_ENABLED ? { label: '새 대진표 만들기', onClick: onCreateClick } : undefined}
           className={cn(
             themeClass('bg-white dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8]', 'bg-white dark:bg-slate-800 rounded-2xl border border-gray-100 dark:border-slate-700 shadow-sm')
           )}
@@ -316,25 +323,27 @@ export default function TournamentContent() {
         </>
       )}
 
-      <Link
-        href="/tournaments/new"
-        onClick={(event) => {
-          if (!user) {
-            event.preventDefault();
-            onCreateClick();
-          }
-        }}
-        className={cn(
-          'fixed bottom-20 right-4 sm:bottom-6 sm:right-6 px-6 py-3 flex items-center justify-center z-40 transition-all gap-2',
-          themeClass(
-            'bg-[#22c55e] text-black border-2 border-black rounded-[5px] shadow-[4px_4px_0px_0px_#000] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_#000] font-black uppercase',
-            'bg-green-600 text-white rounded-full shadow-lg hover:bg-green-700 hover:shadow-xl font-bold'
-          )
-        )}
-      >
-        <span className="text-xl leading-none">+</span>
-        <span>글쓰기</span>
-      </Link>
+      {TOURNAMENT_CREATION_ENABLED && (
+        <Link
+          href="/tournaments/new"
+          onClick={(event) => {
+            if (!user) {
+              event.preventDefault();
+              onCreateClick();
+            }
+          }}
+          className={cn(
+            'fixed bottom-20 right-4 sm:bottom-6 sm:right-6 px-6 py-3 flex items-center justify-center z-40 transition-all gap-2',
+            themeClass(
+              'bg-[#22c55e] text-black border-2 border-black rounded-[5px] shadow-[4px_4px_0px_0px_#000] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_#000] font-black uppercase',
+              'bg-green-600 text-white rounded-full shadow-lg hover:bg-green-700 hover:shadow-xl font-bold'
+            )
+          )}
+        >
+          <span className="text-xl leading-none">+</span>
+          <span>글쓰기</span>
+        </Link>
+      )}
     </div>
   );
 }

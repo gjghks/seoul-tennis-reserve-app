@@ -6,12 +6,27 @@ import { useThemeClass, cn } from '@/lib/cn';
 import LoginPrompt from '@/components/auth/LoginPrompt';
 import ProfileGate from '@/components/profile/ProfileGate';
 import TournamentForm from '@/components/tournament/TournamentForm';
+import TournamentPausedNotice from '@/components/tournament/TournamentPausedNotice';
+import { TOURNAMENT_CREATION_ENABLED } from '@/lib/constants/tournament';
 import Link from 'next/link';
 
 export default function NewTournamentPage() {
   const { user, loading: authLoading } = useAuth();
   const themeClass = useThemeClass();
   const [showLogin, setShowLogin] = useState(false);
+
+  if (!TOURNAMENT_CREATION_ENABLED) {
+    return (
+      <div className={cn('container mx-auto px-4 py-12 min-h-screen', themeClass('bg-nb-bg', ''))}>
+        <div className="max-w-md mx-auto text-center">
+          <TournamentPausedNotice />
+          <Link href="/tournaments" className="inline-block mt-6 text-sm font-bold underline text-black dark:text-slate-100">
+            대진표 목록으로 돌아가기
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   if (authLoading) {
     return (

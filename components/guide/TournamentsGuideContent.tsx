@@ -4,6 +4,8 @@ import { useState, useCallback, useRef, useId } from 'react';
 import Link from 'next/link';
 import { useThemeClass, cn } from '@/lib/cn';
 import TournamentLifecycleDemo from '@/components/tournament/TournamentLifecycleDemo';
+import TournamentPausedNotice from '@/components/tournament/TournamentPausedNotice';
+import { TOURNAMENT_CREATION_ENABLED } from '@/lib/constants/tournament';
 
 const FEATURE_DEMOS = [
   {
@@ -141,6 +143,8 @@ export default function TournamentsGuideContent() {
           )
         )}
       >
+        {!TOURNAMENT_CREATION_ENABLED && <TournamentPausedNotice className="mb-8" />}
+
         <div className="mb-10 text-center">
           <div className="text-4xl mb-4">🏆</div>
           <h1 className={cn('text-3xl font-bold mb-3', themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100'))}>
@@ -432,18 +436,20 @@ export default function TournamentsGuideContent() {
               >
                 대진표 둘러보기
               </Link>
-              <Link
-                href="/tournaments/new"
-                className={cn(
-                  'px-6 py-3 rounded-lg text-center font-bold transition-all',
-                  themeClass(
-                    'bg-white dark:bg-slate-800 text-black dark:text-slate-100 border-2 border-black dark:border-[#f1f3f8] hover:bg-gray-100 dark:hover:bg-slate-700 shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_#000] dark:hover:shadow-[2px_2px_0px_0px_#f1f3f8]',
-                    'bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 border border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-700 shadow-sm hover:shadow'
-                  )
-                )}
-              >
-                대진표 만들기
-              </Link>
+              {TOURNAMENT_CREATION_ENABLED && (
+                <Link
+                  href="/tournaments/new"
+                  className={cn(
+                    'px-6 py-3 rounded-lg text-center font-bold transition-all',
+                    themeClass(
+                      'bg-white dark:bg-slate-800 text-black dark:text-slate-100 border-2 border-black dark:border-[#f1f3f8] hover:bg-gray-100 dark:hover:bg-slate-700 shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_#000] dark:hover:shadow-[2px_2px_0px_0px_#f1f3f8]',
+                      'bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 border border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-700 shadow-sm hover:shadow'
+                    )
+                  )}
+                >
+                  대진표 만들기
+                </Link>
+              )}
             </div>
           </section>
         </div>

@@ -12,6 +12,8 @@ import ShareButton from '@/components/ui/ShareButton';
 import KakaoShareButton from '@/components/ui/KakaoShareButton';
 import DrawGenerator from '@/components/tournament/DrawGenerator';
 import LiveScoreInput from '@/components/tournament/LiveScoreInput';
+import TournamentPausedNotice from '@/components/tournament/TournamentPausedNotice';
+import { TOURNAMENT_CREATION_ENABLED } from '@/lib/constants/tournament';
 import Spinner from '@/components/ui/Spinner';
 import { formatKST } from '@/lib/date';
 
@@ -387,7 +389,9 @@ export default function TournamentDetail({ id }: { id: string }) {
         >
           <h2 className={cn('text-lg mb-4', themeClass('font-black text-black dark:text-slate-100', 'font-bold text-gray-900 dark:text-slate-100'))}>액션</h2>
 
-          {isCreator ? (
+          {isCreator && !TOURNAMENT_CREATION_ENABLED ? (
+            <TournamentPausedNotice />
+          ) : isCreator ? (
             <div className="space-y-3">
               <div className="flex flex-wrap gap-2">
                 <button

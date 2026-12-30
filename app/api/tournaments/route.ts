@@ -4,6 +4,7 @@ import { createRateLimiter } from '@/lib/rateLimit';
 import {
   MAX_PARTICIPANTS,
   MIN_PARTICIPANTS,
+  TOURNAMENT_CREATION_ENABLED,
   VALID_DRAW_TYPES,
   VALID_SCORING_FORMATS,
   VALID_TOURNAMENT_FORMATS,
@@ -80,6 +81,10 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  if (!TOURNAMENT_CREATION_ENABLED) {
+    return NextResponse.json({ error: '대진표 만들기는 준비 중입니다.' }, { status: 503 });
+  }
+
   const rateLimitResult = await limiter(request);
   if (!rateLimitResult.success) {
     return NextResponse.json(

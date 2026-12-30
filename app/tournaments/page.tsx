@@ -3,6 +3,7 @@
 import { useAuth } from '@/contexts/AuthContext';
 import { useThemeClass, cn } from '@/lib/cn';
 import TournamentContent from '@/components/tournament/TournamentContent';
+import { TOURNAMENT_CREATION_ENABLED } from '@/lib/constants/tournament';
 import Link from 'next/link';
 
 export default function TournamentsPage() {
@@ -21,7 +22,7 @@ export default function TournamentsPage() {
 
   return (
     <div className={cn('min-h-screen scrollbar-hide', themeClass('bg-nb-bg', 'bg-gray-50 dark:bg-slate-900'))}>
-      {!user && <PromoSection themeClass={themeClass} />}
+      {TOURNAMENT_CREATION_ENABLED && !user && <PromoSection themeClass={themeClass} />}
       <TournamentContent />
     </div>
   );
