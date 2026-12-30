@@ -6,6 +6,7 @@ import { useToast } from '@/contexts/ToastContext';
 import { useMatchingPost } from '@/lib/hooks/useMatchingPost';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import ProfileGate from '@/components/profile/ProfileGate';
 import LoginPrompt from '@/components/auth/LoginPrompt';
 import Skeleton from '@/components/ui/Skeleton';
 import { 
@@ -158,6 +159,40 @@ export default function MatchingPostDetail({ id }: { id: string }) {
       setIsUpdatingStatus(false);
     }
   };
+
+  const applyForm = (
+    <div>
+      <h3 className={cn('text-lg mb-4', themeClass('font-black text-black dark:text-slate-100', 'font-bold text-gray-900 dark:text-slate-100'))}>매칭 신청하기</h3>
+      <textarea
+        id="applyMessage"
+        value={applyMessage}
+        onChange={(e) => setApplyMessage(e.target.value)}
+        placeholder="작성자에게 남길 메시지를 적어주세요. (선택)"
+        className={cn(
+          'w-full px-4 py-3 outline-none transition-all mb-4 min-h-[100px] resize-y',
+          themeClass(
+            'bg-white dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] font-bold text-black dark:text-slate-100 focus:shadow-[4px_4px_0px_0px_#000] dark:focus:shadow-[4px_4px_0px_0px_#f1f3f8]',
+            'bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl font-medium text-gray-900 dark:text-slate-100 focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-green-500'
+          )
+        )}
+        maxLength={200}
+      />
+      <button
+        type="button"
+        onClick={handleApply}
+        disabled={isApplying}
+        className={cn(
+          'w-full py-4 text-center transition-all',
+          themeClass(
+            'bg-[#22c55e] border-2 border-black rounded-[5px] font-black text-black shadow-[4px_4px_0px_0px_#000]',
+            'bg-green-600 rounded-xl font-bold text-white hover:bg-green-700 shadow-md'
+          )
+        )}
+      >
+        {isApplying ? '신청 중...' : '신청하기'}
+      </button>
+    </div>
+  );
 
   return (
     <div className={cn('min-h-screen py-8', themeClass('bg-nb-bg', 'bg-gray-50 dark:bg-slate-900'))}>
@@ -418,38 +453,10 @@ export default function MatchingPostDetail({ id }: { id: string }) {
                   모집이 마감되었습니다
                 </div>
               </div>
+            ) : user ? (
+              <ProfileGate feature="matching">{applyForm}</ProfileGate>
             ) : (
-              <div>
-                <h3 className={cn('text-lg mb-4', themeClass('font-black text-black dark:text-slate-100', 'font-bold text-gray-900 dark:text-slate-100'))}>매칭 신청하기</h3>
-                <textarea
-                  id="applyMessage"
-                  value={applyMessage}
-                  onChange={(e) => setApplyMessage(e.target.value)}
-                  placeholder="작성자에게 남길 메시지를 적어주세요. (선택)"
-                  className={cn(
-                    'w-full px-4 py-3 outline-none transition-all mb-4 min-h-[100px] resize-y',
-                    themeClass(
-                      'bg-white dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] font-bold text-black dark:text-slate-100 focus:shadow-[4px_4px_0px_0px_#000] dark:focus:shadow-[4px_4px_0px_0px_#f1f3f8]',
-                      'bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl font-medium text-gray-900 dark:text-slate-100 focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-green-500'
-                    )
-                  )}
-                  maxLength={200}
-                />
-                <button
-                  type="button"
-                  onClick={handleApply}
-                  disabled={isApplying}
-                  className={cn(
-                    'w-full py-4 text-center transition-all',
-                    themeClass(
-                      'bg-[#22c55e] border-2 border-black rounded-[5px] font-black text-black shadow-[4px_4px_0px_0px_#000]',
-                      'bg-green-600 rounded-xl font-bold text-white hover:bg-green-700 shadow-md'
-                    )
-                  )}
-                >
-                  {isApplying ? '신청 중...' : '신청하기'}
-                </button>
-              </div>
+              applyForm
             )}
           </div>
         )}

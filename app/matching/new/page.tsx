@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useThemeClass, cn } from '@/lib/cn';
 import LoginPrompt from '@/components/auth/LoginPrompt';
+import ProfileGate from '@/components/profile/ProfileGate';
 import MatchingPostForm from '@/components/matching/MatchingPostForm';
 import Link from 'next/link';
 
@@ -106,7 +107,9 @@ export default function NewMatchingPage() {
             <span>사용법</span>
           </Link>
         </div>
-        <MatchingPostForm />
+        <ProfileGate feature="matching">
+          <MatchingPostForm />
+        </ProfileGate>
       </div>
     </div>
   );

@@ -79,7 +79,10 @@ export default function MatchingPostForm() {
         body: JSON.stringify(payload),
       });
 
-      if (!res.ok) throw new Error('모집글 등록에 실패했습니다.');
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(body?.error || '모집글 등록에 실패했습니다.');
+      }
 
       const data = await res.json();
       showToast('매칭 모집글이 등록되었습니다.', 'success');

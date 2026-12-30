@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getDisplayName } from '@/lib/constants/profile';
 import { createServerSupabaseClient } from '@/lib/supabaseServer';
 import { createRateLimiter } from '@/lib/rateLimit';
+import { requireNickname } from '@/lib/nickname';
 import { sendPushToUser } from '@/lib/pushNotification';
 
 const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 10 });
@@ -94,20 +94,15 @@ export async function POST(request: NextRequest, context: RouteContext) {
       );
     }
 
-    const { data: userData } = await supabase
-      .from('users')
-      .select('full_name, nickname')
-      .eq('id', user.id)
-      .single();
-
-    const applicantName = getDisplayName(userData);
+    const { nickname, response } = await requireNickname(supabase, user.id);
+    if (response) return response;
 
     const { data, error } = await supabase
       .from('match_applications')
       .insert([{
         post_id: postId,
         applicant_id: user.id,
-        applicant_name: applicantName,
+        applicant_name: nickname,
         message,
       }])
       .select()
@@ -129,7 +124,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
     sendPushToUser(post.author_id, {
       title: '🎾 매칭 신청',
-      body: `${applicantName}님이 매칭에 신청했습니다`,
+      body: `${nickname}님이 매칭에 신청했습니다`,
       url: `/matching/${postId}`,
     });
 

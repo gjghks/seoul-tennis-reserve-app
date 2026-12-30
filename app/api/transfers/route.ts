@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getDisplayName } from '@/lib/constants/profile';
 import { createServerSupabaseClient } from '@/lib/supabaseServer';
 import { createRateLimiter } from '@/lib/rateLimit';
+import { requireNickname } from '@/lib/nickname';
 import { TRANSFER_COLUMNS, TRANSFER_PAGE_SIZE, VALID_TRANSFER_STATUSES } from '@/lib/constants/transfers';
 import { parseContact, writeContact } from '@/lib/postContacts';
 import type { TransferStatus } from '@/lib/constants/transfers';
@@ -139,17 +139,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: contact.error }, { status: 400 });
     }
 
-    const { data: userData } = await supabase
-      .from('users')
-      .select('full_name, nickname')
-      .eq('id', user.id)
-      .single();
+    const { nickname, response } = await requireNickname(supabase, user.id);
+    if (response) return response;
 
     const { data, error } = await supabase
       .from('court_transfers')
       .insert([{
         seller_id: user.id,
-        seller_name: getDisplayName(userData),
+        seller_name: nickname,
         court_id: court_id ?? null,
         court_name,
         district,

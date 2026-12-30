@@ -29,11 +29,6 @@ export function validateNickname(nickname: string): string | null {
   return null;
 }
 
-/** 글에 저장되어 공개되는 이름. 이메일에서 이름을 만들지 않는다. */
-export function getDisplayName(profile: { nickname?: string | null; full_name?: string | null } | null): string {
-  return profile?.nickname || profile?.full_name || '익명';
-}
-
 export function isProfileComplete(userProfile: UserProfile | null, ntrpRating: number | null): boolean {
   return !!(userProfile?.nickname && ntrpRating !== null && ntrpRating !== undefined);
 }

@@ -74,11 +74,12 @@ export async function PUT(request: NextRequest) {
 
     const profileData = {
       user_id: user.id,
-      career_years: career_years ?? null,
-      ntrp_rating: ntrp_rating ?? null,
-      skill_level: skill_level || null,
-      preferred_hand: preferred_hand || null,
-      age_group: age_group || null,
+      // 보내지 않은 항목은 저장된 값을 그대로 둔다. 지우려면 null을 보낸다.
+      ...(career_years !== undefined && { career_years }),
+      ...(ntrp_rating !== undefined && { ntrp_rating }),
+      ...(skill_level !== undefined && { skill_level: skill_level || null }),
+      ...(preferred_hand !== undefined && { preferred_hand: preferred_hand || null }),
+      ...(age_group !== undefined && { age_group: age_group || null }),
       updated_at: new Date().toISOString(),
     };
 

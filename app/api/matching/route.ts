@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getDisplayName } from '@/lib/constants/profile';
 import { createServerSupabaseClient } from '@/lib/supabaseServer';
 import { createRateLimiter } from '@/lib/rateLimit';
+import { requireNickname } from '@/lib/nickname';
 import { VALID_MATCH_TYPES } from '@/lib/constants/tennis';
 import { MATCH_POST_COLUMNS, VALID_MATCH_SKILL_FILTERS, VALID_POST_STATUSES } from '@/lib/constants/matching';
 import { parseContact, writeContact } from '@/lib/postContacts';
@@ -223,19 +223,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: contact.error }, { status: 400 });
     }
 
-    const { data: userData } = await supabase
-      .from('users')
-      .select('full_name, nickname')
-      .eq('id', user.id)
-      .single();
-
-    const authorName = getDisplayName(userData);
+    const { nickname, response } = await requireNickname(supabase, user.id);
+    if (response) return response;
 
     const { data, error } = await supabase
       .from('match_posts')
       .insert([{
         author_id: user.id,
-        author_name: authorName,
+        author_name: nickname,
         play_date,
         play_time_start,
         play_time_end: play_time_end ?? null,

@@ -12,6 +12,11 @@ vi.mock('@/lib/cn', () => ({
   cn: (...v: unknown[]) => v.filter(Boolean).join(' '),
 }));
 
+// SWR처럼 같은 객체를 돌려준다. 매번 새로 만들면 ProfileGate가 끝없이 다시 그려진다.
+const profile = { nickname: '닉', ntrp_rating: 3 };
+vi.mock('@/lib/hooks/useUserProfile', () => ({ useUserProfile: () => ({ profile, isLoading: false }) }));
+vi.mock('@/lib/hooks/useTennisProfile', () => ({ useTennisProfile: () => ({ profile, isLoading: false }) }));
+
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date('2026-12-31T23:30:00Z') }); // 2027-01-01 08:30 KST
 });

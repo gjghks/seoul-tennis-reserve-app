@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getDisplayName } from '@/lib/constants/profile';
 import { createServerSupabaseClient } from '@/lib/supabaseServer';
 import { createRateLimiter } from '@/lib/rateLimit';
+import { requireNickname } from '@/lib/nickname';
 import { sendPushToUser } from '@/lib/pushNotification';
 
 const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 15 });
@@ -100,20 +100,15 @@ export async function POST(request: NextRequest, context: RouteContext) {
       return NextResponse.json({ error: '메시지는 200자 이하로 작성해주세요.' }, { status: 400 });
     }
 
-    const { data: userData } = await supabase
-      .from('users')
-      .select('full_name, nickname')
-      .eq('id', user.id)
-      .single();
-
-    const buyerName = getDisplayName(userData);
+    const { nickname, response } = await requireNickname(supabase, user.id);
+    if (response) return response;
 
     const { data, error } = await supabase
       .from('transfer_interests')
       .insert([{
         transfer_id: transferId,
         buyer_id: user.id,
-        buyer_name: buyerName,
+        buyer_name: nickname,
         message,
       }])
       .select()
@@ -129,7 +124,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
     sendPushToUser(transfer.seller_id, {
       title: '🏷️ 양도 관심 표시',
-      body: `${buyerName}님이 양도에 관심을 표시했습니다`,
+      body: `${nickname}님이 양도에 관심을 표시했습니다`,
       url: `/transfers/${transferId}`,
     });
 

@@ -6,7 +6,7 @@ import { useThemeClass, cn } from '@/lib/cn';
 import { useAuth } from '@/contexts/AuthContext';
 import { useUserProfile } from '@/lib/hooks/useUserProfile';
 import { useTennisProfile } from '@/lib/hooks/useTennisProfile';
-import { isProfileComplete, validateNickname, NICKNAME_MAX } from '@/lib/constants/profile';
+import { isProfileComplete, validateNickname, NICKNAME_MIN, NICKNAME_MAX } from '@/lib/constants/profile';
 import { NTRP_OPTIONS } from '@/lib/constants/tennis';
 import { useToast } from '@/contexts/ToastContext';
 import Spinner from '@/components/ui/Spinner';
@@ -30,8 +30,8 @@ interface ProfileGateProps {
 export default function ProfileGate({ children, feature }: ProfileGateProps) {
   const themeClass = useThemeClass();
   const { user, loading: authLoading } = useAuth();
-  const { profile: userProfile, isLoading: userLoading, updateProfile: updateUserProfile, mutate: mutateUser } = useUserProfile();
-  const { profile: tennisProfile, isLoading: tennisLoading, updateProfile: updateTennisProfile, mutate: mutateTennis } = useTennisProfile();
+  const { profile: userProfile, isLoading: userLoading, error: userError, updateProfile: updateUserProfile, mutate: mutateUser } = useUserProfile();
+  const { profile: tennisProfile, isLoading: tennisLoading, error: tennisError, updateProfile: updateTennisProfile, mutate: mutateTennis } = useTennisProfile();
   const { showToast } = useToast();
 
   const [formData, setFormData] = useState<{
@@ -46,10 +46,11 @@ export default function ProfileGate({ children, feature }: ProfileGateProps) {
 
   useEffect(() => {
     if (userProfile || tennisProfile) {
-      setFormData({
-        nickname: userProfile?.nickname || '',
-        ntrp_rating: tennisProfile?.ntrp_rating ?? null,
-      });
+      // 한쪽만 저장되어도 입력하던 값은 남긴다.
+      setFormData((prev) => ({
+        nickname: userProfile?.nickname || prev.nickname,
+        ntrp_rating: tennisProfile?.ntrp_rating ?? prev.ntrp_rating,
+      }));
     }
   }, [userProfile, tennisProfile]);
 
@@ -188,6 +189,22 @@ export default function ProfileGate({ children, feature }: ProfileGateProps) {
     );
   }
 
+  // 불러오지 못한 것을 "프로필 없음"으로 보면 이미 정한 닉네임을 덮어쓰게 된다.
+  if ((userError && !userProfile) || (tennisError && !tennisProfile)) {
+    return (
+      <div className="py-8 text-center">
+        <p className="mb-3 font-medium text-gray-700 dark:text-slate-200">프로필을 불러오지 못했습니다.</p>
+        <button
+          type="button"
+          onClick={() => { mutateUser(); mutateTennis(); }}
+          className="underline font-bold text-black dark:text-slate-100"
+        >
+          다시 시도
+        </button>
+      </div>
+    );
+  }
+
   if (!isProfileComplete(userProfile, tennisProfile?.ntrp_rating ?? null)) {
     const missingNickname = !userProfile?.nickname;
     const missingNtrp = tennisProfile?.ntrp_rating === null || tennisProfile?.ntrp_rating === undefined;
@@ -247,7 +264,7 @@ export default function ProfileGate({ children, feature }: ProfileGateProps) {
                     cn('text-xs font-bold', nicknameError ? 'text-red-500 dark:text-red-400' : 'text-gray-500 dark:text-slate-400'),
                     cn('text-xs', nicknameError ? 'text-red-500 dark:text-red-400' : 'text-gray-500 dark:text-slate-400')
                   )}>
-                    {nicknameError || '닉네임은 2~10자로 입력해주세요'}
+                    {nicknameError || `다른 회원에게 보이는 이름입니다. ${NICKNAME_MIN}~${NICKNAME_MAX}자로 입력해주세요`}
                   </span>
                   <span className={themeClass('text-xs font-bold text-gray-500 dark:text-slate-400', 'text-xs text-gray-500 dark:text-slate-400')}>
                     {formData.nickname.length}/{NICKNAME_MAX}

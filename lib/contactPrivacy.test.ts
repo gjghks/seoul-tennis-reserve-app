@@ -61,6 +61,7 @@ const find = (table: string, op: string) => calls.filter((c) => c.table === tabl
 beforeEach(() => {
   calls.length = 0;
   for (const k of Object.keys(results)) delete results[k];
+  results['users.select'] = { data: { nickname: '닉네임' }, error: null };
   user = null;
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
@@ -148,5 +149,41 @@ describe.each(kinds)('$name contact privacy', (k) => {
     results[`${k.posts}.update`] = { data: post, error: null };
     await (await k.detail()).PUT(req('PUT', { ...k.body, ...contact }), ctx);
     expect(find(k.contacts, 'upsert')[0].payload).toEqual({ [k.key]: 'p1', ...contact });
+  });
+});
+
+const post = (path: string, load: () => Promise<{ POST: (r: NextRequest, c: typeof ctx) => Promise<Response> }>, body: Row, target?: [string, Row]) =>
+  ({ path, load, body, target });
+describe.each([
+  post('match_posts', () => import('@/app/api/matching/route'), matchBody),
+  post('court_transfers', () => import('@/app/api/transfers/route'), transferBody),
+  post('match_applications', () => import('@/app/api/matching/[id]/apply/route'), {}, ['match_posts', { author_id: 'owner', status: 'open' }]),
+  post('transfer_interests', () => import('@/app/api/transfers/[id]/interest/route'), {}, ['court_transfers', { seller_id: 'owner', status: 'available' }]),
+])('public name in $path', ({ path, load, body, target }) => {
+  const send = async () => {
+    user = { id: 'me' };
+    if (target) results[`${target[0]}.select`] = { data: target[1], error: null };
+    results[`${path}.insert`] = { data: { id: 'x' }, error: null };
+    return (await load()).POST(req('POST', body), ctx);
+  };
+
+  it('stores the nickname and never reads the account name', async () => {
+    expect((await send()).status).toBe(201);
+    expect(JSON.stringify(find(path, 'insert')[0].payload)).toContain('닉네임');
+    expect(find('users', 'select')[0].columns).toBe('nickname');
+  });
+
+  it.each([[{ nickname: null }], [{ nickname: '' }], [null]])('saves nothing without a nickname (%j)', async (row) => {
+    results['users.select'] = { data: row, error: null };
+    const res = await send();
+    expect(res.status).toBe(409);
+    expect((await res.json()).code).toBe('nickname_required');
+    expect(find(path, 'insert')).toHaveLength(0);
+  });
+
+  it('does not blame the nickname when it cannot be read', async () => {
+    results['users.select'] = { data: null, error: { message: 'boom' } };
+    expect((await send()).status).toBe(500);
+    expect(find(path, 'insert')).toHaveLength(0);
   });
 });

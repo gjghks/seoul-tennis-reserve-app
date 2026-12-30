@@ -14,6 +14,7 @@ import {
   INTEREST_STATUS_LABELS 
 } from '@/lib/constants/transfers';
 import type { CourtTransfer } from '@/lib/constants/transfers';
+import ProfileGate from '@/components/profile/ProfileGate';
 import Spinner from '@/components/ui/Spinner';
 import { formatKST, getKSTComponents } from '@/lib/date';
 
@@ -317,45 +318,47 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                   </div>
                 ) : !myInterest ? (
                   isAvailable ? (
-                    <div className="space-y-4">
-                      <div>
-                        <label htmlFor="message" className="block text-sm font-bold text-gray-700 dark:text-slate-200 mb-2">
-                          판매자에게 남길 메시지 (선택)
-                        </label>
-                        <textarea
-                          id="message"
-                          maxLength={200}
-                          rows={3}
+                    <ProfileGate feature="transfers">
+                      <div className="space-y-4">
+                        <div>
+                          <label htmlFor="message" className="block text-sm font-bold text-gray-700 dark:text-slate-200 mb-2">
+                            판매자에게 남길 메시지 (선택)
+                          </label>
+                          <textarea
+                            id="message"
+                            maxLength={200}
+                            rows={3}
+                            className={cn(
+                              'w-full p-3 rounded-lg resize-none',
+                              themeClass(
+                                'border-[2px] border-black dark:border-slate-600 bg-white dark:bg-slate-900 dark:text-slate-100 focus:ring-0 focus:outline-none',
+                                'border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+                              )
+                            )}
+                            placeholder="예: 꼭 양도받고 싶습니다!"
+                            value={message}
+                            onChange={(e) => setMessage(e.target.value)}
+                          />
+                          <div className="text-right text-xs text-gray-500 dark:text-slate-400 mt-1">
+                            {message.length} / 200
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleExpressInterest}
+                          disabled={isSubmitting}
                           className={cn(
-                            'w-full p-3 rounded-lg resize-none',
+                            'w-full py-4 rounded-lg font-bold text-lg transition-all',
                             themeClass(
-                              'border-[2px] border-black dark:border-slate-600 bg-white dark:bg-slate-900 dark:text-slate-100 focus:ring-0 focus:outline-none',
-                              'border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+                              'bg-yellow-400 text-black border-[3px] border-black hover:-translate-y-[2px] shadow-[4px_4px_0px_0px_#000]',
+                              'bg-yellow-400 text-gray-900 border border-yellow-500 hover:bg-yellow-500 shadow-md'
                             )
                           )}
-                          placeholder="예: 꼭 양도받고 싶습니다!"
-                          value={message}
-                          onChange={(e) => setMessage(e.target.value)}
-                        />
-                        <div className="text-right text-xs text-gray-500 dark:text-slate-400 mt-1">
-                          {message.length} / 200
-                        </div>
+                        >
+                          관심 있어요 💛
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={handleExpressInterest}
-                        disabled={isSubmitting}
-                        className={cn(
-                          'w-full py-4 rounded-lg font-bold text-lg transition-all',
-                          themeClass(
-                            'bg-yellow-400 text-black border-[3px] border-black hover:-translate-y-[2px] shadow-[4px_4px_0px_0px_#000]',
-                            'bg-yellow-400 text-gray-900 border border-yellow-500 hover:bg-yellow-500 shadow-md'
-                          )
-                        )}
-                      >
-                        관심 있어요 💛
-                      </button>
-                    </div>
+                    </ProfileGate>
                   ) : (
                     <div className="text-center p-4 bg-gray-100 dark:bg-slate-700 text-gray-500 dark:text-slate-400 rounded-lg font-bold">
                       {transfer.status === 'expired' ? '기간이 만료된 글입니다.' : '거래가 완료된 글입니다.'}

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useThemeClass, cn } from '@/lib/cn';
+import ProfileGate from '@/components/profile/ProfileGate';
 import { DISTRICTS } from '@/lib/constants/districts';
 import { useAuth } from '@/contexts/AuthContext';
 import { getKSTDateString } from '@/lib/date';
@@ -116,6 +117,7 @@ export default function TransferForm() {
           </Link>
         </div>
 
+        <ProfileGate feature="transfers">
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-4">
             <div>
@@ -426,6 +428,7 @@ export default function TransferForm() {
             </button>
           </div>
         </form>
+        </ProfileGate>
       </div>
     </div>
   );
