@@ -14,7 +14,7 @@ export interface DistrictGuideStats {
   freeCourts: number;
   freeRate: number; // 0~100
   paidCourts: number;
-  competitionRate: number; // 마감 비율 0~100 (높을수록 경쟁 치열)
+  competitionRate: number | null; // 마감 비율 0~100 (높을수록 경쟁 치열). 접수 중이거나 마감된 회차가 없으면 null
   earliestOpen: string | null; // e.g. "06:00"
   latestClose: string | null; // e.g. "22:00"
   courtNames: string[];
@@ -118,7 +118,7 @@ export function computeDistrictStats(services: SeoulService[]): DistrictGuideSta
     freeCourts: free,
     freeRate: total > 0 ? Math.round((free / total) * 100) : 0,
     paidCourts: total - free,
-    competitionRate: Math.round(pressure.rate * 100),
+    competitionRate: pressure.open + pressure.full > 0 ? Math.round(pressure.rate * 100) : null,
     earliestOpen: earliestMinutes !== null ? minutesToTime(earliestMinutes) : null,
     latestClose: latestMinutes !== null ? minutesToTime(latestMinutes) : null,
     courtNames: [...new Set(services.map(s => s.SVCNM))],
@@ -185,7 +185,8 @@ export function getDistrictRank(stats: AllDistrictStats, districtNameKo: string,
   return sorted.findIndex(d => d.nameKo === districtNameKo) + 1;
 }
 
-export function getCompetitionLabel(rate: number): string {
+export function getCompetitionLabel(rate: number | null): string {
+  if (rate === null) return '정보 없음';
   if (rate >= 70) return '매우 높음';
   if (rate >= 50) return '높음';
   if (rate >= 30) return '보통';
@@ -193,7 +194,8 @@ export function getCompetitionLabel(rate: number): string {
   return '매우 낮음';
 }
 
-export function getCompetitionStars(rate: number): string {
+export function getCompetitionStars(rate: number | null): string {
+  if (rate === null) return '-';
   if (rate >= 80) return '★★★★★';
   if (rate >= 60) return '★★★★';
   if (rate >= 40) return '★★★';

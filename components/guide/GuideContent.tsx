@@ -123,14 +123,16 @@ export default function GuideContent({
                '와 비슷한 수준입니다.'}
             </p>
 
-            <p>
-              예약 경쟁률은 <strong>{getCompetitionLabel(stat.competitionRate)}</strong>{' '}
-              <span className={themeClass('text-[#facc15]', 'text-amber-500')}>{getCompetitionStars(stat.competitionRate)}</span>{' '}
-              수준입니다.
-              {stat.competitionRate >= 50
-                ? ' 인기 시간대는 빠르게 마감되므로 예약 오픈 시간에 맞춰 신청하는 것을 추천합니다.'
-                : ' 비교적 여유롭게 원하는 시간을 선택할 수 있습니다.'}
-            </p>
+            {stat.competitionRate !== null && (
+              <p>
+                예약 경쟁률은 <strong>{getCompetitionLabel(stat.competitionRate)}</strong>{' '}
+                <span className={themeClass('text-[#facc15]', 'text-amber-500')}>{getCompetitionStars(stat.competitionRate)}</span>{' '}
+                수준입니다.
+                {stat.competitionRate >= 50
+                  ? ' 인기 시간대는 빠르게 마감되므로 예약 오픈 시간에 맞춰 신청하는 것을 추천합니다.'
+                  : ' 비교적 여유롭게 원하는 시간을 선택할 수 있습니다.'}
+              </p>
+            )}
 
             {stat.earliestOpen && stat.latestClose && (
               <p>
@@ -149,7 +151,7 @@ export default function GuideContent({
             예약 팁
           </h2>
           <ul className={`space-y-2 text-sm ${themeClass('text-black/80', 'text-gray-700 dark:text-slate-200')}`}>
-            {stat.competitionRate >= 50 && (
+            {stat.competitionRate !== null && stat.competitionRate >= 50 && (
               <li className="flex items-start gap-2">
                 <span className="shrink-0">💡</span>
                 <span>경쟁이 치열한 지역입니다. 예약 오픈 시간(보통 매월 1일 또는 전월 말)에 맞춰 빠르게 신청하세요.</span>
@@ -190,7 +192,9 @@ export default function GuideContent({
             <CompareBar themeClass={themeClass} label="시설 수" value={stat.totalCourts} avg={avg.totalCourts} unit="곳" />
             <CompareBar themeClass={themeClass} label="예약가능률" value={stat.availableRate} avg={avg.availableRate} unit="%" max={100} />
             <CompareBar themeClass={themeClass} label="무료 비율" value={stat.freeRate} avg={avg.freeRate} unit="%" max={100} />
-            <CompareBar themeClass={themeClass} label="경쟁률" value={stat.competitionRate} avg={avg.competitionRate} unit="%" max={100} />
+            {stat.competitionRate !== null && (
+              <CompareBar themeClass={themeClass} label="경쟁률" value={stat.competitionRate} avg={avg.competitionRate} unit="%" max={100} />
+            )}
           </div>
         </div>
 

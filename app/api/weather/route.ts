@@ -44,6 +44,11 @@ interface KmaFcstResponse {
 }
 
 const CACHE_TTL = 30 * 60;
+/** 갱신이 계속 실패해도 unstable_cache는 옛 값을 기한 없이 돌려준다. 이보다 오래된 값은 쓰지 않는다. */
+const MAX_AGE_MS = 2 * 60 * 60 * 1000;
+/** 기상청 호출이 실패한 격자는 이 시간 동안 다시 부르지 않는다. */
+const RETRY_AFTER_MS = 5 * 60 * 1000;
+const failedAt = new Map<string, number>();
 const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 60 });
 
 const EMPTY_WEATHER: WeatherPayload = {
@@ -177,57 +182,71 @@ async function fetchSkyFromForecast(
 }
 
 // 실패는 던진다. 빈 값을 돌려주면 unstable_cache가 30분 동안 '날씨 없음'을 저장한다.
-function fetchWeatherData(nx: string, ny: string): Promise<WeatherPayload> {
-  return unstable_cache(
-    async (): Promise<WeatherPayload> => {
-      const weatherKey = process.env.WEATHER_API_KEY;
-      if (!weatherKey) {
-        throw new Error('WEATHER_API_KEY is not set');
-      }
+async function fetchWeatherData(nx: string, ny: string): Promise<WeatherPayload> {
+  const load = () => loadWeather(nx, ny);
+  const cached = await unstable_cache(load, [`weather-v2-${nx}-${ny}`], { revalidate: CACHE_TTL, tags: ['weather'] })();
+  const { fetchedAt, ...weather } = cached;
+  if (Date.now() - fetchedAt <= MAX_AGE_MS) return weather;
 
-      const { baseDate, baseTime } = toNcstBaseDateTime();
-      const ncstParams = new URLSearchParams({
-        pageNo: '1',
-        numOfRows: '100',
-        dataType: 'JSON',
-        base_date: baseDate,
-        base_time: baseTime,
-        nx,
-        ny,
-        authKey: weatherKey,
-      });
+  const { fetchedAt: _fetchedAt, ...fresh } = await load();
+  return fresh;
+}
 
-      const [ncstResponse, skyCode] = await Promise.all([
-        fetch(
-          `https://apihub.kma.go.kr/api/typ02/openApi/VilageFcstInfoService_2.0/getUltraSrtNcst?${ncstParams.toString()}`,
-        ),
-        fetchSkyFromForecast(nx, ny, weatherKey),
-      ]);
+async function loadWeather(nx: string, ny: string): Promise<WeatherPayload & { fetchedAt: number }> {
+  const cell = `${nx},${ny}`;
+  if (Date.now() - (failedAt.get(cell) ?? 0) < RETRY_AFTER_MS) {
+    throw new Error(`KMA lookup for ${cell} failed recently`);
+  }
+  try {
+    const weatherKey = process.env.WEATHER_API_KEY;
+    if (!weatherKey) {
+      throw new Error('WEATHER_API_KEY is not set');
+    }
 
-      if (!ncstResponse.ok) {
-        throw new Error(`[weather] KMA API returned HTTP ${ncstResponse.status} for nx=${nx}, ny=${ny}`);
-      }
+    const { baseDate, baseTime } = toNcstBaseDateTime();
+    const ncstParams = new URLSearchParams({
+      pageNo: '1',
+      numOfRows: '100',
+      dataType: 'JSON',
+      base_date: baseDate,
+      base_time: baseTime,
+      nx,
+      ny,
+      authKey: weatherKey,
+    });
 
-      const data = (await ncstResponse.json()) as KmaResponse;
-      const items = data.response?.body?.items?.item;
+    const [ncstResponse, skyCode] = await Promise.all([
+      fetch(
+        `https://apihub.kma.go.kr/api/typ02/openApi/VilageFcstInfoService_2.0/getUltraSrtNcst?${ncstParams.toString()}`,
+      ),
+      fetchSkyFromForecast(nx, ny, weatherKey),
+    ]);
 
-      if (!items || items.length === 0) {
-        throw new Error(`[weather] KMA API returned no items for nx=${nx}, ny=${ny} ${JSON.stringify(data).slice(0, 500)}`);
-      }
+    if (!ncstResponse.ok) {
+      throw new Error(`[weather] KMA API returned HTTP ${ncstResponse.status} for nx=${nx}, ny=${ny}`);
+    }
 
-      const itemMap = new Map(items.map((item) => [item.category, item.obsrValue]));
+    const data = (await ncstResponse.json()) as KmaResponse;
+    const items = data.response?.body?.items?.item;
 
-      return {
-        temperature: parseNumeric(itemMap.get('T1H')),
-        humidity: parseNumeric(itemMap.get('REH')),
-        rainfall: parseNumeric(itemMap.get('RN1')),
-        windSpeed: parseNumeric(itemMap.get('WSD')),
-        sky: resolveSky(itemMap.get('PTY'), skyCode ?? undefined),
-      };
-    },
-    [`weather-${nx}-${ny}`],
-    { revalidate: CACHE_TTL, tags: ['weather'] }
-  )();
+    if (!items || items.length === 0) {
+      throw new Error(`[weather] KMA API returned no items for nx=${nx}, ny=${ny} ${JSON.stringify(data).slice(0, 500)}`);
+    }
+
+    const itemMap = new Map(items.map((item) => [item.category, item.obsrValue]));
+
+    return {
+      temperature: parseNumeric(itemMap.get('T1H')),
+      humidity: parseNumeric(itemMap.get('REH')),
+      rainfall: parseNumeric(itemMap.get('RN1')),
+      windSpeed: parseNumeric(itemMap.get('WSD')),
+      sky: resolveSky(itemMap.get('PTY'), skyCode ?? undefined),
+      fetchedAt: Date.now(),
+    };
+  } catch (error) {
+    failedAt.set(cell, Date.now());
+    throw error;
+  }
 }
 
 /** 서울과 바로 옆 지역의 격자만 받는다. 아무 값이나 받으면 값마다 기상청을 새로 호출하게 된다. */

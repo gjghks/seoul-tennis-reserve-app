@@ -7,6 +7,7 @@ vi.mock('@/lib/seoulApi', () => ({
     row('a', '끝난테니스장', '접수종료'), row('b', '끝난테니스장', '접수종료'),
     row('c', '붐비는테니스장', '예약마감'), row('d', '붐비는테니스장', '접수중'), row('e', '붐비는테니스장', '접수종료'),
     row('f', '한가한테니스장', '접수중'),
+    row('g', '목동테니스장 1면', '접수종료'), row('h', '목동테니스장 2면', '예약마감'),
   ],
 }));
 const empty = { from: () => ({ select: async () => ({ data: [], error: null }) }) };
@@ -16,6 +17,11 @@ import { computePopularCourts } from './popularCourts';
 
 it('does not call a facility competitive because its registration has ended', async () => {
   const ranked = await computePopularCourts();
-  expect(ranked[0]).toMatchObject({ court_name: '붐비는테니스장', popularity_reasons: ['예약 경쟁 치열'] });
+  expect(ranked.find((c) => c.court_name === '붐비는테니스장')!.popularity_reasons).toEqual(['예약 경쟁 치열']);
   expect(ranked.find((c) => c.court_name === '끝난테니스장')!.popularity_reasons).not.toContain('예약 경쟁 치열');
+});
+
+it('counts every numbered court of a facility, not only the first', async () => {
+  const ranked = await computePopularCourts();
+  expect(ranked[0]).toMatchObject({ court_name: '목동테니스장', popularity_reasons: ['예약 경쟁 치열'] });
 });

@@ -90,8 +90,6 @@ function buildSeoulApiStats(services: SeoulService[]) {
   }
 
   for (const [facilityName, facilityCourts] of facilityMap) {
-    const { open, full: booked } = bookingPressure(facilityCourts.map((c) => c.SVCSTATNM));
-    const total = open + booked;
     const isFree = facilityCourts.some((c) => c.PAYATNM === '무료');
 
     let normalizedName = normalizeFacilityName(facilityName);
@@ -103,9 +101,10 @@ function buildSeoulApiStats(services: SeoulService[]) {
     }
     for (const court of facilityCourts) {
       const isAvailable = court.SVCSTATNM === '접수중' || court.SVCSTATNM.includes('예약가능');
+      const { open, full } = bookingPressure([court.SVCSTATNM]);
       stats.set(court.SVCID, {
-        total,
-        booked,
+        total: open + full,
+        booked: full,
         isFree,
         isAvailable,
         name: court.SVCNM,
@@ -252,8 +251,8 @@ export async function computePopularCourts(): Promise<PopularCourt[]> {
       facility_name: first.facility_name,
       representative_court_id: bestCourt.court_id,
       district: first.district,
-      total_slots: first.total_slots,
-      booked_slots: first.booked_slots,
+      total_slots: courts.reduce((sum, c) => sum + c.total_slots, 0),
+      booked_slots: courts.reduce((sum, c) => sum + c.booked_slots, 0),
       is_free: courts.some((c) => c.is_free),
       total_rating: courts.reduce((sum, c) => sum + c.total_rating, 0),
       review_count: courts.reduce((sum, c) => sum + c.review_count, 0),

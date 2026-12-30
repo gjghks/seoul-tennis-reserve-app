@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { computePopularCourts } from '@/lib/popularCourts';
+import { getServedDataMeta } from '@/lib/seoulApi';
 import { createServiceRoleClient } from '@/lib/supabaseServer';
 import { verifyCronSecret } from '@/lib/cronAuth';
 
@@ -13,6 +14,12 @@ export async function GET(request: Request) {
 
   try {
     const courts = await computePopularCourts();
+    // 빠진 시설이 있거나 옛 상태로 계산한 순위로 저장된 순위를 덮어쓰지 않는다.
+    const { isStale, isPartial } = getServedDataMeta();
+    if (isStale || isPartial) {
+      console.warn('Popular courts skipped: incomplete Seoul API data', { isStale, isPartial });
+      return NextResponse.json({ ok: true, skipped: true, reason: 'incomplete Seoul API data' });
+    }
     const updatedAt = new Date().toISOString();
     const supabase = createServiceRoleClient();
 
