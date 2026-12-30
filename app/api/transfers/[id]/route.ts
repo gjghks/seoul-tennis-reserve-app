@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabaseServer';
 import { createRateLimiter } from '@/lib/rateLimit';
 import { TRANSFER_COLUMNS } from '@/lib/constants/transfers';
+import { sendPushToUser } from '@/lib/pushNotification';
 import { parseContact, readContact, writeContact } from '@/lib/postContacts';
 
 const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 10 });
@@ -101,12 +102,16 @@ export async function PUT(request: NextRequest, context: RouteContext) {
       return NextResponse.json({ error: contact.error }, { status: 400 });
     }
 
+    // 예약중·양도 가능은 수락과 철회로만 바뀐다. 판매자는 거래를 끝내기만 할 수 있다.
+    if (body.status !== undefined && !['completed', 'cancelled'].includes(body.status)) {
+      return NextResponse.json({ error: '올바르지 않은 상태입니다.' }, { status: 400 });
+    }
+
     const updateData: Record<string, unknown> = { updated_at: new Date().toISOString() };
 
     const allowedFields = [
       'court_name', 'district', 'play_date', 'play_time_start', 'play_time_end',
       'original_price', 'asking_price', 'is_free', 'title', 'description', 'status',
-      'buyer_id', 'buyer_name',
     ];
 
     for (const field of allowedFields) {
@@ -115,16 +120,32 @@ export async function PUT(request: NextRequest, context: RouteContext) {
       }
     }
 
-    const { data, error } = await supabase
-      .from('court_transfers')
-      .update(updateData)
-      .eq('id', id)
-      .select(TRANSFER_COLUMNS)
-      .single();
+    let query = supabase.from('court_transfers').update(updateData).eq('id', id);
+    if (body.status !== undefined) query = query.in('status', ['available', 'reserved']);
+    const { data, error } = await query.select(TRANSFER_COLUMNS).single();
 
     if (error) {
+      if (error.code === 'PGRST116') {
+        return NextResponse.json({ error: '이미 끝났거나 취소된 양도입니다.' }, { status: 409 });
+      }
       console.error('Error updating transfer:', error);
       return NextResponse.json({ error: '양도글 수정에 실패했습니다.' }, { status: 500 });
+    }
+
+    if (body.status === 'cancelled') {
+      const { data: accepted } = await supabase
+        .from('transfer_interests')
+        .select('buyer_id')
+        .eq('transfer_id', id)
+        .eq('status', 'accepted')
+        .maybeSingle();
+      if (accepted) {
+        sendPushToUser(accepted.buyer_id, {
+          title: '양도 취소',
+          body: '판매자가 양도를 취소했습니다',
+          url: `/transfers/${id}`,
+        });
+      }
     }
 
     try {

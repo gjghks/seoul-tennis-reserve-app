@@ -13,10 +13,17 @@ import {
   CONTACT_TYPE_LABELS, 
   INTEREST_STATUS_LABELS 
 } from '@/lib/constants/transfers';
-import type { CourtTransfer } from '@/lib/constants/transfers';
+import type { CourtTransfer, TransferStatus } from '@/lib/constants/transfers';
 import ProfileGate from '@/components/profile/ProfileGate';
 import Spinner from '@/components/ui/Spinner';
 import { formatKST, getKSTComponents } from '@/lib/date';
+
+const CLOSED_NOTICE: Partial<Record<TransferStatus, string>> = {
+  reserved: '다른 분과 거래 중인 글입니다.',
+  completed: '거래가 완료된 글입니다.',
+  cancelled: '취소된 글입니다.',
+  expired: '기간이 만료된 글입니다.',
+};
 
 interface TransferDetailProps {
   id: string;
@@ -54,7 +61,8 @@ export default function TransferDetail({ id }: TransferDetailProps) {
     interests, 
     expressInterest, 
     withdrawInterest, 
-    updateInterestStatus 
+    updateInterestStatus,
+    mutate: mutateInterest
   } = useTransferInterest({ transferId: id, enabled: !!user });
 
   if (isTransferLoading) {
@@ -76,9 +84,26 @@ export default function TransferDetail({ id }: TransferDetailProps) {
   const { transfer } = data;
   const isSeller = user?.id === transfer.seller_id;
   const isAvailable = transfer.status === 'available';
+  const isReserved = transfer.status === 'reserved';
+  const isOpen = isAvailable || isReserved;
 
-  const handleStatusChange = async (newStatus: typeof transfer.status) => {
+  // 수락·철회는 글 상태와 연락처 공개까지 바꾸고, 실패도 대개 그사이 상태가 바뀐 경우라 항상 다시 불러온다.
+  const refresh = () =>
+    Promise.all([
+      mutateTransfer(),
+      mutateInterest(),
+      mutateCache((key) => typeof key === 'string' && key.startsWith('/api/transfers?'), undefined),
+    ]).catch(() => {});
+
+  const handleStatusChange = async (newStatus: 'completed' | 'cancelled') => {
     if (isSubmitting) return;
+    if (!window.confirm(
+      newStatus === 'completed'
+        ? '양도 완료로 처리하시겠습니까? 되돌릴 수 없습니다.'
+        : isReserved
+          ? '이 양도를 취소하시겠습니까? 되돌릴 수 없습니다. 다른 분에게 양도하려면 "수락 취소"를 눌러주세요.'
+          : '이 양도를 취소하시겠습니까? 되돌릴 수 없습니다.'
+    )) return;
     setIsSubmitting(true);
     try {
       const res = await fetch(`/api/transfers/${id}`, {
@@ -87,13 +112,16 @@ export default function TransferDetail({ id }: TransferDetailProps) {
         body: JSON.stringify({ status: newStatus }),
       });
       
-      if (!res.ok) throw new Error('상태 변경 실패');
-      
-      await mutateTransfer();
+      if (!res.ok) {
+        const { error } = await res.json().catch(() => ({ error: null }));
+        throw new Error(error || '상태 변경에 실패했습니다.');
+      }
+
       showToast('상태가 변경되었습니다.', 'success');
-    } catch {
-      showToast('오류가 발생했습니다.', 'error');
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : '오류가 발생했습니다.', 'error');
     } finally {
+      await refresh();
       setIsSubmitting(false);
     }
   };
@@ -125,13 +153,20 @@ export default function TransferDetail({ id }: TransferDetailProps) {
     } catch (e) {
       showToast(e instanceof Error ? e.message : '오류가 발생했습니다.', 'error');
     } finally {
+      await refresh();
       setIsSubmitting(false);
     }
   };
 
   const handleWithdrawInterest = async () => {
     if (isSubmitting) return;
-    if (!window.confirm('관심 표시를 철회하시겠습니까?')) return;
+    if (!window.confirm(
+      myInterest?.status !== 'accepted'
+        ? '관심 표시를 철회하시겠습니까?'
+        : isOpen
+          ? '양도받기를 철회하시겠습니까? 판매자 연락처를 더 볼 수 없고, 판매자가 다른 분을 선택할 수 있게 됩니다.'
+          : '관심 표시 기록을 삭제하시겠습니까? 판매자 연락처를 더 볼 수 없으며 되돌릴 수 없습니다.'
+    )) return;
     
     setIsSubmitting(true);
     try {
@@ -140,6 +175,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
     } catch (e) {
       showToast(e instanceof Error ? e.message : '오류가 발생했습니다.', 'error');
     } finally {
+      await refresh();
       setIsSubmitting(false);
     }
   };
@@ -153,21 +189,27 @@ export default function TransferDetail({ id }: TransferDetailProps) {
     } catch (e) {
       showToast(e instanceof Error ? e.message : '오류가 발생했습니다.', 'error');
     } finally {
+      await refresh();
       setIsSubmitting(false);
     }
   };
 
-  const handleRejectInterest = async (interestId: string) => {
+  const handleRejectInterest = async (interestId: string, wasAccepted = false) => {
     if (isSubmitting) return;
-    if (!window.confirm('거절하시겠습니까?')) return;
+    if (!window.confirm(
+      wasAccepted
+        ? '수락을 취소하시겠습니까? 상대방은 연락처를 더 볼 수 없고, 다른 분을 선택할 수 있게 됩니다.'
+        : '거절하시겠습니까?'
+    )) return;
     
     setIsSubmitting(true);
     try {
       await updateInterestStatus(interestId, 'rejected');
-      showToast('거절되었습니다.', 'success');
+      showToast(wasAccepted ? '수락을 취소했습니다.' : '거절되었습니다.', 'success');
     } catch (e) {
       showToast(e instanceof Error ? e.message : '오류가 발생했습니다.', 'error');
     } finally {
+      await refresh();
       setIsSubmitting(false);
     }
   };
@@ -361,7 +403,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                     </ProfileGate>
                   ) : (
                     <div className="text-center p-4 bg-gray-100 dark:bg-slate-700 text-gray-500 dark:text-slate-400 rounded-lg font-bold">
-                      {transfer.status === 'expired' ? '기간이 만료된 글입니다.' : '거래가 완료된 글입니다.'}
+                      {CLOSED_NOTICE[transfer.status]}
                     </div>
                   )
                 ) : (
@@ -386,19 +428,17 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                       <p className="text-sm text-gray-600 dark:text-slate-300">{myInterest.message || '메시지 없음'}</p>
                     </div>
                     
-                    {myInterest.status !== 'accepted' && (
-                      <button
-                        type="button"
-                        onClick={handleWithdrawInterest}
-                        disabled={isSubmitting}
-                        className={cn(
-                          'px-3 py-1.5 text-sm font-bold rounded',
-                          themeClass('border-2 border-black dark:border-slate-500 dark:text-slate-100 hover:bg-gray-200 dark:hover:bg-slate-600', 'border border-gray-300 dark:border-slate-600 text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-700')
-                        )}
-                      >
-                        철회
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={handleWithdrawInterest}
+                      disabled={isSubmitting}
+                      className={cn(
+                        'px-3 py-1.5 text-sm font-bold rounded',
+                        themeClass('border-2 border-black dark:border-slate-500 dark:text-slate-100 hover:bg-gray-200 dark:hover:bg-slate-600', 'border border-gray-300 dark:border-slate-600 text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-700')
+                      )}
+                    >
+                      철회
+                    </button>
                   </div>
                 )}
               </div>
@@ -448,29 +488,31 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                           <p className="text-sm text-gray-700 dark:text-slate-300">{interest.message || '메시지 없음'}</p>
                         </div>
                         
-                        {interest.status === 'pending' && isAvailable && (
+                        {((interest.status === 'pending' && isOpen) || (interest.status === 'accepted' && isOpen)) && (
                           <div className="flex gap-2">
+                            {isAvailable && (
+                              <button
+                                type="button"
+                                onClick={() => handleAcceptInterest(interest.id)}
+                                disabled={isSubmitting}
+                                className={cn(
+                                  'px-4 py-1.5 text-sm font-bold rounded transition-colors',
+                                  themeClass('bg-green-400 border-2 border-black hover:-translate-y-0.5 shadow-[2px_2px_0px_0px_#000]', 'bg-green-500 text-white hover:bg-green-600')
+                                )}
+                              >
+                                수락
+                              </button>
+                            )}
                             <button
                               type="button"
-                              onClick={() => handleAcceptInterest(interest.id)}
-                              disabled={isSubmitting}
-                              className={cn(
-                                'px-4 py-1.5 text-sm font-bold rounded transition-colors',
-                                themeClass('bg-green-400 border-2 border-black hover:-translate-y-0.5 shadow-[2px_2px_0px_0px_#000]', 'bg-green-500 text-white hover:bg-green-600')
-                              )}
-                            >
-                              수락
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleRejectInterest(interest.id)}
+                              onClick={() => handleRejectInterest(interest.id, interest.status === 'accepted')}
                               disabled={isSubmitting}
                               className={cn(
                                 'px-4 py-1.5 text-sm font-bold rounded transition-colors',
                                 themeClass('bg-red-400 border-2 border-black hover:-translate-y-0.5 shadow-[2px_2px_0px_0px_#000]', 'bg-white dark:bg-slate-800 border border-red-500 dark:border-red-700 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40')
                               )}
                             >
-                              거절
+                              {interest.status === 'accepted' ? '수락 취소' : '거절'}
                             </button>
                           </div>
                         )}
@@ -511,7 +553,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
             <div className="w-full md:w-auto flex flex-col sm:flex-row gap-3">
               {isSeller && (
                 <>
-                  {isAvailable && (
+                  {isOpen && (
                     <button
                       type="button"
                       onClick={() => handleStatusChange('completed')}
@@ -527,7 +569,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                       양도 완료 처리
                     </button>
                   )}
-                  {isAvailable && (
+                  {isOpen && (
                     <button
                       type="button"
                       onClick={() => handleStatusChange('cancelled')}

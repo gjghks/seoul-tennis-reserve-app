@@ -15,8 +15,7 @@ export function useTransferInterest({ transferId, enabled = true }: UseTransferI
     isSeller: boolean;
   }>(
     enabled && transferId ? `/api/transfers/${transferId}/interest` : null,
-    fetcher,
-    { revalidateOnFocus: false }
+    fetcher
   );
 
   const expressInterest = async (message?: string) => {

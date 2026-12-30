@@ -18,7 +18,7 @@ export async function GET(request: Request) {
     const { data, error } = await supabase
       .from('court_transfers')
       .update({ status: 'expired', updated_at: new Date().toISOString() })
-      .eq('status', 'available')
+      .in('status', ['available', 'reserved'])
       .lt('play_date', today)
       .select('id');
 

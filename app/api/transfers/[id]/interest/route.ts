@@ -8,6 +8,20 @@ const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 15 });
 
 type RouteContext = { params: Promise<{ id: string }> };
 
+const INTEREST_ERRORS: Record<string, [number, string]> = {
+  taken: [409, '이미 다른 분을 수락했습니다. 먼저 그 수락을 취소해주세요.'],
+  decided: [409, '이미 처리된 관심 표시입니다.'],
+  not_open: [409, '이미 끝났거나 취소된 양도입니다.'],
+  not_found: [404, '관심 표시를 찾을 수 없습니다.'],
+};
+
+function interestError(error: { message: string }) {
+  const known = INTEREST_ERRORS[error.message];
+  if (!known) console.error('Error changing transfer interest:', error);
+  const [status, message] = known ?? [500, '처리하지 못했습니다. 잠시 후 다시 시도해주세요.'];
+  return NextResponse.json({ error: message }, { status });
+}
+
 export async function GET(_request: NextRequest, context: RouteContext) {
   const { id: transferId } = await context.params;
   const supabase = await createServerSupabaseClient();
@@ -151,16 +165,6 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     return NextResponse.json({ error: '로그인이 필요합니다.' }, { status: 401 });
   }
 
-  const { data: transfer } = await supabase
-    .from('court_transfers')
-    .select('seller_id')
-    .eq('id', transferId)
-    .single();
-
-  if (!transfer || transfer.seller_id !== user.id) {
-    return NextResponse.json({ error: '권한이 없습니다.' }, { status: 403 });
-  }
-
   try {
     const body = await request.json();
     const { interest_id, status } = body;
@@ -173,37 +177,23 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       return NextResponse.json({ error: '올바르지 않은 상태입니다.' }, { status: 400 });
     }
 
-    const { data, error } = await supabase
-      .from('transfer_interests')
-      .update({ status, updated_at: new Date().toISOString() })
-      .eq('id', interest_id)
-      .eq('transfer_id', transferId)
-      .select()
-      .single();
+    const { data, error } = await supabase.rpc('transfer_decide_interest', {
+      p_transfer: transferId,
+      p_interest: interest_id,
+      p_status: status,
+    });
+    if (error) return interestError(error);
 
-    if (error) {
-      if (error.code === 'PGRST116') {
-        return NextResponse.json({ error: '관심 표시를 찾을 수 없습니다.' }, { status: 404 });
-      }
-      console.error('Error updating interest:', error);
-      return NextResponse.json({ error: '상태 변경에 실패했습니다.' }, { status: 500 });
-    }
+    const { buyer_id: buyerId, was_accepted: wasAccepted } = data as { buyer_id: string; was_accepted: boolean };
+    const notification =
+      status === 'accepted'
+        ? { title: '✅ 양도 수락', body: '양도가 수락되었습니다! 연락처를 확인하세요' }
+        : wasAccepted
+          ? { title: '양도 수락 취소', body: '판매자가 양도 수락을 취소했습니다' }
+          : { title: '양도 거절', body: '양도 요청이 거절되었습니다' };
+    sendPushToUser(buyerId, { ...notification, url: `/transfers/${transferId}` });
 
-    if (data.buyer_id) {
-      const notifTitle = status === 'accepted' ? '✅ 양도 수락' : '양도 거절';
-      const notifBody =
-        status === 'accepted'
-          ? '양도가 수락되었습니다! 연락처를 확인하세요'
-          : '양도 요청이 거절되었습니다';
-
-      sendPushToUser(data.buyer_id, {
-        title: notifTitle,
-        body: notifBody,
-        url: `/transfers/${transferId}`,
-      });
-    }
-
-    return NextResponse.json({ interest: data });
+    return NextResponse.json({ success: true });
   } catch {
     return NextResponse.json({ error: '잘못된 요청입니다.' }, { status: 400 });
   }
@@ -218,15 +208,16 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
     return NextResponse.json({ error: '로그인이 필요합니다.' }, { status: 401 });
   }
 
-  const { error } = await supabase
-    .from('transfer_interests')
-    .delete()
-    .eq('transfer_id', transferId)
-    .eq('buyer_id', user.id);
+  const { data: sellerId, error } = await supabase.rpc('transfer_withdraw_interest', { p_transfer: transferId });
+  if (error) return interestError(error);
 
-  if (error) {
-    console.error('Error withdrawing interest:', error);
-    return NextResponse.json({ error: '관심 철회에 실패했습니다.' }, { status: 500 });
+  // 수락된 사람이 철회해 글이 다시 열렸을 때만 판매자 id가 온다.
+  if (sellerId) {
+    sendPushToUser(sellerId, {
+      title: '양도 철회',
+      body: '수락한 분이 철회했습니다. 다른 분을 선택할 수 있습니다',
+      url: `/transfers/${transferId}`,
+    });
   }
 
   return NextResponse.json({ success: true });

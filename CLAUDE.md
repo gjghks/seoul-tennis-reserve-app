@@ -307,6 +307,7 @@ All tables use Row Level Security (RLS). Storage buckets: `review-images` for re
 | `get_latest_district_rates()` | Latest reservation rates per district |
 | `ladder_recompute()` | Rebuilds one player's ELO and `elo_history` from `game_records` (statement triggers on insert/update/delete; only records saved while opted in, `ladder_rated`). Not callable by users |
 | `match_decide_application()` / `match_withdraw_application()` | Accept/reject and withdraw matching applications under a post lock (capacity enforced; `match_posts_guard` trigger keeps author-closed posts closed) |
+| `transfer_decide_interest()` / `transfer_withdraw_interest()` | Accept (one buyer per transfer, enforced by a unique index), reject or cancel an acceptance, and withdraw. A trigger moves the post between `available` and `reserved` |
 | `tournament_save_participants()` / `tournament_draw()` / `tournament_record_result()` | Atomic tournament writes (security invoker; reject stale versions) |
 | `get_heatmap_data()` | Day-of-week × time-slot booking rate for heatmap |
 

@@ -274,10 +274,11 @@ async function main() {
   ]);
   const reservedForTarget = await (async () => {
     const { count, error } = await client
-      .from('court_transfers')
-      .select('*', { count: 'exact', head: true })
+      .from('transfer_interests')
+      .select('id, court_transfers!inner(status)', { count: 'exact', head: true })
       .eq('buyer_id', user.id)
-      .eq('status', 'reserved');
+      .eq('status', 'accepted')
+      .eq('court_transfers.status', 'reserved');
     return error ? null : (count ?? 0);
   })();
 
