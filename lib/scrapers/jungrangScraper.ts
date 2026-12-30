@@ -47,9 +47,8 @@ function getFallbackResult(svcId: string, scrapedAt: string): ScrapedCourtStatus
 }
 
 function findTodayCell(html: string, todayLabel: string): string | null {
-  const tableMatch = html.match(/<table[^>]*class=["'][^"']*tbl_scm1[^"']*["'][^>]*>[\s\S]*?<\/table>/i);
-  const source = tableMatch?.[0] ?? html;
-  const tdMatches = source.match(/<td\b[^>]*>[\s\S]*?<\/td>/gi) ?? [];
+  // 같은 클래스의 운영시간 표가 달력보다 먼저 나오므로 표로 좁히지 않고 날짜 칸을 직접 찾는다.
+  const tdMatches = html.match(/<td\b[^>]*>[\s\S]*?<\/td>/gi) ?? [];
   const datePattern = new RegExp(`<h6[^>]*>\\s*${escapeRegex(todayLabel)}\\s*<\\/h6>`, 'i');
 
   for (const td of tdMatches) {

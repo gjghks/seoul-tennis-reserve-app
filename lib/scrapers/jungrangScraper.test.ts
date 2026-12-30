@@ -4,7 +4,9 @@ import { SCRAPE_TARGETS, scrapeJungrangCourt } from './jungrangScraper';
 // Cells captured from tennis.jungnangimc.or.kr on 2026-12-30.
 const cell = (date: string, slots: string) => `<td style=''><h6>${date}</h6><ul>${slots}<li></li></ul></td>`;
 const slot = (cls: string, text: string) => `<li>1부<span class='${cls}'>${text}</span> (1/5)</li>`;
-const page = (...cells: string[]) => `<table class='tbl_scm1'><tr>${cells.join('')}</tr></table>`;
+// The live page has an opening-hours table with the same class before the calendar.
+const NOTICE = "<table class='tbl_scm1'><tr><td valign=top><div>운영시간</div><table><tr><th>구 분</th><td>06:00</td></tr></table></td></tr></table>";
+const page = (...cells: string[]) => `${NOTICE}<table class='tbl_scm1'><tr>${cells.join('')}</tr></table>`;
 const target = SCRAPE_TARGETS[0];
 const serve = (html: string) => vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, text: async () => html })));
 
