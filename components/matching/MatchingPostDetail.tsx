@@ -17,6 +17,11 @@ import { MATCH_TYPE_LABELS } from '@/lib/constants/tennis';
 import { CONTACT_TYPE_LABELS } from '@/lib/constants/transfers';
 import { getKSTComponents } from '@/lib/date';
 
+async function errorMessage(res: Response, fallback: string): Promise<string> {
+  const body = await res.json().catch(() => null);
+  return typeof body?.error === 'string' ? body.error : fallback;
+}
+
 export default function MatchingPostDetail({ id }: { id: string }) {
   const { user } = useAuth();
   const themeClass = useThemeClass();
@@ -29,6 +34,7 @@ export default function MatchingPostDetail({ id }: { id: string }) {
   const [isApplying, setIsApplying] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [isDeciding, setIsDeciding] = useState(false);
 
   if (isLoading) {
     return (
@@ -76,13 +82,13 @@ export default function MatchingPostDetail({ id }: { id: string }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: applyMessage || null })
       });
-      if (!res.ok) throw new Error('신청에 실패했습니다.');
+      if (!res.ok) throw new Error(await errorMessage(res, '신청에 실패했습니다.'));
       showToast('매칭 신청이 완료되었습니다.', 'success');
       setApplyMessage('');
-      mutate();
     } catch (err) {
       showToast((err as Error).message, 'error');
     } finally {
+      await mutate().catch(() => {});
       setIsApplying(false);
     }
   };
@@ -92,28 +98,31 @@ export default function MatchingPostDetail({ id }: { id: string }) {
     setIsApplying(true);
     try {
       const res = await fetch(`/api/matching/${id}/apply`, { method: 'DELETE' });
-      if (!res.ok) throw new Error('취소에 실패했습니다.');
+      if (!res.ok) throw new Error(await errorMessage(res, '취소에 실패했습니다.'));
       showToast('신청이 취소되었습니다.', 'success');
-      mutate();
     } catch (err) {
       showToast((err as Error).message, 'error');
     } finally {
+      await mutate().catch(() => {});
       setIsApplying(false);
     }
   };
 
   const handleApplicationStatus = async (applicationId: string, status: 'accepted' | 'rejected') => {
+    setIsDeciding(true);
     try {
       const res = await fetch(`/api/matching/${id}/apply`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ application_id: applicationId, status })
       });
-      if (!res.ok) throw new Error('상태 변경에 실패했습니다.');
+      if (!res.ok) throw new Error(await errorMessage(res, '상태 변경에 실패했습니다.'));
       showToast(status === 'accepted' ? '수락되었습니다.' : '거절되었습니다.', 'success');
-      mutate();
     } catch (err) {
       showToast((err as Error).message, 'error');
+    } finally {
+      await mutate().catch(() => {});
+      setIsDeciding(false);
     }
   };
 
@@ -140,12 +149,12 @@ export default function MatchingPostDetail({ id }: { id: string }) {
         // undefined is dropped from the JSON, so the stored contact is left alone
         body: JSON.stringify({ ...post, contact_type: undefined, contact_info: undefined, status })
       });
-      if (!res.ok) throw new Error('상태 변경에 실패했습니다.');
+      if (!res.ok) throw new Error(await errorMessage(res, '상태 변경에 실패했습니다.'));
       showToast('상태가 변경되었습니다.', 'success');
-      mutate();
     } catch (err) {
       showToast((err as Error).message, 'error');
     } finally {
+      await mutate().catch(() => {});
       setIsUpdatingStatus(false);
     }
   };
@@ -299,7 +308,7 @@ export default function MatchingPostDetail({ id }: { id: string }) {
             {post.status === 'open' && (
               <button type="button" onClick={() => handleUpdateStatus('closed')} disabled={isUpdatingStatus} className={cn('px-4 py-2 text-sm', themeClass('bg-[#ffc400] font-black border-2 border-black rounded-[5px]', 'bg-yellow-100 text-yellow-800 font-bold rounded-lg'))}>모집 마감</button>
             )}
-            {post.status === 'closed' && (
+            {post.status === 'closed' && !isFull && (
               <button type="button" onClick={() => handleUpdateStatus('open')} disabled={isUpdatingStatus} className={cn('px-4 py-2 text-sm', themeClass('bg-[#22c55e] font-black border-2 border-black rounded-[5px]', 'bg-green-100 text-green-800 font-bold rounded-lg'))}>모집 재개</button>
             )}
             {(post.status === 'open' || post.status === 'closed') && (
@@ -352,7 +361,7 @@ export default function MatchingPostDetail({ id }: { id: string }) {
                         <button
                           type="button"
                           onClick={() => handleApplicationStatus(app.id, 'accepted')}
-                          disabled={isFull}
+                          disabled={isDeciding || isFull || !(post.status === 'open' || post.status === 'closed')}
                           className={cn('flex-1 py-2 text-sm', themeClass('bg-[#22c55e] font-black border-2 border-black rounded-[5px]', 'bg-green-600 text-white font-bold rounded-lg'))}
                         >
                           수락
@@ -360,6 +369,7 @@ export default function MatchingPostDetail({ id }: { id: string }) {
                         <button
                           type="button"
                           onClick={() => handleApplicationStatus(app.id, 'rejected')}
+                          disabled={isDeciding}
                           className={cn('flex-1 py-2 text-sm', themeClass('bg-white dark:bg-slate-800 dark:text-slate-100 font-black border-2 border-black dark:border-[#f1f3f8] rounded-[5px]', 'bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-600 text-gray-700 dark:text-slate-200 font-bold rounded-lg'))}
                         >
                           거절
@@ -423,7 +433,7 @@ export default function MatchingPostDetail({ id }: { id: string }) {
                       'bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl font-medium text-gray-900 dark:text-slate-100 focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-green-500'
                     )
                   )}
-                  maxLength={500}
+                  maxLength={200}
                 />
                 <button
                   type="button"

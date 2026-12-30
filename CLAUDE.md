@@ -305,6 +305,7 @@ All tables use Row Level Security (RLS). Storage buckets: `review-images` for re
 | `increment_site_visit()` | Atomic daily visit counter with KST timezone |
 | `get_daily_trends()` | Daily booking rate aggregation (bypasses PostgREST row limit) |
 | `get_latest_district_rates()` | Latest reservation rates per district |
+| `match_decide_application()` / `match_withdraw_application()` | Accept/reject and withdraw matching applications under a post lock (capacity enforced; `match_posts_guard` trigger keeps author-closed posts closed) |
 | `tournament_save_participants()` / `tournament_draw()` / `tournament_record_result()` | Atomic tournament writes (security invoker; reject stale versions) |
 | `get_heatmap_data()` | Day-of-week × time-slot booking rate for heatmap |
 

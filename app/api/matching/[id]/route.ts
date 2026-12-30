@@ -228,6 +228,18 @@ export async function PUT(request: NextRequest, context: RouteContext) {
           { status: 404 }
         );
       }
+      if (error.message === 'full') {
+        return NextResponse.json(
+          { error: '모집 인원이 이미 차서 다시 열 수 없습니다.' },
+          { status: 409 }
+        );
+      }
+      if (error.message === 'too_small') {
+        return NextResponse.json(
+          { error: '모집 인원은 이미 수락한 인원보다 적을 수 없습니다.' },
+          { status: 409 }
+        );
+      }
       console.error('Error updating match post:', error);
       return NextResponse.json(
         { error: '매칭 글 수정에 실패했습니다.' },

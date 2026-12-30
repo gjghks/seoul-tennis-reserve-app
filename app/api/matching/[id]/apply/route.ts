@@ -6,6 +6,20 @@ import { sendPushToUser } from '@/lib/pushNotification';
 
 const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 10 });
 
+const DB_ERRORS: Record<string, [message: string, status: number]> = {
+  not_found: ['신청 내역을 찾을 수 없습니다.', 404],
+  decided: ['이미 처리된 신청입니다.', 409],
+  full: ['모집 인원이 이미 찼습니다.', 409],
+  not_open: ['이미 끝났거나 취소된 매칭입니다.', 409],
+};
+
+function dbFailure(error: { message: string }) {
+  const known = DB_ERRORS[error.message];
+  if (!known) console.error('[matching] save failed:', error.message);
+  const [message, status] = known ?? ['처리하지 못했습니다. 잠시 후 다시 시도해주세요.', 500];
+  return NextResponse.json({ error: message }, { status });
+}
+
 type RouteContext = {
   params: Promise<{ id: string }>;
 };
@@ -154,38 +168,8 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
 
   const { id: postId } = await context.params;
 
-  const { data: app } = await supabase
-    .from('match_applications')
-    .select('id, status')
-    .eq('post_id', postId)
-    .eq('applicant_id', user.id)
-    .single();
-
-  if (!app) {
-    return NextResponse.json(
-      { error: '신청 내역을 찾을 수 없습니다.' },
-      { status: 404 }
-    );
-  }
-
-  const wasAccepted = app.status === 'accepted';
-
-  const { error } = await supabase
-    .from('match_applications')
-    .delete()
-    .eq('id', app.id);
-
-  if (error) {
-    console.error('Error withdrawing application:', error);
-    return NextResponse.json(
-      { error: '신청 취소에 실패했습니다.' },
-      { status: 500 }
-    );
-  }
-
-  if (wasAccepted) {
-    await supabase.rpc('update_match_accepted_count', { post_uuid: postId });
-  }
+  const { error } = await supabase.rpc('match_withdraw_application', { p_post: postId });
+  if (error) return dbFailure(error);
 
   return NextResponse.json({ success: true });
 }
@@ -216,19 +200,6 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
   const { id: postId } = await context.params;
 
-  const { data: post } = await supabase
-    .from('match_posts')
-    .select('author_id')
-    .eq('id', postId)
-    .single();
-
-  if (!post || post.author_id !== user.id) {
-    return NextResponse.json(
-      { error: '권한이 없습니다.' },
-      { status: 403 }
-    );
-  }
-
   try {
     const body = await request.json();
     const { application_id, status } = body;
@@ -247,45 +218,28 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       );
     }
 
-    const { data, error } = await supabase
-      .from('match_applications')
-      .update({ status, updated_at: new Date().toISOString() })
-      .eq('id', application_id)
-      .eq('post_id', postId)
-      .select()
-      .single();
+    const { data: applicantId, error } = await supabase.rpc('match_decide_application', {
+      p_post: postId,
+      p_application: application_id,
+      p_status: status,
+    });
+    if (error) return dbFailure(error);
 
-    if (error) {
-      if (error.code === 'PGRST116') {
-        return NextResponse.json(
-          { error: '신청 내역을 찾을 수 없습니다.' },
-          { status: 404 }
-        );
-      }
-      console.error('Error updating application:', error);
-      return NextResponse.json(
-        { error: '신청 상태 변경에 실패했습니다.' },
-        { status: 500 }
-      );
-    }
-
-    await supabase.rpc('update_match_accepted_count', { post_uuid: postId });
-
-    if (data.applicant_id) {
+    if (applicantId) {
       const notifTitle = status === 'accepted' ? '✅ 매칭 수락' : '매칭 거절';
       const notifBody =
         status === 'accepted'
           ? '매칭 신청이 수락되었습니다!'
           : '매칭 신청이 거절되었습니다';
 
-      sendPushToUser(data.applicant_id, {
+      sendPushToUser(applicantId, {
         title: notifTitle,
         body: notifBody,
         url: `/matching/${postId}`,
       });
     }
 
-    return NextResponse.json({ application: data });
+    return NextResponse.json({ success: true });
   } catch {
     return NextResponse.json(
       { error: '잘못된 요청입니다.' },
