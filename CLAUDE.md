@@ -287,6 +287,7 @@ components/
 | `ladder_match_history` | ELO rating change log per match |
 | `transfers` | Court transfer listings (court info, play date, price, status, contact) |
 | `transfer_interests` | Interest expressions on transfer listings |
+| `transfer_contacts` / `match_post_contacts` | Private contact per post (RLS: owner or accepted user only). Never put contacts in the publicly readable post tables |
 | `user_profiles` | User profile (nickname, avatar_type, gender) |
 | `tournaments` | Tournament events (format, match type, scoring, status, draw type, share token) |
 | `tournament_participants` | Tournament participant entries (name, seed, partner) |

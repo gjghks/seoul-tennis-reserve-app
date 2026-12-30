@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabaseServer';
 import { createRateLimiter } from '@/lib/rateLimit';
 import { VALID_MATCH_TYPES } from '@/lib/constants/tennis';
-import { VALID_MATCH_SKILL_FILTERS, VALID_POST_STATUSES } from '@/lib/constants/matching';
+import { MATCH_POST_COLUMNS, VALID_MATCH_SKILL_FILTERS, VALID_POST_STATUSES } from '@/lib/constants/matching';
+import { parseContact, writeContact } from '@/lib/postContacts';
 import type { MatchType } from '@/lib/constants/tennis';
 import type { MatchPostStatus } from '@/lib/constants/matching';
 
@@ -37,7 +38,7 @@ export async function GET(request: NextRequest) {
 
     let myQuery = supabase
       .from('match_posts')
-      .select('*', { count: 'exact' })
+      .select(MATCH_POST_COLUMNS, { count: 'exact' })
       .order('created_at', { ascending: false });
 
     if (appliedIds.length > 0) {
@@ -53,21 +54,18 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: '내 매칭을 불러오는데 실패했습니다.' }, { status: 500 });
     }
 
-    const posts = (data || []).map((post: { id: string; contact_info?: string; author_id: string }) => {
-      const { contact_info: _contact, ...rest } = post;
-      return {
-        ...rest,
-        has_applied: appliedIds.includes(post.id),
-        is_author: post.author_id === user.id,
-      };
-    });
+    const posts = (data || []).map((post) => ({
+      ...post,
+      has_applied: appliedIds.includes(post.id),
+      is_author: post.author_id === user.id,
+    }));
 
     return NextResponse.json({ posts, total: count ?? 0 });
   }
 
   let query = supabase
     .from('match_posts')
-    .select('*', { count: 'exact' })
+    .select(MATCH_POST_COLUMNS, { count: 'exact' })
     .order('play_date', { ascending: true })
     .order('play_time_start', { ascending: true });
 
@@ -112,10 +110,7 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  const posts = (data || []).map((post: { id: string; contact_info?: string }) => {
-    const { contact_info: _contact, ...rest } = post;
-    return { ...rest, has_applied: appliedPostIds.has(post.id) };
-  });
+  const posts = (data || []).map((post) => ({ ...post, has_applied: appliedPostIds.has(post.id) }));
 
   return NextResponse.json({ posts, total: count ?? 0 });
 }
@@ -162,8 +157,6 @@ export async function POST(request: NextRequest) {
       cost_per_person,
       title,
       description,
-      contact_type,
-      contact_info,
     } = body;
 
     if (!play_date || !play_time_start || !court_name || !district || !match_type || !title) {
@@ -223,6 +216,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const contact = parseContact(body);
+    if (contact.action === 'invalid') {
+      return NextResponse.json({ error: contact.error }, { status: 400 });
+    }
+
     const { data: userData } = await supabase
       .from('users')
       .select('full_name, nickname')
@@ -251,10 +249,8 @@ export async function POST(request: NextRequest) {
         cost_per_person: cost_per_person ?? null,
         title,
         description: description ?? null,
-        contact_type: contact_type || null,
-        contact_info: contact_info || null,
       }])
-      .select()
+      .select(MATCH_POST_COLUMNS)
       .single();
 
     if (error) {
@@ -263,6 +259,20 @@ export async function POST(request: NextRequest) {
         { error: '매칭 글 작성에 실패했습니다.' },
         { status: 500 }
       );
+    }
+
+    try {
+      await writeContact(supabase, 'match', data.id, contact);
+    } catch (contactError) {
+      console.error('Error saving match contact:', contactError);
+      // Don't leave a post behind whose contact the author believes was saved.
+      const { error: cleanupError } = await supabase
+        .from('match_posts')
+        .delete()
+        .eq('id', data.id)
+        .eq('author_id', user.id);
+      if (cleanupError) console.error('Error removing post after contact failure:', cleanupError);
+      return NextResponse.json({ error: '매칭 글 작성에 실패했습니다.' }, { status: 500 });
     }
 
     return NextResponse.json({ post: data }, { status: 201 });

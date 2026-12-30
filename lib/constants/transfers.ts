@@ -59,3 +59,7 @@ export const CONTACT_TYPE_LABELS: Record<ContactType, string> = {
 export const VALID_TRANSFER_STATUSES: TransferStatus[] = ['available', 'reserved', 'completed', 'cancelled', 'expired'];
 
 export const TRANSFER_PAGE_SIZE = 20;
+
+// Explicit list, not '*': court_transfers is readable by anyone, and contacts live in transfer_contacts.
+export const TRANSFER_COLUMNS =
+  'id, seller_id, seller_name, court_id, court_name, district, play_date, play_time_start, play_time_end, original_price, asking_price, is_free, title, description, status, buyer_id, buyer_name, created_at, updated_at';

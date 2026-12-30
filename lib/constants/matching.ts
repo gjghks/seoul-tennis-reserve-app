@@ -80,3 +80,7 @@ export const PARTICIPANTS_OPTIONS = [
   { value: 2, label: '2명' },
   { value: 3, label: '3명' },
 ];
+
+// Explicit list, not '*': match_posts is readable by anyone, and contacts live in match_post_contacts.
+export const MATCH_POST_COLUMNS =
+  'id, author_id, author_name, play_date, play_time_start, play_time_end, location_type, court_id, court_name, district, match_type, ntrp_min, ntrp_max, skill_level, max_participants, accepted_count, cost_per_person, title, description, status, created_at, updated_at';

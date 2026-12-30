@@ -137,7 +137,8 @@ export default function MatchingPostDetail({ id }: { id: string }) {
       const res = await fetch(`/api/matching/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...post, status })
+        // undefined is dropped from the JSON, so the stored contact is left alone
+        body: JSON.stringify({ ...post, contact_type: undefined, contact_info: undefined, status })
       });
       if (!res.ok) throw new Error('상태 변경에 실패했습니다.');
       showToast('상태가 변경되었습니다.', 'success');

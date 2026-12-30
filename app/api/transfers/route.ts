@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabaseServer';
 import { createRateLimiter } from '@/lib/rateLimit';
-import { TRANSFER_PAGE_SIZE, VALID_TRANSFER_STATUSES } from '@/lib/constants/transfers';
+import { TRANSFER_COLUMNS, TRANSFER_PAGE_SIZE, VALID_TRANSFER_STATUSES } from '@/lib/constants/transfers';
+import { parseContact, writeContact } from '@/lib/postContacts';
 import type { TransferStatus } from '@/lib/constants/transfers';
 
 const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 15 });
@@ -36,7 +37,7 @@ export async function GET(request: NextRequest) {
 
     let myQuery = supabase
       .from('court_transfers')
-      .select('*', { count: 'exact' })
+      .select(TRANSFER_COLUMNS, { count: 'exact' })
       .order('created_at', { ascending: false });
 
     if (interestedIds.length > 0) {
@@ -52,21 +53,18 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: '내 양도를 불러오는데 실패했습니다.' }, { status: 500 });
     }
 
-    const transfers = (data || []).map((transfer: Record<string, unknown>) => {
-      const { contact_info: _contact, ...rest } = transfer;
-      return {
-        ...rest,
-        is_seller: (transfer as { seller_id: string }).seller_id === user.id,
-        has_interest: interestedIds.includes((transfer as { id: string }).id),
-      };
-    });
+    const transfers = (data || []).map((transfer) => ({
+      ...transfer,
+      is_seller: transfer.seller_id === user.id,
+      has_interest: interestedIds.includes(transfer.id),
+    }));
 
     return NextResponse.json({ transfers, total: count ?? 0 });
   }
 
   let query = supabase
     .from('court_transfers')
-    .select('*', { count: 'exact' })
+    .select(TRANSFER_COLUMNS, { count: 'exact' })
     .order('created_at', { ascending: false });
 
   if (district) {
@@ -89,12 +87,7 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const sanitized = (data || []).map((transfer: Record<string, unknown>) => {
-    const { contact_info: _contact, ...rest } = transfer;
-    return rest;
-  });
-
-  return NextResponse.json({ transfers: sanitized, total: count ?? 0 });
+  return NextResponse.json({ transfers: data || [], total: count ?? 0 });
 }
 
 export async function POST(request: NextRequest) {
@@ -126,7 +119,6 @@ export async function POST(request: NextRequest) {
       play_time_start, play_time_end,
       original_price, asking_price, is_free,
       title, description,
-      contact_type, contact_info,
     } = body;
 
     if (!court_name || !district || !play_date || !play_time_start || !title) {
@@ -139,6 +131,11 @@ export async function POST(request: NextRequest) {
 
     if (description && typeof description === 'string' && description.length > 500) {
       return NextResponse.json({ error: '설명은 500자 이하로 작성해주세요.' }, { status: 400 });
+    }
+
+    const contact = parseContact(body);
+    if (contact.action === 'invalid') {
+      return NextResponse.json({ error: contact.error }, { status: 400 });
     }
 
     const { data: userData } = await supabase
@@ -163,14 +160,26 @@ export async function POST(request: NextRequest) {
         is_free: is_free ?? false,
         title,
         description: description ?? null,
-        contact_type: contact_type || 'kakao',
-        contact_info: contact_info || null,
       }])
-      .select()
+      .select(TRANSFER_COLUMNS)
       .single();
 
     if (error) {
       console.error('Error creating transfer:', error);
+      return NextResponse.json({ error: '양도글 작성에 실패했습니다.' }, { status: 500 });
+    }
+
+    try {
+      await writeContact(supabase, 'transfer', data.id, contact);
+    } catch (contactError) {
+      console.error('Error saving transfer contact:', contactError);
+      // Don't leave a post behind whose contact the author believes was saved.
+      const { error: cleanupError } = await supabase
+        .from('court_transfers')
+        .delete()
+        .eq('id', data.id)
+        .eq('seller_id', user.id);
+      if (cleanupError) console.error('Error removing post after contact failure:', cleanupError);
       return NextResponse.json({ error: '양도글 작성에 실패했습니다.' }, { status: 500 });
     }
 
