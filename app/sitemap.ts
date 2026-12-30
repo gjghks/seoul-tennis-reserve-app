@@ -1,7 +1,10 @@
 import { MetadataRoute } from 'next';
 import { DISTRICTS, KOREAN_TO_SLUG } from '@/lib/constants/districts';
-import { fetchTennisDataWithStatuses, INDEPENDENT_FALLBACK_IDS } from '@/lib/seoulApi';
+import { fetchTennisDataWithStatuses, getServedDataMeta, INDEPENDENT_FALLBACK_IDS } from '@/lib/seoulApi';
 import { pickFacilityRepresentatives } from '@/lib/utils/sitemapCourts';
+
+// Court URLs change with every booking round, so the list must refresh without a deploy.
+export const revalidate = 3600;
 
 const LAST_MODIFIED = new Date('2026-03-09T00:00:00Z');
 
@@ -123,6 +126,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const standaloneGuidePages: MetadataRoute.Sitemap = [
     {
+      url: `${baseUrl}/guide`,
+      lastModified: LAST_MODIFIED,
+      changeFrequency: 'monthly' as const,
+      priority: 0.7,
+    },
+    {
+      url: `${baseUrl}/guide/school-courts`,
+      lastModified: LAST_MODIFIED,
+      changeFrequency: 'monthly' as const,
+      priority: 0.7,
+    },
+    {
       url: `${baseUrl}/guide/reservation`,
       lastModified: LAST_MODIFIED,
       changeFrequency: 'monthly' as const,
@@ -160,9 +175,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
+  const isBuild = process.env.NEXT_PHASE === 'phase-production-build';
   let courtPages: MetadataRoute.Sitemap = [];
   try {
     const courts = await fetchTennisDataWithStatuses();
+    const { isStale, isPartial } = getServedDataMeta();
+    if (!isBuild && (isStale || isPartial)) throw new Error('Sitemap: Seoul API data is incomplete');
     courtPages = pickFacilityRepresentatives(courts, INDEPENDENT_FALLBACK_IDS)
       .map((court) => {
         const slug = KOREAN_TO_SLUG[court.AREANM];
@@ -175,8 +193,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         };
       })
       .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
-  } catch {
-    // Seoul API unavailable — proceed without court pages
+  } catch (error) {
+    // At runtime, failing makes Next.js keep the last good sitemap and retry later.
+    // A build has no earlier version to keep, so it uses whatever it could get.
+    if (!isBuild) throw error;
   }
 
   return [...staticPages, ...districtPages, ...guidePages, ...standaloneGuidePages, ...courtPages];
