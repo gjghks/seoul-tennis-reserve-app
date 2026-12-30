@@ -6,9 +6,10 @@ import { usePathname } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useTennisData } from '@/contexts/TennisDataContext';
-import { useFavorites, Favorite } from '@/hooks/useFavorites';
+import { useFavorites, toSavedCourt, Favorite } from '@/hooks/useFavorites';
 import { KOREAN_TO_SLUG } from '@/lib/constants/districts';
 import { isCourtAvailable } from '@/lib/utils/courtStatus';
+import { resolveSavedCourt } from '@/lib/utils/savedCourt';
 import { useThemeClass } from '@/lib/cn';
 import FavoriteButton from './FavoriteButton';
 import Skeleton from '@/components/ui/Skeleton';
@@ -17,6 +18,9 @@ import EmptyState from '@/components/ui/EmptyState';
 interface FavoriteWithStatus extends Favorite {
   status?: string;
   isAvailable?: boolean;
+  currentId: string;
+  title: string;
+  subtitle: string;
 }
 
 export default function FavoriteCourtSection() {
@@ -31,16 +35,25 @@ export default function FavoriteCourtSection() {
   const favoritesWithStatus = useMemo(() => {
     if (favorites.length === 0) return [];
 
-    const courtMap = new Map(courts.map(court => [court.SVCID, court]));
-
-    const updated: FavoriteWithStatus[] = favorites.map(fav => {
-      const court = courtMap.get(fav.svc_id);
-      return {
+    const shown = new Set<string>();
+    const updated: FavoriteWithStatus[] = [];
+    for (const fav of favorites) {
+      const current = resolveSavedCourt(toSavedCourt(fav), courts);
+      if (current?.match === 'court') {
+        // 여러 회차에서 저장한 같은 코트는 카드 하나로 보여준다.
+        if (shown.has(current.court.SVCID)) continue;
+        shown.add(current.court.SVCID);
+      }
+      const place = fav.place_name || fav.district;
+      updated.push({
         ...fav,
-        status: court?.SVCSTATNM || '정보 없음',
-        isAvailable: isCourtAvailable(court?.SVCSTATNM),
-      };
-    });
+        currentId: current?.court.SVCID ?? fav.svc_id,
+        title: current?.match === 'court' ? current.court.SVCNM : fav.svc_name,
+        subtitle: current?.match === 'facility' ? `${place} · 같은 시설의 다른 예약` : place,
+        status: current?.court.SVCSTATNM || '정보 없음',
+        isAvailable: isCourtAvailable(current?.court.SVCSTATNM),
+      });
+    }
 
     return updated.sort((a, b) => {
       if (a.isAvailable && !b.isAvailable) return -1;
@@ -162,7 +175,7 @@ export default function FavoriteCourtSection() {
             return (
               <Link
                 key={fav.id}
-                href={`/${districtSlug}/${fav.svc_id}`}
+                href={`/${districtSlug}/${encodeURIComponent(fav.currentId)}`}
                 className={`block relative ${
                   isNeoBrutalism
                     ? `border-[3px] border-black dark:border-[#f1f3f8] rounded-[10px] p-4 transition-all hover:translate-x-[3px] hover:translate-y-[3px] ${
@@ -198,10 +211,10 @@ export default function FavoriteCourtSection() {
                   />
                 </div>
                 <h3 className={`font-bold mb-1 line-clamp-1 ${themeClass('text-black', 'text-gray-900 dark:text-slate-100')} `}>
-                  {fav.svc_name}
+                  {fav.title}
                 </h3>
                 <p className={`text-sm line-clamp-1 ${themeClass('text-black/60', 'text-gray-500 dark:text-slate-400')} `}>
-                  {fav.place_name || fav.district}
+                  {fav.subtitle}
                 </p>
               </Link>
             );

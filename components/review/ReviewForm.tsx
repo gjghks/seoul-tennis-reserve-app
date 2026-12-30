@@ -28,6 +28,7 @@ interface ReviewFormProps {
   courtId: string;
   courtName: string;
   district: string;
+  placeName: string;
   onReviewAdded: () => void;
   editingReview?: Review;
   onCancelEdit?: () => void;
@@ -54,6 +55,7 @@ export default function ReviewForm({
   courtId,
   courtName,
   district,
+  placeName,
   onReviewAdded,
   editingReview,
   onCancelEdit,
@@ -231,6 +233,7 @@ export default function ReviewForm({
           court_id: courtId,
           court_name: courtName,
           district,
+          place_name: placeName,
           rating,
           content,
           images: imageUrls,

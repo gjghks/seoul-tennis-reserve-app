@@ -12,9 +12,10 @@ interface ReviewSectionProps {
   courtId: string;
   courtName: string;
   district: string;
+  placeName: string;
 }
 
-export default function ReviewSection({ courtId, courtName, district }: ReviewSectionProps) {
+export default function ReviewSection({ courtId, courtName, district, placeName }: ReviewSectionProps) {
   const themeClass = useThemeClass();
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
@@ -24,7 +25,7 @@ export default function ReviewSection({ courtId, courtName, district }: ReviewSe
   const fetchReviews = useCallback(async () => {
     setFetchError(false);
     try {
-      const res = await fetch(`/api/reviews?court_id=${encodeURIComponent(courtId)}`);
+      const res = await fetch(`/api/reviews?${new URLSearchParams({ district, place_name: placeName.trim() })}`);
       if (res.ok) {
         const data = await res.json();
         setReviews(data.reviews || []);
@@ -36,7 +37,7 @@ export default function ReviewSection({ courtId, courtName, district }: ReviewSe
     } finally {
       setLoading(false);
     }
-  }, [courtId]);
+  }, [district, placeName]);
 
   useEffect(() => {
     fetchReviews();
@@ -109,6 +110,7 @@ export default function ReviewSection({ courtId, courtName, district }: ReviewSe
           courtId={courtId}
           courtName={courtName}
           district={district}
+          placeName={placeName}
           onReviewAdded={fetchReviews}
         />
 

@@ -5,6 +5,10 @@ import { useThemeClass } from '@/lib/cn';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useToast } from '@/contexts/ToastContext';
 import { useAlertSettings, AlertSetting } from '@/lib/hooks/useAlertSettings';
+import { useTennisData } from '@/contexts/TennisDataContext';
+import { SLUG_TO_KOREAN } from '@/lib/constants/districts';
+import { resolveSavedCourt } from '@/lib/utils/savedCourt';
+import type { SeoulService } from '@/lib/seoulApi';
 import { usePushSubscription } from '@/lib/hooks/usePushSubscription';
 
 function AlertTypeLabel({ type }: { type: AlertSetting['alert_type'] }) {
@@ -12,9 +16,15 @@ function AlertTypeLabel({ type }: { type: AlertSetting['alert_type'] }) {
   return <span>코트 오픈</span>;
 }
 
-function getAlertHref(alert: AlertSetting): string | null {
+function getAlertHref(alert: AlertSetting, courts: SeoulService[]): string | null {
   if (alert.alert_type === 'favorite_available' && alert.district_slug) {
-    return `/${alert.district_slug}/${encodeURIComponent(alert.target_id)}`;
+    const current = resolveSavedCourt({
+      svcId: alert.target_id,
+      name: alert.target_name,
+      district: SLUG_TO_KOREAN[alert.district_slug],
+      place: alert.place_name,
+    }, courts);
+    return `/${alert.district_slug}/${encodeURIComponent(current?.court.SVCID ?? alert.target_id)}`;
   }
   if (alert.alert_type === 'district_available') {
     return `/${alert.target_id}`;
@@ -26,6 +36,7 @@ export default function AlertSettingsSection() {
   const { isNeoBrutalism } = useTheme();
   const themeClass = useThemeClass();
   const { showToast } = useToast();
+  const { courts } = useTennisData();
   const { alerts, isLoading, removeAlert } = useAlertSettings();
   const { isSubscribed, permission, isLoading: pushLoading, subscribe, unsubscribe } = usePushSubscription();
 
@@ -178,7 +189,7 @@ export default function AlertSettingsSection() {
       ) : (
         <div className="space-y-3">
           {alerts.map((alert) => {
-            const href = getAlertHref(alert);
+            const href = getAlertHref(alert, courts);
             const cardClass = `flex items-center justify-between p-4 ${
               isNeoBrutalism
                 ? 'bg-white dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[3px_3px_0px_0px_#000] dark:shadow-[3px_3px_0px_0px_#f1f3f8]'

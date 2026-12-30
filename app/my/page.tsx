@@ -25,6 +25,9 @@ const AccountDeleteSection = dynamic(
   () => import('@/components/profile/AccountDeleteSection'),
   { ssr: false }
 );
+import { useTennisData } from '@/contexts/TennisDataContext';
+import { toSavedCourt } from '@/hooks/useFavorites';
+import { resolveSavedCourt } from '@/lib/utils/savedCourt';
 import { ProviderBadge } from '@/components/auth/ProviderBadge';
 
 interface Favorite {
@@ -32,7 +35,7 @@ interface Favorite {
   svc_id: string;
   svc_name: string;
   district: string;
-  place_name?: string;
+  place_name: string | null;
   created_at: string;
 }
 
@@ -49,6 +52,7 @@ export default function MyPage() {
     [recentCourts, showAllRecent]
   );
   const hiddenCount = recentCourts.length - RECENT_INITIAL_COUNT;
+  const { courts } = useTennisData();
   const [favorites, setFavorites] = useState<Favorite[]>([]);
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState(false);
@@ -83,17 +87,39 @@ export default function MyPage() {
     }
   }, [user, showToast]);
 
-  const handleDeleteFavorite = async (svcId: string) => {
+  // 여러 회차에서 저장한 같은 코트는 한 줄로 보여주고, 삭제할 때 함께 지운다.
+  const favoriteCourts = useMemo(() => {
+    const rows = new Map<string, { fav: Favorite; ids: string[]; courtId: string; title: string }>();
+    for (const fav of favorites) {
+      const current = resolveSavedCourt(toSavedCourt(fav), courts);
+      const isSame = current?.match === 'court';
+      const key = isSame ? current.court.SVCID : fav.id;
+      const row = rows.get(key);
+      if (row) {
+        row.ids.push(fav.id);
+      } else {
+        rows.set(key, {
+          fav,
+          ids: [fav.id],
+          courtId: current?.court.SVCID ?? fav.svc_id,
+          title: isSame ? current.court.SVCNM : fav.svc_name,
+        });
+      }
+    }
+    return Array.from(rows.values());
+  }, [favorites, courts]);
+
+  const handleDeleteFavorite = async (ids: string[]) => {
     if (!user) return;
 
     const { error } = await supabase
       .from('favorites')
       .delete()
       .eq('user_id', user.id)
-      .eq('svc_id', svcId);
+      .in('id', ids);
 
     if (!error) {
-      setFavorites(favorites.filter(f => f.svc_id !== svcId));
+      setFavorites(favorites.filter(f => !ids.includes(f.id)));
       showToast('즐겨찾기에서 제거되었습니다', 'info');
     }
   };
@@ -289,7 +315,7 @@ export default function MyPage() {
               <path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
             </svg>
           )}
-          즐겨찾기 ({favorites.length})
+          즐겨찾기 ({favoriteCourts.length})
         </h2>
 
         {loading ? (
@@ -377,7 +403,7 @@ export default function MyPage() {
           </div>
         ) : (
           <div className="space-y-3">
-            {favorites.map(fav => {
+            {favoriteCourts.map(({ fav, ids, courtId, title }) => {
               const districtSlug = KOREAN_TO_SLUG[fav.district] || fav.district;
               return (
                 <div
@@ -388,11 +414,11 @@ export default function MyPage() {
                   }
                 >
                   <Link
-                    href={`/${districtSlug}/${encodeURIComponent(fav.svc_id)}`}
+                    href={`/${districtSlug}/${encodeURIComponent(courtId)}`}
                     className="flex-1 min-w-0"
                   >
                     <h3 className={`truncate transition-colors ${themeClass('font-bold text-black dark:text-slate-100 hover:text-[#16a34a]', 'font-medium text-gray-900 dark:text-slate-100 hover:text-green-700')} `}>
-                      {fav.svc_name}
+                      {title}
                     </h3>
                     <p className={`text-sm truncate ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')} `}>
                       {fav.district} {fav.place_name && `· ${fav.place_name}`}
@@ -400,9 +426,9 @@ export default function MyPage() {
                   </Link>
                   <button
                     type="button"
-                    onClick={() => handleDeleteFavorite(fav.svc_id)}
+                    onClick={() => handleDeleteFavorite(ids)}
                     className={`shrink-0 p-2 transition-colors ${themeClass('text-black/60 dark:text-slate-400 hover:text-red-600', 'text-gray-400 dark:text-slate-500 hover:text-red-500')} `}
-                    aria-label={`${fav.svc_name} 즐겨찾기 삭제`}
+                    aria-label={`${title} 즐겨찾기 삭제`}
                   >
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />

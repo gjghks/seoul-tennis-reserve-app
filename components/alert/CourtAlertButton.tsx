@@ -6,26 +6,35 @@ import { useToast } from '@/contexts/ToastContext';
 import { useThemeClass } from '@/lib/cn';
 import { usePushSubscription } from '@/lib/hooks/usePushSubscription';
 import { useAlertSettings } from '@/lib/hooks/useAlertSettings';
+import { SLUG_TO_KOREAN } from '@/lib/constants/districts';
+import { sameCourt } from '@/lib/utils/savedCourt';
+import type { SeoulService } from '@/lib/seoulApi';
 import LoginPrompt from '@/components/auth/LoginPrompt';
 import Spinner from '@/components/ui/Spinner';
 
 interface CourtAlertButtonProps {
-  svcId: string;
-  svcName: string;
+  court: SeoulService;
   districtSlug?: string;
   className?: string;
 }
 
-export default function CourtAlertButton({ svcId, svcName, districtSlug, className = '' }: CourtAlertButtonProps) {
+export default function CourtAlertButton({ court, districtSlug, className = '' }: CourtAlertButtonProps) {
   const { user, loading: authLoading } = useAuth();
   const themeClass = useThemeClass();
   const { showToast } = useToast();
   const { isSubscribed, permission, subscribe: subscribePush } = usePushSubscription();
-  const { isAlertEnabled, toggleAlert } = useAlertSettings();
+  const { alerts, toggleAlert } = useAlertSettings();
   const [loading, setLoading] = useState(false);
   const [showLoginPrompt, setShowLoginPrompt] = useState(false);
 
-  const alertOn = isAlertEnabled('favorite_available', svcId);
+  // 지난 회차에 켠 알림도 같은 코트면 켜진 것으로 본다.
+  const courtAlerts = alerts.filter((a) => a.alert_type === 'favorite_available' && sameCourt({
+    svcId: a.target_id,
+    name: a.target_name,
+    district: a.district_slug ? SLUG_TO_KOREAN[a.district_slug] : '',
+    place: a.place_name,
+  }, court));
+  const alertOn = courtAlerts.some((a) => a.enabled);
 
   const handleClick = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -56,10 +65,16 @@ export default function CourtAlertButton({ svcId, svcName, districtSlug, classNa
         }
       }
 
-      const success = await toggleAlert('favorite_available', svcId, svcName, districtSlug);
+      const targetIds = alertOn
+        ? courtAlerts.filter((a) => a.enabled).map((a) => a.target_id)
+        : [courtAlerts[0]?.target_id ?? court.SVCID];
+      let success = true;
+      for (const targetId of targetIds) {
+        success = (await toggleAlert('favorite_available', targetId, court.SVCNM, districtSlug, court.PLACENM)) && success;
+      }
       if (success) {
         showToast(
-          alertOn ? '접수 알림이 해제되었습니다' : '접수 시작 시 알림을 보내드립니다',
+          alertOn ? '접수 알림이 해제되었습니다' : '예약할 수 있게 되거나 다음 회차가 열리면 알려드립니다',
           alertOn ? 'info' : 'success'
         );
       }

@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
 import { supabase } from '@/lib/supabase';
+import { toSavedCourt } from '@/hooks/useFavorites';
+import { sameCourt } from '@/lib/utils/savedCourt';
 import LoginPrompt from '@/components/auth/LoginPrompt';
 import { useThemeClass } from '@/lib/cn';
 import Spinner from '@/components/ui/Spinner';
@@ -28,7 +30,9 @@ export default function FavoriteButton({
   const { user, loading: authLoading } = useAuth();
   const themeClass = useThemeClass();
   const { showToast } = useToast();
-  const [isFavorite, setIsFavorite] = useState(false);
+  // 지난 회차에 저장한 행도 같은 코트면 즐겨찾기로 본다. 해제하면 그 행을 모두 지운다.
+  const [savedIds, setSavedIds] = useState<string[]>([]);
+  const isFavorite = savedIds.length > 0;
   const [loading, setLoading] = useState(false);
   const [showLoginPrompt, setShowLoginPrompt] = useState(false);
 
@@ -36,24 +40,24 @@ export default function FavoriteButton({
   useEffect(() => {
     const checkFavorite = async () => {
       if (!user) {
-        setIsFavorite(false);
+        setSavedIds([]);
         return;
       }
 
       const { data } = await supabase
         .from('favorites')
-        .select('id')
+        .select('id, svc_id, svc_name, district, place_name')
         .eq('user_id', user.id)
-        .eq('svc_id', svcId)
-        .maybeSingle();
+        .eq('district', district);
 
-      setIsFavorite(!!data);
+      const court = { SVCID: svcId, SVCNM: svcName, AREANM: district, PLACENM: placeName ?? '', SVCSTATNM: '', RCPTBGNDT: '', RCPTENDDT: '' };
+      setSavedIds((data ?? []).filter((fav) => sameCourt(toSavedCourt(fav), court)).map((fav) => fav.id));
     };
 
     if (!authLoading) {
       checkFavorite();
     }
-  }, [user, svcId, authLoading]);
+  }, [user, svcId, svcName, district, placeName, authLoading]);
 
   const handleClick = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -73,14 +77,14 @@ export default function FavoriteButton({
           .from('favorites')
           .delete()
           .eq('user_id', user.id)
-          .eq('svc_id', svcId);
+          .in('id', savedIds);
 
         if (!error) {
-          setIsFavorite(false);
+          setSavedIds([]);
           showToast('즐겨찾기에서 제거되었습니다', 'info');
         }
       } else {
-        const { error } = await supabase
+        const { data, error } = await supabase
           .from('favorites')
           .insert([{
             user_id: user.id,
@@ -88,10 +92,12 @@ export default function FavoriteButton({
             svc_name: svcName,
             district: district,
             place_name: placeName,
-          }]);
+          }])
+          .select('id')
+          .single();
 
         if (!error) {
-          setIsFavorite(true);
+          setSavedIds([data.id]);
           showToast('즐겨찾기에 추가되었습니다', 'success');
         }
       }

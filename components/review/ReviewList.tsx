@@ -14,6 +14,7 @@ export interface Review {
   id: string;
   user_id: string;
   court_id: string;
+  place_name: string | null;
   court_name: string;
   district: string;
   rating: number;
@@ -284,6 +285,7 @@ export default function ReviewList({ reviews, onReviewDeleted }: ReviewListProps
                 courtId={review.court_id}
                 courtName={review.court_name}
                 district={review.district}
+                placeName={review.place_name ?? ''}
                 editingReview={review}
                 onReviewAdded={onReviewDeleted}
                 onCancelEdit={() => setEditingReview(null)}

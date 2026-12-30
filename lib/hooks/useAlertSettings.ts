@@ -10,6 +10,7 @@ export interface AlertSetting {
   target_id: string;
   target_name: string;
   district_slug: string | null;
+  place_name: string | null;
   enabled: boolean;
   created_at: string;
 }
@@ -37,14 +38,15 @@ export function useAlertSettings() {
     alertType: AlertSetting['alert_type'],
     targetId: string,
     targetName: string,
-    districtSlug?: string
+    districtSlug?: string,
+    placeName?: string
   ): Promise<boolean> => {
     if (!user) return false;
 
     const res = await fetch('/api/alerts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ alertType, targetId, targetName, districtSlug }),
+      body: JSON.stringify({ alertType, targetId, targetName, districtSlug, placeName }),
     });
 
     if (!res.ok) return false;
@@ -61,19 +63,12 @@ export function useAlertSettings() {
     return true;
   };
 
-  const isAlertEnabled = (alertType: AlertSetting['alert_type'], targetId: string): boolean => {
-    return alerts?.some(
-      (a) => a.alert_type === alertType && a.target_id === targetId && a.enabled
-    ) ?? false;
-  };
-
   return {
     alerts: alerts ?? [],
     isLoading,
     error,
     toggleAlert,
     removeAlert,
-    isAlertEnabled,
     mutate,
   };
 }

@@ -187,11 +187,10 @@ export default function CourtDetailClient({ court, district, districtSlug, allCo
                 description={`${court.AREANM} ${court.PLACENM} - ${court.SVCSTATNM}`}
                 imageUrl={court.IMGURL}
               />
-              <CourtAlertButton
-                svcId={court.SVCID}
-                svcName={court.SVCNM}
-                districtSlug={districtSlug}
-              />
+              {/* 외부 예약 시설(INDEP_)은 접수 상태를 비교할 수 없어 알림을 보내지 못한다. */}
+              {!court.SVCID.startsWith('INDEP_') && (
+                <CourtAlertButton court={court} districtSlug={districtSlug} />
+              )}
               <FavoriteButton
                 svcId={court.SVCID}
                 svcName={court.SVCNM}
@@ -568,6 +567,7 @@ export default function CourtDetailClient({ court, district, districtSlug, allCo
             courtId={court.SVCID}
             courtName={court.SVCNM}
             district={court.AREANM}
+            placeName={court.PLACENM}
           />
         </div>
 

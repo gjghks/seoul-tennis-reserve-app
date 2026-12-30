@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
-import { fetchTennisDataWithStatuses } from '@/lib/seoulApi';
+import { fetchTennisDataWithStatuses, type SeoulService } from '@/lib/seoulApi';
 import { createServiceRoleClient } from '@/lib/supabaseServer';
 import { isCourtAvailable } from '@/lib/utils/courtStatus';
+import { alertCovers, isNewRound } from '@/lib/utils/savedCourt';
 import { KOREAN_TO_SLUG, SLUG_TO_KOREAN } from '@/lib/constants/districts';
 import { getWebPush, isSubscriptionGone } from '@/lib/webPush';
 import { verifyCronSecret } from '@/lib/cronAuth';
@@ -17,6 +18,12 @@ type CachedStatusRow = {
 type AlertSettingRow = {
   user_id: string;
   target_id: string;
+};
+
+type CourtAlertRow = AlertSettingRow & {
+  target_name: string;
+  district_slug: string;
+  place_name: string | null;
 };
 
 type PushSubscriptionRow = {
@@ -65,29 +72,28 @@ export async function GET(request: Request) {
       previousStatusMap.set(row.svc_id, row.status);
     }
 
+    const now = new Date();
+    const newRoundIds = new Set(
+      services.filter((court) => isNewRound(court, previousStatusMap, now)).map((court) => court.SVCID)
+    );
     const newlyAvailableCourts = services.filter((court) => {
+      if (newRoundIds.has(court.SVCID)) return true;
       const previousStatus = previousStatusMap.get(court.SVCID);
-      if (previousStatus === undefined) {
-        return false;
-      }
-
-      return !isCourtAvailable(previousStatus) && isCourtAvailable(court.SVCSTATNM);
+      return previousStatus !== undefined && !isCourtAvailable(previousStatus) && isCourtAvailable(court.SVCSTATNM);
     });
 
-    const availableCourtIds = newlyAvailableCourts.map((court) => court.SVCID);
-    const availableDistricts = new Set(newlyAvailableCourts.map((court) => court.AREANM));
-    const availableDistrictSlugs = Array.from(availableDistricts)
+    const availableDistrictSlugs = Array.from(new Set(newlyAvailableCourts.map((court) => court.AREANM)))
       .map((district) => KOREAN_TO_SLUG[district])
       .filter((slug): slug is string => typeof slug === 'string' && slug.length > 0);
 
     const [favoriteAlertResult, districtAlertResult] = await Promise.all([
-      availableCourtIds.length > 0
+      availableDistrictSlugs.length > 0
         ? supabase
             .from('alert_settings')
-            .select('user_id, target_id')
+            .select('user_id, target_id, target_name, district_slug, place_name')
             .eq('alert_type', 'favorite_available')
             .eq('enabled', true)
-            .in('target_id', availableCourtIds)
+            .in('district_slug', availableDistrictSlugs)
         : Promise.resolve({ data: [], error: null }),
       availableDistrictSlugs.length > 0
         ? supabase
@@ -109,28 +115,41 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'DB read failed' }, { status: 500 });
     }
 
-    const favoriteAlerts = (favoriteAlertResult.data ?? []) as AlertSettingRow[];
+    const favoriteAlerts = (favoriteAlertResult.data ?? []) as CourtAlertRow[];
     const districtAlerts = (districtAlertResult.data ?? []) as AlertSettingRow[];
 
     const notifications: QueuedNotification[] = [];
-    const courtsById = new Map(newlyAvailableCourts.map((court) => [court.SVCID, court]));
 
+    // 새 회차는 한 시설의 여러 코트가 한꺼번에 열리므로 회원·시설마다 알림을 하나로 묶는다.
+    const openedByUserFacility = new Map<string, { userId: string; courts: Map<string, SeoulService> }>();
     for (const alert of favoriteAlerts) {
-      const court = courtsById.get(alert.target_id);
-      if (!court) {
-        continue;
+      const saved = {
+        svcId: alert.target_id,
+        name: alert.target_name,
+        district: SLUG_TO_KOREAN[alert.district_slug],
+        place: alert.place_name,
+      };
+      for (const court of newlyAvailableCourts) {
+        if (!alertCovers(saved, court, services, newRoundIds.has(court.SVCID))) continue;
+        const key = `${alert.user_id}|${court.AREANM}|${court.PLACENM}`;
+        const group = openedByUserFacility.get(key) ?? { userId: alert.user_id, courts: new Map() };
+        group.courts.set(court.SVCID, court);
+        openedByUserFacility.set(key, group);
       }
+    }
 
+    for (const { userId, courts } of openedByUserFacility.values()) {
+      const [court] = courts.values();
       const districtSlug = KOREAN_TO_SLUG[court.AREANM];
-      const url = districtSlug ? `/${districtSlug}/${court.SVCID}` : `/${court.SVCID}`;
-
       notifications.push({
-        userId: alert.user_id,
+        userId,
         payload: {
           title: '🎾 접수 시작!',
-          body: `${court.SVCNM} 예약 접수가 시작되었습니다`,
-          url,
-          svcUrl: court.SVCURL || undefined,
+          body: courts.size === 1
+            ? `${court.SVCNM.trim()} 예약 접수가 시작되었습니다`
+            : `${court.PLACENM}에서 알림을 켠 코트 ${courts.size}건의 예약 접수가 시작되었습니다`,
+          url: districtSlug ? `/${districtSlug}/${court.SVCID}` : `/${court.SVCID}`,
+          svcUrl: courts.size === 1 ? court.SVCURL || undefined : undefined,
         },
       });
     }

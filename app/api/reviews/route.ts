@@ -12,6 +12,7 @@ export interface Review {
   court_id: string;
   court_name: string;
   district: string;
+  place_name: string | null;
   rating: number;
   content: string;
   images: string[];
@@ -23,6 +24,8 @@ export interface Review {
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const courtId = searchParams.get('court_id');
+  const district = searchParams.get('district');
+  const placeName = searchParams.get('place_name');
 
   const supabase = createAnonSupabaseClient();
 
@@ -31,7 +34,9 @@ export async function GET(request: NextRequest) {
     .select('*')
     .order('created_at', { ascending: false });
 
-  if (courtId) {
+  if (district && placeName) {
+    query = query.eq('district', district).eq('place_name', placeName);
+  } else if (courtId) {
     query = query.eq('court_id', courtId);
   }
 
@@ -80,8 +85,9 @@ export async function POST(request: NextRequest) {
     const sanitizedContent = sanitizeText(body.content);
     const sanitizedCourtName = sanitizeText(court_name);
     const sanitizedDistrict = sanitizeText(district);
+    const placeName = typeof body.place_name === 'string' ? body.place_name.trim() : '';
 
-    if (!court_id || !sanitizedCourtName || !sanitizedDistrict || !rating || !sanitizedContent) {
+    if (!court_id || !sanitizedCourtName || !sanitizedDistrict || !placeName || !rating || !sanitizedContent) {
       return NextResponse.json(
         { error: '필수 정보가 누락되었습니다.' },
         { status: 400 }
@@ -112,6 +118,7 @@ export async function POST(request: NextRequest) {
         court_id,
         court_name: sanitizedCourtName,
         district: sanitizedDistrict,
+        place_name: placeName,
         rating,
         content: sanitizedContent,
         images: imageUrls,

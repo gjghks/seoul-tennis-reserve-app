@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
+import type { SavedCourt } from '@/lib/utils/savedCourt';
 
 export interface Favorite {
   id: string;
@@ -12,6 +13,10 @@ export interface Favorite {
   district: string;
   place_name: string | null;
   created_at: string;
+}
+
+export function toSavedCourt(fav: Pick<Favorite, 'svc_id' | 'svc_name' | 'district' | 'place_name'>): SavedCourt {
+  return { svcId: fav.svc_id, name: fav.svc_name, district: fav.district, place: fav.place_name };
 }
 
 export function useFavorites() {

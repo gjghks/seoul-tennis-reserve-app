@@ -6,11 +6,14 @@ interface ReviewRow {
   court_id: string;
   court_name: string;
   district: string;
+  place_name: string | null;
   rating: number;
 }
 
 interface FavoriteRow {
   svc_id: string;
+  district: string;
+  place_name: string | null;
 }
 
 interface CourtStats {
@@ -136,8 +139,8 @@ export async function computePopularCourts(): Promise<PopularCourt[]> {
   const serviceClient = createServiceRoleClient();
   const [services, reviewResult, favoriteResult] = await Promise.all([
     fetchTennisDataWithStatuses().catch(() => [] as SeoulService[]),
-    anonClient.from('reviews').select('court_id, court_name, district, rating'),
-    serviceClient.from('favorites').select('svc_id'),
+    anonClient.from('reviews').select('court_id, court_name, district, place_name, rating'),
+    serviceClient.from('favorites').select('svc_id, district, place_name'),
   ]);
 
   const reviews = (reviewResult.data || []) as ReviewRow[];
@@ -156,14 +159,20 @@ export async function computePopularCourts(): Promise<PopularCourt[]> {
 
   const seoulStats = buildSeoulApiStats(services);
 
+  // 지난 회차(SVCID)에 남긴 후기와 즐겨찾기는 같은 시설의 현재 예약에 합친다.
+  const liveIdByFacility = new Map(services.map((s) => [`${s.AREANM}|${s.PLACENM?.trim()}`, s.SVCID]));
+  const toLiveId = (id: string, district: string, place: string | null) =>
+    seoulStats.has(id) ? id : liveIdByFacility.get(`${district}|${place?.trim()}`) ?? id;
+
   const reviewStats = new Map<string, { court_name: string; district: string; total_rating: number; review_count: number }>();
   for (const review of reviews) {
+    const courtId = toLiveId(review.court_id, review.district, review.place_name);
     const rating = Number(review.rating);
     if (!Number.isFinite(rating) || rating < 1 || rating > 5) {
       continue;
     }
 
-    const existing = reviewStats.get(review.court_id);
+    const existing = reviewStats.get(courtId);
     if (existing) {
       existing.total_rating += rating;
       existing.review_count += 1;
@@ -174,7 +183,7 @@ export async function computePopularCourts(): Promise<PopularCourt[]> {
         existing.district = review.district;
       }
     } else {
-      reviewStats.set(review.court_id, {
+      reviewStats.set(courtId, {
         court_name: review.court_name,
         district: review.district,
         total_rating: rating,
@@ -185,7 +194,8 @@ export async function computePopularCourts(): Promise<PopularCourt[]> {
 
   const favoriteCounts = new Map<string, number>();
   for (const fav of favorites) {
-    favoriteCounts.set(fav.svc_id, (favoriteCounts.get(fav.svc_id) || 0) + 1);
+    const courtId = toLiveId(fav.svc_id, fav.district, fav.place_name);
+    favoriteCounts.set(courtId, (favoriteCounts.get(courtId) || 0) + 1);
   }
 
   const allCourtIds = new Set<string>([

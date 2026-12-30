@@ -13,6 +13,7 @@ type AlertBody = {
   targetId: string;
   targetName: string;
   districtSlug?: string;
+  placeName?: string;
 };
 
 function parseAlertBody(value: unknown): AlertBody | null {
@@ -36,6 +37,7 @@ function parseAlertBody(value: unknown): AlertBody | null {
     targetId: body.targetId,
     targetName: body.targetName,
     districtSlug: typeof body.districtSlug === 'string' ? body.districtSlug : undefined,
+    placeName: typeof body.placeName === 'string' ? body.placeName.trim() || undefined : undefined,
   };
 }
 
@@ -158,6 +160,9 @@ export async function POST(request: NextRequest) {
     if (parsed.districtSlug) {
       updatePayload.district_slug = parsed.districtSlug;
     }
+    if (parsed.placeName) {
+      updatePayload.place_name = parsed.placeName;
+    }
 
     const { data, error } = await supabase
       .from('alert_settings')
@@ -183,6 +188,7 @@ export async function POST(request: NextRequest) {
       target_id: parsed.targetId,
       target_name: parsed.targetName,
       district_slug: parsed.districtSlug ?? null,
+      place_name: parsed.placeName ?? null,
       enabled: true,
     })
     .select()

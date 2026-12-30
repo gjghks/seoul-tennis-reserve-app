@@ -109,6 +109,22 @@ describe('GET /api/reviews', () => {
     expect(mockEq).toHaveBeenCalledWith('court_id', 'court1');
   });
 
+  it('finds reviews of a facility whichever booking round they were written on', async () => {
+    const eqPlace = vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue({ data: [mockReviews[0]], error: null }) });
+    const eqDistrict = vi.fn().mockReturnValue({ eq: eqPlace });
+    mockSupabaseClient.from = vi.fn().mockReturnValue({
+      select: vi.fn().mockReturnValue({ order: vi.fn().mockReturnValue({ eq: eqDistrict }) }),
+    });
+
+    const { GET } = await import('./route');
+    const query = new URLSearchParams({ district: '중구', place_name: '장충테니스장' });
+    const response = await GET(new NextRequest(`http://localhost:3000/api/reviews?${query}`));
+
+    expect((await response.json()).reviews).toHaveLength(1);
+    expect(eqDistrict).toHaveBeenCalledWith('district', '중구');
+    expect(eqPlace).toHaveBeenCalledWith('place_name', '장충테니스장');
+  });
+
   it('should return 500 error when database query fails', async () => {
     const mockFrom = vi.fn().mockReturnValue({
       select: vi.fn().mockReturnValue({
@@ -164,6 +180,7 @@ describe('POST /api/reviews', () => {
       method: 'POST',
       body: JSON.stringify({
         court_id: 'court1',
+        place_name: '테스트테니스장',
         court_name: '강남 테니스장',
         district: '강남구',
         rating: 5,
@@ -190,6 +207,7 @@ describe('POST /api/reviews', () => {
       method: 'POST',
       body: JSON.stringify({
         court_id: 'court1',
+        place_name: '테스트테니스장',
         court_name: '강남 테니스장',
         district: '강남구',
         rating: 5,
@@ -215,6 +233,7 @@ describe('POST /api/reviews', () => {
       method: 'POST',
       body: JSON.stringify({
         court_id: 'court1',
+        place_name: '테스트테니스장',
         rating: 5,
       }),
     });
@@ -237,6 +256,7 @@ describe('POST /api/reviews', () => {
       method: 'POST',
       body: JSON.stringify({
         court_id: 'court1',
+        place_name: '테스트테니스장',
         court_name: '강남 테니스장',
         district: '강남구',
         rating: 6,
@@ -262,6 +282,7 @@ describe('POST /api/reviews', () => {
       method: 'POST',
       body: JSON.stringify({
         court_id: 'court1',
+        place_name: '테스트테니스장',
         court_name: '강남 테니스장',
         district: '강남구',
         rating: 5,
@@ -302,6 +323,7 @@ describe('POST /api/reviews', () => {
       method: 'POST',
       body: JSON.stringify({
         court_id: 'court1',
+        place_name: '테스트테니스장',
         court_name: '강남 테니스장',
         district: '강남구',
         rating: 5,
@@ -342,6 +364,7 @@ describe('POST /api/reviews', () => {
       method: 'POST',
       body: JSON.stringify({
         court_id: 'court1',
+        place_name: '테스트테니스장',
         court_name: '강남 테니스장',
         district: '강남구',
         rating: 5,
