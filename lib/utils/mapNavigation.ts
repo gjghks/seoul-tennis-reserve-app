@@ -178,8 +178,8 @@ export async function openMapApp(provider: MapProvider, dest: MapDestination): P
 
   if (provider === 'kakao') {
     const webFallback = origin
-      ? `http://m.map.kakao.com/scheme/route?sp=${origin.lat},${origin.lng}&ep=${dest.lat},${dest.lng}&by=car`
-      : `http://m.map.kakao.com/scheme/route?ep=${dest.lat},${dest.lng}&by=car`;
+      ? `https://m.map.kakao.com/scheme/route?sp=${origin.lat},${origin.lng}&ep=${dest.lat},${dest.lng}&by=car`
+      : `https://m.map.kakao.com/scheme/route?ep=${dest.lat},${dest.lng}&by=car`;
     const start = Date.now();
     window.location.href = deepLink;
     setTimeout(() => {
