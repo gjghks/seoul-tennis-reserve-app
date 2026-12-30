@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { fetchTennisDataWithStatuses } from '@/lib/seoulApi';
+import { fetchTennisDataWithStatuses, getServedDataMeta } from '@/lib/seoulApi';
 import { isIndependentCourt } from '@/lib/data/independentCourts';
 import { isCourtAvailable } from '@/lib/utils/courtStatus';
 import TodayContent from '@/components/today/TodayContent';
@@ -33,6 +33,7 @@ export const metadata: Metadata = {
 
 export default async function TodayPage() {
   const services = toCourtList(await fetchTennisDataWithStatuses());
+  const { lastUpdatedAt } = getServedDataMeta();
 
   const availableCourts = services.filter((court) =>
     isCourtAvailable(court.SVCSTATNM)
@@ -111,6 +112,7 @@ export default async function TodayPage() {
         totalAvailable={totalAvailable}
         totalExternal={externalCourts.length}
         totalDistricts={totalDistricts}
+        updatedAt={lastUpdatedAt}
       />
     </>
   );

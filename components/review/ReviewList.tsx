@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabase';
 import { useThemeClass } from '@/lib/cn';
 import ReviewForm from './ReviewForm';
 import EmptyState from '@/components/ui/EmptyState';
+import { formatKST } from '@/lib/date';
 
 export interface Review {
   id: string;
@@ -64,8 +65,7 @@ export default function ReviewList({ reviews, onReviewDeleted }: ReviewListProps
   }, [lightbox]);
 
   const formatDate = (dateStr: string) => {
-    const date = new Date(dateStr);
-    return date.toLocaleDateString('ko-KR', {
+    return formatKST(dateStr, {
       year: 'numeric',
       month: 'long',
       day: 'numeric',

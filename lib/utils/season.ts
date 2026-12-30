@@ -10,6 +10,8 @@
  * a naive `month >= 11 && month <= 3` is always false, hence the OR form below.
  */
 
+import { getKSTComponents } from '@/lib/date';
+
 export type Season =
   | 'default'
   | 'cherry-blossom'
@@ -93,8 +95,7 @@ export function isTennisWinterWindow(month: number, day: number): boolean {
 
 /** Auto-detect the season for a given date. Returns exactly one season. */
 export function detectSeasonByDate(date: Date): Season {
-  const month = date.getMonth() + 1;
-  const day = date.getDate();
+  const { month, day } = getKSTComponents(date);
   if (isCherryBlossomWindow(month, day)) return 'cherry-blossom';
   if (isTennisSpringWindow(month, day)) return 'tennis-spring';
   if (isTennisSummerWindow(month, day)) return 'tennis-summer';

@@ -4,6 +4,7 @@ import { useThemeClass, cn } from '@/lib/cn';
 import Link from 'next/link';
 import { MatchPost, MATCH_POST_STATUS_LABELS, MATCH_SKILL_FILTER_LABELS } from '@/lib/constants/matching';
 import { MATCH_TYPE_LABELS } from '@/lib/constants/tennis';
+import { formatKST, getKSTComponents } from '@/lib/date';
 
 interface MatchingPostCardProps {
   post: MatchPost;
@@ -29,9 +30,8 @@ export default function MatchingPostCard({ post }: MatchingPostCardProps) {
 
   const isFull = post.accepted_count >= post.max_participants;
 
-  const dateObj = new Date(post.play_date);
-  const days = ['일', '월', '화', '수', '목', '금', '토'];
-  const formattedDate = `${dateObj.getMonth() + 1}.${dateObj.getDate()}(${days[dateObj.getDay()]})`;
+  const { month, day, weekday } = getKSTComponents(post.play_date);
+  const formattedDate = `${month}.${day}(${'일월화수목금토'[weekday]})`;
 
   const formatTime = (time: string) => time.substring(0, 5);
 
@@ -66,7 +66,7 @@ export default function MatchingPostCard({ post }: MatchingPostCardProps) {
             </span>
           </div>
           <span className={cn('text-xs', themeClass('font-bold text-black/50 dark:text-slate-400', 'text-gray-400 dark:text-slate-500'))}>
-            {new Date(post.created_at).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })}
+            {formatKST(post.created_at, { month: 'numeric', day: 'numeric' })}
           </span>
         </div>
 

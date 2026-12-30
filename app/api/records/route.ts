@@ -5,6 +5,7 @@ import { VALID_MATCH_TYPES, VALID_MATCH_FORMATS, VALID_RESULTS, VALID_LOCATION_T
 import type { MatchType, MatchResult } from '@/lib/constants/tennis';
 import { validateScore } from '@/lib/utils/tennis';
 import { estimateOpponentElo } from '@/lib/utils/elo';
+import { toKSTRangeBound } from '@/lib/date';
 
 const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 10 });
 
@@ -46,11 +47,11 @@ export async function GET(request: NextRequest) {
   }
 
   if (from) {
-    query = query.gte('played_at', from);
+    query = query.gte('played_at', toKSTRangeBound(from, 'start'));
   }
 
   if (to) {
-    query = query.lte('played_at', to);
+    query = query.lte('played_at', toKSTRangeBound(to, 'end'));
   }
 
   const { data, count, error } = await query.range(offset, offset + limit - 1);

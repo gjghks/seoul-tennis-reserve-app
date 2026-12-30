@@ -7,6 +7,7 @@ import { useToast } from '@/contexts/ToastContext';
 import { DISTRICTS } from '@/lib/constants/districts';
 import { MATCH_TYPE_OPTIONS } from '@/lib/constants/tennis';
 import { MATCH_SKILL_FILTER_OPTIONS, PARTICIPANTS_OPTIONS } from '@/lib/constants/matching';
+import { getKSTDateString } from '@/lib/date';
 
 export default function MatchingPostForm() {
   const themeClass = useThemeClass();
@@ -16,7 +17,7 @@ export default function MatchingPostForm() {
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [playDate, setPlayDate] = useState(new Date().toISOString().split('T')[0]);
+  const [playDate, setPlayDate] = useState(() => getKSTDateString());
   const [playTimeStart, setPlayTimeStart] = useState('09:00');
   const [playTimeEnd, setPlayTimeEnd] = useState('11:00');
   const [district, setDistrict] = useState(DISTRICTS[0].nameKo);
@@ -131,7 +132,7 @@ export default function MatchingPostForm() {
               type="date"
               value={playDate}
               onChange={(e) => setPlayDate(e.target.value)}
-              min={new Date().toISOString().split('T')[0]}
+              min={getKSTDateString()}
               className={inputClass}
               required
             />

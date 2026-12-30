@@ -6,6 +6,7 @@ import { MATCH_POST_COLUMNS, VALID_MATCH_SKILL_FILTERS, VALID_POST_STATUSES } fr
 import { parseContact, writeContact } from '@/lib/postContacts';
 import type { MatchType } from '@/lib/constants/tennis';
 import type { MatchPostStatus } from '@/lib/constants/matching';
+import { getKSTDateString } from '@/lib/date';
 
 const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 15 });
 
@@ -81,7 +82,7 @@ export async function GET(request: NextRequest) {
     query = query.eq('match_type', matchType);
   }
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = getKSTDateString();
   query = query.gte('play_date', date || today);
 
   const { data, count, error } = await query.range(offset, offset + limit - 1);

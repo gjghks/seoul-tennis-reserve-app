@@ -10,7 +10,7 @@ import type {
   MatchScore,
   MatchType,
 } from '@/lib/constants/tennis';
-import { toDateTimeLocalValue } from '@/lib/date';
+import { parseKST, toDateTimeLocalValue } from '@/lib/date';
 import { inferResult, validateScore } from '@/lib/utils/tennis';
 
 interface RecordFormProps {
@@ -74,7 +74,7 @@ type RecordFormAction =
     };
 
 function getInitialPlayedAt(initialData?: GameRecord): string {
-  return toDateTimeLocalValue(initialData?.played_at ? new Date(initialData.played_at) : new Date());
+  return toDateTimeLocalValue(initialData?.played_at || new Date());
 }
 
 function createInitialState(initialData?: GameRecord): RecordFormState {
@@ -243,7 +243,7 @@ export default function useRecordForm({
         const finalImageUrls = await uploadAndGetImageUrls();
 
         const payload = {
-          played_at: new Date(state.playedAt).toISOString(),
+          played_at: parseKST(state.playedAt).toISOString(),
           duration_minutes: state.durationMinutes ? parseInt(state.durationMinutes, 10) : null,
           location_type: state.locationType,
           court_id: state.courtId,

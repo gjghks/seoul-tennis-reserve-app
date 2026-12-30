@@ -24,7 +24,7 @@ var s=localStorage.getItem("tennis-season-manual");
 var valid=["default","cherry-blossom","tennis-spring","tennis-summer","tennis-autumn","tennis-winter"];
 var season;
 if(s&&valid.indexOf(s)>=0){season=s;}else{
-var now=new Date(),m=now.getMonth()+1,d=now.getDate();
+var now=new Date(Date.now()+324e5),m=now.getUTCMonth()+1,d=now.getUTCDate();
 season=((m===3&&d>=15)||(m===4&&d<=20))?"cherry-blossom"
 :((m===4&&d>=21)||m===5||(m===6&&d<=15))?"tennis-spring"
 :((m===6&&d>=16)||m===7||m===8)?"tennis-summer"

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { cn, useThemeClass } from '@/lib/cn';
 import { useInView } from '@/lib/hooks/useInView';
+import { formatKST, parseKST } from '@/lib/date';
 
 interface OpponentHistoryProps {
   opponents: Array<{
@@ -18,12 +19,11 @@ interface OpponentHistoryProps {
 }
 
 function formatLastPlayed(dateString: string) {
-  const date = new Date(dateString);
-  if (Number.isNaN(date.getTime())) {
+  if (Number.isNaN(parseKST(dateString).getTime())) {
     return '-';
   }
 
-  return date.toLocaleDateString('ko-KR', {
+  return formatKST(dateString, {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',

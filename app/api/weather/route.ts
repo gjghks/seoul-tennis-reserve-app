@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { unstable_cache } from 'next/cache';
 import { createRateLimiter } from '@/lib/rateLimit';
-import { getKSTNow } from '@/lib/date';
+import { getKSTComponents, getKSTDateString } from '@/lib/date';
 
 type WeatherPayload = {
   temperature: number | null;
@@ -54,48 +54,26 @@ const EMPTY_WEATHER: WeatherPayload = {
   sky: null,
 };
 
-function formatKstDateTime(kstDate: Date) {
-  const year = kstDate.getFullYear();
-  const month = `${kstDate.getMonth() + 1}`.padStart(2, '0');
-  const day = `${kstDate.getDate()}`.padStart(2, '0');
-  const hour = `${kstDate.getHours()}`.padStart(2, '0');
-  return { year, month, day, hour };
+/** 관측·예보 자료는 매시 45분 이후에야 그 시각 자료를 쓸 수 있어, 그 전에는 한 시간 전을 쓴다. */
+function toBaseDateHour() {
+  const now = new Date();
+  const base = getKSTComponents(now).minutes < 45 ? new Date(now.getTime() - 60 * 60 * 1000) : now;
+  return {
+    baseDate: getKSTDateString(base).replaceAll('-', ''),
+    baseHour: String(getKSTComponents(base).hours).padStart(2, '0'),
+  };
 }
 
 /** 초단기실황 base_time: 매시 정각 발표, 약 40분 후 제공 */
 function toNcstBaseDateTime() {
-  const kstNow = getKSTNow();
-  const minutes = kstNow.getMinutes();
-
-  // 실황 데이터는 매시 40분경 발표. 45분 이후면 현재 시각 데이터 사용 가능
-  if (minutes < 45) {
-    kstNow.setHours(kstNow.getHours() - 1);
-  }
-  kstNow.setMinutes(0, 0, 0);
-
-  const { year, month, day, hour } = formatKstDateTime(kstNow);
-  return {
-    baseDate: `${year}${month}${day}`,
-    baseTime: `${hour}00`,
-  };
+  const { baseDate, baseHour } = toBaseDateHour();
+  return { baseDate, baseTime: `${baseHour}00` };
 }
 
 /** 초단기예보 base_time: 매시 30분 생성, 약 45분 후 제공 */
 function toFcstBaseDateTime() {
-  const kstNow = getKSTNow();
-  const minutes = kstNow.getMinutes();
-
-  // 초단기예보는 매시 30분 생성, 45분경 발표
-  if (minutes < 45) {
-    kstNow.setHours(kstNow.getHours() - 1);
-  }
-  kstNow.setMinutes(0, 0, 0);
-
-  const { year, month, day, hour } = formatKstDateTime(kstNow);
-  return {
-    baseDate: `${year}${month}${day}`,
-    baseTime: `${hour}30`,
-  };
+  const { baseDate, baseHour } = toBaseDateHour();
+  return { baseDate, baseTime: `${baseHour}30` };
 }
 
 function parseNumeric(value?: string): number | null {

@@ -15,6 +15,7 @@ import {
 } from '@/lib/constants/transfers';
 import type { CourtTransfer } from '@/lib/constants/transfers';
 import Spinner from '@/components/ui/Spinner';
+import { formatKST, getKSTComponents } from '@/lib/date';
 
 interface TransferDetailProps {
   id: string;
@@ -23,12 +24,8 @@ interface TransferDetailProps {
 const fetcher = (url: string) => fetch(url).then(res => res.json());
 
 function formatDate(dateStr: string) {
-  const d = new Date(dateStr);
-  const m = d.getMonth() + 1;
-  const day = d.getDate();
-  const days = ['일', '월', '화', '수', '목', '금', '토'];
-  const w = days[d.getDay()];
-  return `${d.getFullYear()}년 ${m}월 ${day}일(${w})`;
+  const { year, month, day, weekday } = getKSTComponents(dateStr);
+  return `${year}년 ${month}월 ${day}일(${'일월화수목금토'[weekday]})`;
 }
 
 export default function TransferDetail({ id }: TransferDetailProps) {
@@ -227,7 +224,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                   {transfer.seller_name}
                 </div>
                 <div className="text-xs text-gray-500 dark:text-slate-400">
-                  {new Date(transfer.created_at).toLocaleDateString()}
+                  {formatKST(transfer.created_at, { year: 'numeric', month: 'numeric', day: 'numeric' })}
                 </div>
               </div>
             </div>
@@ -416,7 +413,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                           <div className="flex items-center gap-2 mb-1">
                             <span className="font-bold dark:text-slate-100">{interest.buyer_name}</span>
                             <span className="text-xs text-gray-500 dark:text-slate-400">
-                              {new Date(interest.created_at).toLocaleString()}
+                              {formatKST(interest.created_at, { dateStyle: 'medium', timeStyle: 'short' })}
                             </span>
                             {interest.status !== 'pending' && (
                               <span className={cn(

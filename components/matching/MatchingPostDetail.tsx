@@ -15,6 +15,7 @@ import {
 } from '@/lib/constants/matching';
 import { MATCH_TYPE_LABELS } from '@/lib/constants/tennis';
 import { CONTACT_TYPE_LABELS } from '@/lib/constants/transfers';
+import { getKSTComponents } from '@/lib/date';
 
 export default function MatchingPostDetail({ id }: { id: string }) {
   const { user } = useAuth();
@@ -58,9 +59,8 @@ export default function MatchingPostDetail({ id }: { id: string }) {
   const isAuthor = user?.id === post.author_id;
   const isFull = post.accepted_count >= post.max_participants;
 
-  const dateObj = new Date(post.play_date);
-  const days = ['일', '월', '화', '수', '목', '금', '토'];
-  const formattedDate = `${dateObj.getMonth() + 1}.${dateObj.getDate()}(${days[dateObj.getDay()]})`;
+  const { month, day, weekday } = getKSTComponents(post.play_date);
+  const formattedDate = `${month}.${day}(${'일월화수목금토'[weekday]})`;
   const formatTime = (time: string) => time.substring(0, 5);
 
   const handleApply = async () => {

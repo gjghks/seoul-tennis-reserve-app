@@ -27,6 +27,7 @@ import { renderPhoneLinks } from '@/lib/utils/phoneLink';
 import CourtAlertButton from '@/components/alert/CourtAlertButton';
 import ReservationNotice from '@/components/reservation/ReservationNotice';
 import { useReservationTip } from '@/lib/hooks/useReservationTip';
+import { formatKST, getKSTComponents } from '@/lib/date';
 
 const KakaoShareButton = dynamic(() => import('@/components/ui/KakaoShareButton'), {
   ssr: false,
@@ -145,8 +146,7 @@ export default function CourtDetailClient({ court, district, districtSlug, allCo
 
   const formatDate = (dateStr: string) => {
     if (!dateStr) return '';
-    const date = new Date(dateStr);
-    return date.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
+    return formatKST(dateStr, { year: 'numeric', month: 'long', day: 'numeric' });
   };
 
   const infoItems = [
@@ -406,7 +406,7 @@ export default function CourtDetailClient({ court, district, districtSlug, allCo
                   <span className="text-lg mb-1">🏛️</span>
                   <p className={themeClass('text-xs text-black/60 dark:text-slate-400 font-bold', 'text-xs text-gray-400 dark:text-slate-400')}>준공</p>
                   <p className={themeClass('font-black text-black dark:text-slate-100 text-sm', 'font-semibold text-gray-800 dark:text-slate-200 text-sm')}>
-                    {enrichment.builtYear}년 ({new Date().getFullYear() - enrichment.builtYear}년차)
+                    {enrichment.builtYear}년 ({getKSTComponents().year - enrichment.builtYear}년차)
                   </p>
                 </div>
               )}

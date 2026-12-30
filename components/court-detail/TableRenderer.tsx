@@ -1,5 +1,6 @@
 import React from 'react';
 import { highlight } from './highlight';
+import { getKSTComponents } from '@/lib/date';
 
 function TableRenderer({ rows }: { rows: string[][] }) {
   if (rows.length === 0) return null;
@@ -8,7 +9,7 @@ function TableRenderer({ rows }: { rows: string[][] }) {
   
   const isWideTable = header.length > 6;
   const isMonthlyTable = header.some(h => /^\d{1,2}월$/.test(h));
-  const currentMonth = new Date().getMonth() + 1;
+  const currentMonth = getKSTComponents().month;
 
   return (
     <div className="overflow-x-auto mt-4 rounded-lg border border-gray-200 dark:border-slate-700 shadow-sm">

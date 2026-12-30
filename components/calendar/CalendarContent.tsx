@@ -12,18 +12,18 @@ import { useCountUp } from '@/lib/hooks/useCountUp';
 import type { SeoulService } from '@/lib/seoulApi';
 import { isCourtAccepting } from '@/lib/utils/courtStatus';
 import Link from 'next/link';
+import { getKSTComponents, getKSTDateString, parseKST } from '@/lib/date';
 
 const DAY_LABELS = ['일', '월', '화', '수', '목', '금', '토'] as const;
 
+/** 달력 칸(연·월·일로 만든 Date)의 키. 시각을 변환할 때는 getKSTDateString을 쓴다. */
 function toDateKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-function parseDate(dateStr: string): Date | null {
-  if (!dateStr) return null;
-  // Seoul API format: "2025-03-01 00:00:00.0" — trailing fractional seconds must be stripped
-  const d = new Date(dateStr.replace(/\.\d+$/, ''));
-  return Number.isNaN(d.getTime()) ? null : d;
+function toKSTDateKey(dateStr: string): string | null {
+  if (!dateStr || Number.isNaN(parseKST(dateStr).getTime())) return null;
+  return getKSTDateString(dateStr);
 }
 
 function getDaysInMonth(year: number, month: number): number {
@@ -35,15 +35,14 @@ function getFirstDayOfWeek(year: number, month: number): number {
 }
 
 function isToday(year: number, month: number, day: number): boolean {
-  const now = new Date();
-  return now.getFullYear() === year && now.getMonth() === month && now.getDate() === day;
+  return getKSTDateString() === toDateKey(new Date(year, month, day));
 }
 
 function isReceiptOpenOn(court: SeoulService, dateKey: string): boolean {
-  const begin = parseDate(court.RCPTBGNDT);
-  const end = parseDate(court.RCPTENDDT);
+  const begin = toKSTDateKey(court.RCPTBGNDT);
+  const end = toKSTDateKey(court.RCPTENDDT);
   if (!begin || !end) return false;
-  return dateKey >= toDateKey(begin) && dateKey <= toDateKey(end);
+  return dateKey >= begin && dateKey <= end;
 }
 
 function getDotClass(count: number, isNeo: boolean): string {
@@ -72,9 +71,9 @@ export default function CalendarContent({ courts }: CalendarContentProps) {
     await new Promise((resolve) => setTimeout(resolve, 1000));
   }, [router]);
 
-  const now = new Date();
-  const [viewYear, setViewYear] = useState(now.getFullYear());
-  const [viewMonth, setViewMonth] = useState(now.getMonth());
+  const now = getKSTComponents();
+  const [viewYear, setViewYear] = useState(now.year);
+  const [viewMonth, setViewMonth] = useState(now.month - 1);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedDistrict, setSelectedDistrict] = useState<string>('all');
 
@@ -141,9 +140,9 @@ export default function CalendarContent({ courts }: CalendarContentProps) {
   };
 
   const goToday = () => {
-    setViewYear(now.getFullYear());
-    setViewMonth(now.getMonth());
-    setSelectedDate(toDateKey(now));
+    setViewYear(now.year);
+    setViewMonth(now.month - 1);
+    setSelectedDate(getKSTDateString());
   };
 
   const daysInMonth = getDaysInMonth(viewYear, viewMonth);
@@ -162,7 +161,7 @@ export default function CalendarContent({ courts }: CalendarContentProps) {
     return DISTRICTS.filter(d => set.has(d.nameKo));
   }, [courts]);
 
-  const todayKey = toDateKey(now);
+  const todayKey = getKSTDateString();
   const todayCount = dateCourtMap.get(todayKey) ?? 0;
   const totalThisMonth = Array.from(dateCourtMap.values()).reduce((a, b) => a + b, 0);
   const peakDay = Array.from(dateCourtMap.entries()).reduce(

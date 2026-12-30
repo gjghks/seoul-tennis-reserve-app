@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useThemeClass, cn } from '@/lib/cn';
+import { formatKST } from '@/lib/date';
 
 interface Tournament {
   id: string;
@@ -83,7 +84,7 @@ export default function TournamentCard({ tournament }: TournamentCardProps) {
 
   const participantCount = tournament.participants?.length ?? 0;
   const dateLabel = tournament.play_date
-    ? new Date(tournament.play_date).toLocaleDateString('ko-KR', {
+    ? formatKST(tournament.play_date, {
         month: 'numeric',
         day: 'numeric',
       })

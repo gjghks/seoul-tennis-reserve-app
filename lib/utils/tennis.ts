@@ -1,4 +1,5 @@
 import type { MatchScore, SetScore, MatchResult, GameRecord } from '@/lib/constants/tennis';
+import { getKSTComponents } from '@/lib/date';
 
 /** "6-4, 3-6, 7-6(7-5)" 형태로 포맷 */
 export function formatScore(score: MatchScore): string {
@@ -63,21 +64,13 @@ export function inferResult(score: MatchScore): MatchResult | null {
 }
 
 export function formatPlayedAt(dateStr: string): string {
-  const date = new Date(dateStr);
-  const year = date.getFullYear();
-  const month = date.getMonth() + 1;
-  const day = date.getDate();
-  const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
-  const weekday = weekdays[date.getDay()];
-
-  return `${year}. ${month}. ${day}. (${weekday})`;
+  const { year, month, day, weekday } = getKSTComponents(dateStr);
+  return `${year}. ${month}. ${day}. (${'일월화수목금토'[weekday]})`;
 }
 
 export function formatPlayedTime(dateStr: string): string {
-  const date = new Date(dateStr);
-  const hours = date.getHours().toString().padStart(2, '0');
-  const minutes = date.getMinutes().toString().padStart(2, '0');
-  return `${hours}:${minutes}`;
+  const { hours, minutes } = getKSTComponents(dateStr);
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
 }
 
 export function formatDuration(minutes: number | null): string {
@@ -113,9 +106,9 @@ export function calculateWinRate(wins: number, total: number): number {
 
 /** "20260218T140000" 형태 (ICS 캘린더용) */
 export function formatICSDate(dateStr: string): string {
-  const d = new Date(dateStr);
+  const { year, month, day, hours, minutes, seconds } = getKSTComponents(dateStr);
   const pad = (n: number) => n.toString().padStart(2, '0');
-  return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+  return `${year}${pad(month)}${pad(day)}T${pad(hours)}${pad(minutes)}${pad(seconds)}`;
 }
 
 export function generateShareToken(): string {

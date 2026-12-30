@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useThemeClass } from '@/lib/cn';
+import { formatKST } from '@/lib/date';
 
 interface LastUpdatedProps {
   timestamp: string | undefined;
@@ -30,7 +31,7 @@ export default function LastUpdated({ timestamp, stale = false, className = '' }
     if (diffMins < 1) return '방금 전';
     if (diffMins < 60) return `${diffMins}분 전`;
     if (diffHours < 24) return `${diffHours}시간 전`;
-    return date.toLocaleDateString('ko-KR', {
+    return formatKST(date, {
       month: 'long',
       day: 'numeric',
       hour: '2-digit',
@@ -39,7 +40,7 @@ export default function LastUpdated({ timestamp, stale = false, className = '' }
   }, []);
 
   const formatExactTime = useCallback((dateStr: string) => {
-    return new Date(dateStr).toLocaleString('ko-KR', {
+    return formatKST(dateStr, {
       year: 'numeric',
       month: 'long',
       day: 'numeric',

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useThemeClass, cn } from '@/lib/cn';
 import { DISTRICTS } from '@/lib/constants/districts';
 import { useAuth } from '@/contexts/AuthContext';
+import { getKSTDateString } from '@/lib/date';
 
 export default function TransferForm() {
   const router = useRouter();
@@ -17,7 +18,7 @@ export default function TransferForm() {
     title: '',
     court_name: '',
     district: DISTRICTS[0].nameKo,
-    play_date: new Date().toISOString().split('T')[0],
+    play_date: getKSTDateString(),
     play_time_start: '',
     play_time_end: '',
     original_price: '',

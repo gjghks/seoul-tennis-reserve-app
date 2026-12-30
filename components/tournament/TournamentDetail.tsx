@@ -13,6 +13,7 @@ import KakaoShareButton from '@/components/ui/KakaoShareButton';
 import DrawGenerator from '@/components/tournament/DrawGenerator';
 import LiveScoreInput from '@/components/tournament/LiveScoreInput';
 import Spinner from '@/components/ui/Spinner';
+import { formatKST } from '@/lib/date';
 
 interface Tournament {
   id: string;
@@ -285,7 +286,7 @@ export default function TournamentDetail({ id }: { id: string }) {
             <div>
               <span className={themeClass('font-black text-black/60 dark:text-slate-400', 'font-bold text-gray-500 dark:text-slate-400')}>경기 날짜</span>
               <p className={themeClass('font-bold text-black dark:text-slate-100', 'text-gray-800 dark:text-slate-200')}>
-                {tournament.play_date ? new Date(tournament.play_date).toLocaleDateString('ko-KR') : '미정'}
+                {tournament.play_date ? formatKST(tournament.play_date, { year: 'numeric', month: 'numeric', day: 'numeric' }) : '미정'}
               </p>
             </div>
             <div>

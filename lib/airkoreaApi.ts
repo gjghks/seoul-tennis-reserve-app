@@ -1,3 +1,5 @@
+import { getKSTComponents } from '@/lib/date';
+
 const API_KEY = process.env.AIRKOREA_API_KEY;
 const BASE_URL = 'https://apis.data.go.kr/B552584/UlfptcaAlarmInqireSvc';
 const REQUEST_TIMEOUT_MS = 8_000;
@@ -123,6 +125,23 @@ function buildAlertStatus(alerts: DustAlertItem[]): SeoulDustAlertStatus {
   };
 }
 
+async function fetchAlarms(year: number, signal: AbortSignal): Promise<AirKoreaApiItem[]> {
+  const url = `${BASE_URL}/getUlfptcaAlarmInfo?serviceKey=${encodeURIComponent(API_KEY ?? '')}&returnType=json&numOfRows=100&pageNo=1&year=${year}`;
+  const res = await fetch(url, { cache: 'no-store', signal });
+
+  if (!res.ok) {
+    throw new Error(`AirKorea API HTTP ${res.status}`);
+  }
+
+  const json: AirKoreaApiResponse = await res.json();
+
+  if (json.response.header.resultCode !== '00') {
+    throw new Error(`AirKorea API error: ${json.response.header.resultCode} - ${json.response.header.resultMsg}`);
+  }
+
+  return json.response.body.items || [];
+}
+
 export async function getSeoulDustAlertStatus(): Promise<SeoulDustAlertStatus> {
   if (isCacheFresh()) {
     return dustAlertCache!.data;
@@ -133,29 +152,15 @@ export async function getSeoulDustAlertStatus(): Promise<SeoulDustAlertStatus> {
     return buildAlertStatus([]);
   }
 
-  const year = new Date().getFullYear();
-  const url = `${BASE_URL}/getUlfptcaAlarmInfo?serviceKey=${encodeURIComponent(API_KEY)}&returnType=json&numOfRows=100&pageNo=1&year=${year}`;
+  // 발령 연도별로 조회되므로, 새해 첫 이틀은 작년 말에 발령돼 아직 유효한 경보도 함께 조회한다.
+  const { year, month, day } = getKSTComponents();
+  const years = month === 1 && day <= 2 ? [year, year - 1] : [year];
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
   try {
-    const res = await fetch(url, {
-      cache: 'no-store',
-      signal: controller.signal,
-    });
-
-    if (!res.ok) {
-      throw new Error(`AirKorea API HTTP ${res.status}`);
-    }
-
-    const json: AirKoreaApiResponse = await res.json();
-
-    if (json.response.header.resultCode !== '00') {
-      throw new Error(`AirKorea API error: ${json.response.header.resultCode} - ${json.response.header.resultMsg}`);
-    }
-
-    const items = json.response.body.items || [];
+    const items = (await Promise.all(years.map((y) => fetchAlarms(y, controller.signal)))).flat();
 
     const activeSeoulAlerts = items
       .filter(item => isAlertActive(item) && isSeoulRelated(item))

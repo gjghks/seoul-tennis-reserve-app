@@ -8,6 +8,7 @@ import {
   getAreaByName,
 } from '@/lib/seoulCityDataApi';
 import { createRateLimiter } from '@/lib/rateLimit';
+import { parseKST } from '@/lib/date';
 
 const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 60 });
 const DEFAULT_FIELDS = ['weather', 'parking', 'congestion'] as const;
@@ -34,9 +35,8 @@ function parseUpdatedAt(weatherTime: string | undefined, populationTime: string 
   const source = weatherTime || populationTime;
   if (!source) return new Date().toISOString();
 
-  const normalized = source.replace(' ', 'T');
-  const timestamp = Date.parse(normalized);
-  return Number.isFinite(timestamp) ? new Date(timestamp).toISOString() : new Date().toISOString();
+  const updatedAt = parseKST(source);
+  return Number.isNaN(updatedAt.getTime()) ? new Date().toISOString() : updatedAt.toISOString();
 }
 
 export async function GET(request: NextRequest) {

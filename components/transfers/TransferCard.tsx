@@ -4,18 +4,15 @@ import Link from 'next/link';
 import { useThemeClass, cn } from '@/lib/cn';
 import type { CourtTransfer } from '@/lib/constants/transfers';
 import { TRANSFER_STATUS_LABELS } from '@/lib/constants/transfers';
+import { getKSTComponents } from '@/lib/date';
 
 interface TransferCardProps {
   transfer: CourtTransfer;
 }
 
 function formatDate(dateStr: string) {
-  const d = new Date(dateStr);
-  const m = d.getMonth() + 1;
-  const day = d.getDate();
-  const days = ['일', '월', '화', '수', '목', '금', '토'];
-  const w = days[d.getDay()];
-  return `${m}월 ${day}일(${w})`;
+  const { month, day, weekday } = getKSTComponents(dateStr);
+  return `${month}월 ${day}일(${'일월화수목금토'[weekday]})`;
 }
 
 export default function TransferCard({ transfer }: TransferCardProps) {

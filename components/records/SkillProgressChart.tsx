@@ -5,6 +5,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { cn, useThemeClass } from '@/lib/cn';
 import { useInView } from '@/lib/hooks/useInView';
 import { buildSmoothPath } from '@/lib/utils/svgPath';
+import { getKSTDateString, getRecentKSTMonths } from '@/lib/date';
 
 interface SkillProgressChartProps {
   trend: Array<{
@@ -26,10 +27,6 @@ const PLOT_BOTTOM = CHART_H - PB;
 const PLOT_W = PLOT_RIGHT - PLOT_LEFT;
 const PLOT_H = PLOT_BOTTOM - PLOT_TOP;
 
-function toMonthKey(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-}
-
 function toMonthLabel(monthKey: string) {
   const [year, month] = monthKey.split('-');
   if (!year || !month) return monthKey;
@@ -38,16 +35,7 @@ function toMonthLabel(monthKey: string) {
 
 function buildTimeline(trend: SkillProgressChartProps['trend']) {
   const dataMap = new Map(trend.map((item) => [item.month, item]));
-  const now = new Date();
-  const months: SkillProgressChartProps['trend'] = [];
-
-  for (let i = 5; i >= 0; i--) {
-    const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const key = toMonthKey(date);
-    const item = dataMap.get(key);
-    months.push(item || { month: key, winRate: 0, total: 0 });
-  }
-  return months;
+  return getRecentKSTMonths(6).map((month) => dataMap.get(month) || { month, winRate: 0, total: 0 });
 }
 
 function getTrendDirection(timeline: SkillProgressChartProps['trend']) {
@@ -78,8 +66,7 @@ export default function SkillProgressChart({ trend }: SkillProgressChartProps) {
   const timeline = useMemo(() => buildTimeline(trend), [trend]);
   const trendDirection = useMemo(() => getTrendDirection(timeline), [timeline]);
 
-  const now = new Date();
-  const currentMonth = toMonthKey(now);
+  const currentMonth = getKSTDateString().slice(0, 7);
 
   const { ref: chartRef, inView } = useInView();
 

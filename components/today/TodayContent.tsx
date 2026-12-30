@@ -8,6 +8,7 @@ import { KOREAN_TO_SLUG } from '@/lib/constants/districts';
 import type { SeoulService } from '@/lib/seoulApi';
 import Spinner from '@/components/ui/Spinner';
 import { useState } from 'react';
+import { getKSTComponents, toDateTimeLocalValue } from '@/lib/date';
 
 interface TodayContentProps {
   courts: Record<string, SeoulService[]>;
@@ -15,6 +16,7 @@ interface TodayContentProps {
   totalAvailable: number;
   totalExternal: number;
   totalDistricts: number;
+  updatedAt: string;
 }
 
 export default function TodayContent({
@@ -23,6 +25,7 @@ export default function TodayContent({
   totalAvailable,
   totalExternal,
   totalDistricts,
+  updatedAt,
 }: TodayContentProps) {
   const themeClass = useThemeClass();
   const router = useRouter();
@@ -45,9 +48,10 @@ export default function TodayContent({
     setExpandedDistricts(newExpanded);
   };
 
-  const now = new Date();
-  const dateStr = `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일`;
-  const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+  const today = getKSTComponents();
+  const dateStr = `${today.year}년 ${today.month}월 ${today.day}일`;
+  // 방문 시각이 아니라 데이터를 받은 시각이어야 한다 (이 페이지는 최대 2시간 캐시된다).
+  const timeStr = toDateTimeLocalValue(updatedAt).slice(11);
 
   const sortedDistricts = Object.keys(courts).sort();
   const sortedExternalDistricts = Object.keys(externalCourts).sort();

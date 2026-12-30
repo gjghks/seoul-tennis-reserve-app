@@ -4,6 +4,7 @@ import { useState } from 'react';
 import useSWR from 'swr';
 import { useThemeClass } from '@/lib/cn';
 import { useScrollFade } from '@/lib/hooks/useScrollFade';
+import { getKSTComponents } from '@/lib/date';
 
 interface CongestionBadgeProps {
   lat: number;
@@ -79,9 +80,8 @@ function formatPopulation(value: number): string {
 }
 
 function formatForecastTime(time: string): string {
-  const date = new Date(time);
-  if (Number.isNaN(date.getTime())) return time;
-  return `${date.getHours()}시`;
+  const { hours } = getKSTComponents(time);
+  return Number.isNaN(hours) ? time : `${hours}시`;
 }
 
 function formatUpdatedTime(time: string): string {

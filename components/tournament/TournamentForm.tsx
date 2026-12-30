@@ -8,6 +8,7 @@ import { useThemeClass, cn } from '@/lib/cn';
 import { useToast } from '@/contexts/ToastContext';
 import Spinner from '@/components/ui/Spinner';
 import { DISTRICTS } from '@/lib/constants/districts';
+import { getKSTDateString } from '@/lib/date';
 
 interface Tournament {
   id: string;
@@ -109,7 +110,7 @@ function getInitialState(initialData?: Partial<Tournament>): TournamentFormState
     no_ad_scoring: initialData?.no_ad_scoring ?? true,
     max_participants: initialData?.max_participants ?? PARTICIPANTS_OPTIONS[1].value,
     draw_type: initialData?.draw_type ?? DRAW_TYPE_OPTIONS[0].value,
-    play_date: initialData?.play_date ? initialData.play_date.split('T')[0] : new Date().toISOString().split('T')[0],
+    play_date: initialData?.play_date ? initialData.play_date.split('T')[0] : getKSTDateString(),
     location: initialData?.location ?? '',
     district: initialData?.district ?? DISTRICTS[0].nameKo,
     court_name: initialData?.court_name ?? '',

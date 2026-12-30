@@ -228,7 +228,7 @@ components/
     - `rateLimit.ts` - API rate limiting
     - `imageUtils.ts` - Image processing utilities
     - `adConfig.ts` - Ad slot configuration
-    - `date.ts` - Date formatting utilities
+    - `date.ts` - KST date/time helpers (all time handling goes through here)
     - `cn.ts` - Theme class utility (`useThemeClass`)
   - `lib/constants/` - District data (`districts.ts`), tennis constants (`tennis.ts`), matching (`matching.ts`), ladder (`ladder.ts`), transfers (`transfers.ts`), profile (`profile.ts`), tournament (`tournament.ts`)
   - `lib/data/` - Facility enrichment data and types
@@ -377,6 +377,9 @@ NEXT_PUBLIC_SEARCH_V2_ROLLOUT_PERCENT  # v2 search rollout percentage (0-100, de
 NEXT_PUBLIC_SEARCH_V2_FORCE            # Force search variant ('v2' or 'legacy')
 NEXT_PUBLIC_SEARCH_V2_PROFILE          # v2 ranking profile ('balanced'/'precision'/'recall')
 ```
+
+### Time (KST only)
+Every date/time is interpreted, displayed and compared in KST, regardless of the server (UTC) or device time zone. Use `lib/date.ts` (`getKSTDateString`, `getKSTComponents`, `parseKST`, `formatKST`, `toDateTimeLocalValue`), never `getHours()`/`getDate()`, `toISOString().split('T')` or `toLocale*String` without a time zone. Strings without an offset (Seoul APIs, `date` columns, `datetime-local` inputs) are KST → `parseKST`. Stored `timestamptz` values stay absolute instants (`toISOString()`).
 
 ### Path Alias
 `@/*` maps to project root (e.g., `@/lib/supabase`)
