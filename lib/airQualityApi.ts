@@ -198,8 +198,7 @@ async function fetchAllAirQuality(): Promise<Map<string, AirQualityData>> {
   }
 
   if (!API_KEY) {
-    console.error('SEOUL_AIR_QUALITY_KEY / SEOUL_OPEN_DATA_KEY is missing');
-    return new Map();
+    throw new Error('SEOUL_AIR_QUALITY_KEY / SEOUL_OPEN_DATA_KEY is missing');
   }
 
   const url = `${BASE_URL}/${API_KEY}/xml/ListAirQualityByDistrictService/1/25/`;
@@ -219,10 +218,9 @@ async function fetchAllAirQuality(): Promise<Map<string, AirQualityData>> {
     const xml = await res.text();
     const data = parseXmlResponse(xml);
 
-    if (data.size > 0) {
-      airQualityCache = { data, timestamp: Date.now() };
-    }
+    if (data.size === 0) throw new Error('Air quality API returned no rows');
 
+    airQualityCache = { data, timestamp: Date.now() };
     return data;
   } catch (error) {
     console.error('Air quality API fetch failed:', error);
@@ -232,7 +230,8 @@ async function fetchAllAirQuality(): Promise<Map<string, AirQualityData>> {
       return airQualityCache.data;
     }
 
-    return new Map();
+    // 빈 결과로 바꾸면 '정보없음'이 정상 응답처럼 오래 캐시된다.
+    throw error;
   } finally {
     clearTimeout(timeoutId);
   }

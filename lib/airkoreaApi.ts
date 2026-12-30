@@ -148,8 +148,7 @@ export async function getSeoulDustAlertStatus(): Promise<SeoulDustAlertStatus> {
   }
 
   if (!API_KEY) {
-    console.error('AIRKOREA_API_KEY is missing');
-    return buildAlertStatus([]);
+    throw new Error('AIRKOREA_API_KEY is missing');
   }
 
   // 발령 연도별로 조회되므로, 새해 첫 이틀은 작년 말에 발령돼 아직 유효한 경보도 함께 조회한다.
@@ -178,7 +177,8 @@ export async function getSeoulDustAlertStatus(): Promise<SeoulDustAlertStatus> {
       return dustAlertCache.data;
     }
 
-    return buildAlertStatus([]);
+    // 빈 결과로 바꾸면 '경보 없음'이 정상 응답처럼 1시간 캐시된다.
+    throw error;
   } finally {
     clearTimeout(timeoutId);
   }

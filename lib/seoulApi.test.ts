@@ -323,6 +323,15 @@ describe('seoulApi', () => {
     const hyeonjeo = row({ SVCID: 'INDEP_SDM001', PLACENM: '현저테니스장', SVCNM: '현저테니스장', SVCSTATNM: '외부예약' });
     const other = row({ SVCID: 'INDEP_X001', AREANM: '강서구', PLACENM: '독립', SVCSTATNM: '외부예약' });
 
+    it("drops Seoul's test facility but keeps the real court whose name ends in 테스트", async () => {
+      const { mergeWithIndependentCourts } = await import('./seoulApi');
+      const merged = mergeWithIndependentCourts([
+        row({ SVCID: 'T1', AREANM: '강서구', PLACENM: '테스트>어린이테스트' }),
+        row({ SVCID: 'S2', AREANM: '성동구', PLACENM: '서울숲>서울숲 테니스장 테스트' }),
+      ], []);
+      expect(merged.map(c => c.SVCID)).toEqual(['S2']);
+    });
+
     it('keeps the 현저 independent fallback while the Seoul API has no 현저 rows', async () => {
       const { mergeWithIndependentCourts } = await import('./seoulApi');
       const merged = mergeWithIndependentCourts([row({ SVCID: 'S9', PLACENM: '가좌테니스장' })], [hyeonjeo, other]);

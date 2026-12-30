@@ -176,13 +176,13 @@ async function fetchSkyFromForecast(
   }
 }
 
+// 실패는 던진다. 빈 값을 돌려주면 unstable_cache가 30분 동안 '날씨 없음'을 저장한다.
 function fetchWeatherData(nx: string, ny: string): Promise<WeatherPayload> {
   return unstable_cache(
     async (): Promise<WeatherPayload> => {
       const weatherKey = process.env.WEATHER_API_KEY;
       if (!weatherKey) {
-        console.error('[weather] WEATHER_API_KEY is not set');
-        return EMPTY_WEATHER;
+        throw new Error('WEATHER_API_KEY is not set');
       }
 
       const { baseDate, baseTime } = toNcstBaseDateTime();
@@ -205,16 +205,14 @@ function fetchWeatherData(nx: string, ny: string): Promise<WeatherPayload> {
       ]);
 
       if (!ncstResponse.ok) {
-        console.error(`[weather] KMA API returned HTTP ${ncstResponse.status} for nx=${nx}, ny=${ny}`);
-        return EMPTY_WEATHER;
+        throw new Error(`[weather] KMA API returned HTTP ${ncstResponse.status} for nx=${nx}, ny=${ny}`);
       }
 
       const data = (await ncstResponse.json()) as KmaResponse;
       const items = data.response?.body?.items?.item;
 
       if (!items || items.length === 0) {
-        console.error(`[weather] KMA API returned no items for nx=${nx}, ny=${ny}`, JSON.stringify(data).slice(0, 500));
-        return EMPTY_WEATHER;
+        throw new Error(`[weather] KMA API returned no items for nx=${nx}, ny=${ny} ${JSON.stringify(data).slice(0, 500)}`);
       }
 
       const itemMap = new Map(items.map((item) => [item.category, item.obsrValue]));
@@ -230,6 +228,13 @@ function fetchWeatherData(nx: string, ny: string): Promise<WeatherPayload> {
     [`weather-${nx}-${ny}`],
     { revalidate: CACHE_TTL, tags: ['weather'] }
   )();
+}
+
+/** 서울과 바로 옆 지역의 격자만 받는다. 아무 값이나 받으면 값마다 기상청을 새로 호출하게 된다. */
+function isSeoulGrid(nx: string | null, ny: string | null): boolean {
+  const inRange = (value: string | null, min: number, max: number) =>
+    /^[1-9]\d{1,2}$/.test(value ?? '') && Number(value) >= min && Number(value) <= max;
+  return inRange(nx, 50, 70) && inRange(ny, 115, 137);
 }
 
 export async function GET(request: NextRequest) {
@@ -251,11 +256,11 @@ export async function GET(request: NextRequest) {
     const nx = searchParams.get('nx');
     const ny = searchParams.get('ny');
 
-    if (!nx || !ny) {
+    if (!isSeoulGrid(nx, ny)) {
       return NextResponse.json(EMPTY_WEATHER);
     }
 
-    const payload = await fetchWeatherData(nx, ny);
+    const payload = await fetchWeatherData(nx!, ny!);
     return NextResponse.json(payload);
   } catch (error) {
     console.error('[weather] Unexpected error:', error);

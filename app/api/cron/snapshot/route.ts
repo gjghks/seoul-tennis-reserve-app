@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { fetchTennisDataWithStatuses } from '@/lib/seoulApi';
+import { fetchTennisDataWithStatuses, getServedDataMeta } from '@/lib/seoulApi';
 import { createServiceRoleClient } from '@/lib/supabaseServer';
 import { verifyCronSecret } from '@/lib/cronAuth';
 import { isIndependentCourt } from '@/lib/data/independentCourts';
@@ -28,6 +28,13 @@ export async function GET(request: Request) {
     const services = await fetchTennisDataWithStatuses();
     if (services.length === 0) {
       return NextResponse.json({ error: 'No data from Seoul API' }, { status: 502 });
+    }
+
+    // 장애 때 대신 받은 옛 데이터나 일부만 받은 목록을 새 측정값으로 저장하지 않는다.
+    const { isStale, isPartial } = getServedDataMeta();
+    if (isStale || isPartial) {
+      console.warn('Snapshot skipped: incomplete Seoul API data', { isStale, isPartial });
+      return NextResponse.json({ ok: true, skipped: true, reason: 'incomplete Seoul API data' });
     }
 
     const districtMap = new Map<string, { total: number; available: number; booked: number; free: number; paid: number }>();

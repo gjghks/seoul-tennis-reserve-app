@@ -2,14 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createRateLimiter } from '@/lib/rateLimit';
 import { getSeoulDustAlertStatus, type SeoulDustAlertStatus } from '@/lib/airkoreaApi';
 
-const EMPTY_RESPONSE: SeoulDustAlertStatus = {
+const emptyResponse = (): SeoulDustAlertStatus => ({
   hasAlert: false,
   alerts: [],
   highestLevel: null,
   highestItemCode: null,
   highestValue: null,
   updatedAt: new Date().toISOString(),
-};
+});
 
 const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 30 });
 
@@ -32,8 +32,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(data, {
       headers: { 'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=7200' },
     });
-  } catch {
-    return NextResponse.json(EMPTY_RESPONSE, {
+  } catch (error) {
+    console.error('Dust alert unavailable:', error);
+    return NextResponse.json(emptyResponse(), {
       headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' },
     });
   }

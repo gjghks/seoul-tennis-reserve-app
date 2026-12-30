@@ -81,6 +81,10 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  if (!getAreaByName(areaName)) {
+    return NextResponse.json({ error: 'Unknown area' }, { status: 400 });
+  }
+
   try {
     const cityData = await fetchCityData(areaName);
     if (!cityData) {

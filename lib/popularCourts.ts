@@ -1,5 +1,6 @@
 import { fetchTennisDataWithStatuses, SeoulService } from '@/lib/seoulApi';
 import { createAnonSupabaseClient, createServiceRoleClient } from '@/lib/supabaseServer';
+import { bookingPressure } from '@/lib/utils/courtStatus';
 import { KOREAN_TO_SLUG } from '@/lib/constants/districts';
 
 interface ReviewRow {
@@ -89,10 +90,8 @@ function buildSeoulApiStats(services: SeoulService[]) {
   }
 
   for (const [facilityName, facilityCourts] of facilityMap) {
-    const total = facilityCourts.length;
-    const booked = facilityCourts.filter(
-      (c) => c.SVCSTATNM === '예약마감' || c.SVCSTATNM === '접수종료'
-    ).length;
+    const { open, full: booked } = bookingPressure(facilityCourts.map((c) => c.SVCSTATNM));
+    const total = open + booked;
     const isFree = facilityCourts.some((c) => c.PAYATNM === '무료');
 
     let normalizedName = normalizeFacilityName(facilityName);

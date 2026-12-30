@@ -7,6 +7,16 @@ export function isCourtAvailable(status: string | undefined | null): boolean {
   return status === '접수중' || status.includes('예약가능');
 }
 
+/**
+ * 예약 경쟁(마감 비율)에 넣는 행: 지금 예약할 수 있거나, 접수 기간인데 자리가 다 찬 회차.
+ * '접수종료'는 기간이 끝났을 뿐이고 '안내중'·'예약일시중지'는 아직 받지 않는 것이라 경쟁과 무관하다.
+ */
+export function bookingPressure(statuses: readonly string[]): { open: number; full: number; rate: number } {
+  const full = statuses.filter((status) => status === '예약마감').length;
+  const open = statuses.filter(isCourtAvailable).length;
+  return { open, full, rate: open + full > 0 ? full / (open + full) : 0 };
+}
+
 /** Check if court uses an external reservation system */
 export function isExternalReservation(status: string | undefined | null): boolean {
   return status === EXTERNAL_RESERVATION_STATUS;

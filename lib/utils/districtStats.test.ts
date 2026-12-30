@@ -91,7 +91,7 @@ describe('computeDistrictStats — aggregation basics', () => {
     // seoulApiTotal = 3 (no external)
     expect(stats.availableRate).toBe(33); // round(1/3*100) = 33
     expect(stats.freeRate).toBe(33); // round(1/3*100) over TOTAL courts
-    expect(stats.competitionRate).toBe(33); // round(1 closed / 3 seoulApi rows *100)
+    expect(stats.competitionRate).toBe(50); // 예약마감 1 / (접수중 1 + 예약마감 1); 안내중은 경쟁과 무관
   });
 
   it('deduplicates court and place names preserving first-seen order', () => {

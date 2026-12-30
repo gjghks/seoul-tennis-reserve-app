@@ -43,7 +43,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(data ?? EMPTY_RESPONSE, {
       headers: { 'Cache-Control': 'public, s-maxage=1800, stale-while-revalidate=3600' },
     });
-  } catch {
+  } catch (error) {
+    console.error('Air quality unavailable:', error);
     return NextResponse.json(EMPTY_RESPONSE, {
       headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' },
     });

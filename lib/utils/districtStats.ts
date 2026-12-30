@@ -1,6 +1,6 @@
 import { SeoulService } from '@/lib/seoulApi';
 import { isIndependentCourt } from '@/lib/data/independentCourts';
-import { isCourtAvailable } from '@/lib/utils/courtStatus';
+import { bookingPressure, isCourtAvailable } from '@/lib/utils/courtStatus';
 import { facilityKeyOf } from '@/lib/utils/tennisDistrictStats';
 import { DISTRICTS, KOREAN_TO_SLUG } from '@/lib/constants/districts';
 
@@ -89,8 +89,7 @@ export function computeDistrictStats(services: SeoulService[]): DistrictGuideSta
   // Competition (마감 비율) stays ROW-based on purpose: it measures how booked-up the
   // actual reservation windows are. A facility-level closed-rate would collapse to the
   // mere complement of availability and lose that signal.
-  const seoulApiRows = services.filter(s => !isIndependentCourt(s.SVCID)).length;
-  const closedRows = services.filter(s => s.SVCSTATNM === '예약마감' && !isIndependentCourt(s.SVCID)).length;
+  const pressure = bookingPressure(services.filter(s => !isIndependentCourt(s.SVCID)).map(s => s.SVCSTATNM));
 
   let earliestMinutes: number | null = null;
   let latestMinutes: number | null = null;
@@ -119,7 +118,7 @@ export function computeDistrictStats(services: SeoulService[]): DistrictGuideSta
     freeCourts: free,
     freeRate: total > 0 ? Math.round((free / total) * 100) : 0,
     paidCourts: total - free,
-    competitionRate: seoulApiRows > 0 ? Math.round((closedRows / seoulApiRows) * 100) : 0,
+    competitionRate: Math.round(pressure.rate * 100),
     earliestOpen: earliestMinutes !== null ? minutesToTime(earliestMinutes) : null,
     latestClose: latestMinutes !== null ? minutesToTime(latestMinutes) : null,
     courtNames: [...new Set(services.map(s => s.SVCNM))],
@@ -156,10 +155,9 @@ export function computeAllDistrictStats(allServices: SeoulService[]): AllDistric
 
   // Competition stays ROW-based, so its denominator must also be rows (Seoul-API
   // reservation windows), NOT the facility count — otherwise rows/facilities > 100%.
-  const totalSeoulApiRows = districtServices.filter(s => !isIndependentCourt(s.SVCID)).length;
-  const totalClosed = districtServices.filter(
-    s => s.SVCSTATNM === '예약마감' && !isIndependentCourt(s.SVCID)
-  ).length;
+  const totalPressure = bookingPressure(
+    districtServices.filter(s => !isIndependentCourt(s.SVCID)).map(s => s.SVCSTATNM)
+  );
 
   return {
     districts: districtStats,
@@ -167,7 +165,7 @@ export function computeAllDistrictStats(allServices: SeoulService[]): AllDistric
       totalCourts: districtStats.length > 0 ? Math.round(totalCourts / districtStats.length) : 0,
       availableRate: totalSeoulApi > 0 ? Math.round((totalAvailable / totalSeoulApi) * 100) : 0,
       freeRate: totalCourts > 0 ? Math.round((totalFree / totalCourts) * 100) : 0,
-      competitionRate: totalSeoulApiRows > 0 ? Math.round((totalClosed / totalSeoulApiRows) * 100) : 0,
+      competitionRate: Math.round(totalPressure.rate * 100),
     },
     totalCourtsSeoul: totalCourts,
     totalAvailableSeoul: totalAvailable,
