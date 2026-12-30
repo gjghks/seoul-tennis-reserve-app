@@ -1,0 +1,10 @@
+[Unit]
+Description=Encrypted Supabase database backup
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+ExecStart=/opt/seoul-tennis/deploy/backup-db.sh
+TimeoutStartSec=15min

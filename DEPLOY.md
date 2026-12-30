@@ -27,6 +27,8 @@ Edge TTL은 `bypass_by_default` — 원본 `Cache-Control`(s-maxage)을 따르�
 사용자별 API는 헤더가 없으므로 `DYNAMIC` 유지. **새 API에 `public, s-maxage`를 붙일 때는 사용자별 데이터가 아닌지 확인하고,
 엣지 캐시가 필요하면 이 규칙의 경로 목록에 추가**한다. 존 API 토큰: 로컬 `~/.oci/cloudflare-ops.env`(Cache Rules·Zone Settings·DNS Edit).
 
+존 설정 **Always Use HTTPS: on** (2026-12-30) — `http://` 요청은 Cloudflare가 301로 `https://`에 보낸다.
+
 ### 서버에만 있는 파일 (git에 없음, 권한 600)
 
 | 파일 | 용도 |
@@ -85,12 +87,49 @@ df -h / && free -h
 | 크론 401 | cron-job.org의 Bearer 값과 `.env.production`의 `CRON_SECRET` 불일치 |
 | 크론 자동 비활성화 메일 | cron-job.org는 연속 실패 시 작업을 끈다 → 원인 해결 후 대시보드에서 Enable |
 
+## DB 백업
+
+Supabase 쪽 자동 백업이 없으므로(2026-12-30 확인: 목록 비어 있음) 서버에서 매일 **04:30 KST**에 직접 백업한다.
+
+| 항목 | 값 |
+|------|----|
+| 실행 | `seoul-tennis-backup.timer` → `deploy/backup-db.sh` |
+| 대상 | `public`, `auth`, `storage`(목록 정보), `supabase_migrations`. **사진 파일 자체와 Vault는 포함하지 않는다** |
+| 저장 | 서버 `~/seoul-tennis-backups/*.dump.age`, 30일 보관(새 백업이 성공했을 때만 오래된 파일 삭제) |
+| DB 계정 | `backup_reader` — 읽기 전용(`pg_read_all_data`, `BYPASSRLS`) |
+| 서버 설정 | `~/.config/seoul-tennis-backup/`(권한 600): `db.env`, `supabase-ca.crt`, `age-recipient.txt`(공개키) |
+| 복호화 키 | 서버에 없음. 운영자 PC `~/.oci/seoul-tennis-backup-age.key` — **잃어버리면 모든 백업을 열 수 없다** |
+
+```bash
+systemctl list-timers seoul-tennis-backup.timer          # 다음 실행 시각
+journalctl -u seoul-tennis-backup.service -n 20          # 결과("backup OK" / 오류)
+sudo systemctl start seoul-tennis-backup.service         # 지금 백업 (DB 마이그레이션 직전에 권장)
+```
+
+실패해도 알림은 오지 않는다. 가끔 위 명령으로 확인할 것.
+
+### 복원
+
+운영자 PC에서 복호화한 뒤, 먼저 임시 DB에 복원해 내용을 확인하고 필요한 표만 되살린다.
+
+```bash
+ssh ubuntu@<ORACLE_HOST> 'cat ~/seoul-tennis-backups/<파일>.dump.age' | age -d -i ~/.oci/seoul-tennis-backup-age.key > db.dump
+pg_restore --list db.dump                                              # 내용 확인 (PostgreSQL 17 이상)
+pg_restore --data-only --schema=public --table=reviews -d "<DB URL>" db.dump   # 예: 표 하나의 데이터만
+```
+
+빈 PostgreSQL에 전체를 복원하려면 먼저 Supabase 역할(`anon`, `authenticated`, `service_role`, `supabase_auth_admin` 등)과
+`extensions` 스키마(`uuid-ossp`, `pgcrypto`)를 만들고 기본 `public` 스키마를 지운다. 2026-12-30에 이 방식으로 63개 표의 행 수가 운영과 일치함을 확인했다.
+새 Supabase 프로젝트로의 전체 복원은 시험하지 않았다.
+
 ## 서버 새로 만들기 (재해 복구)
 
 1. Oracle Cloud(ap-osaka-1)에서 Ubuntu 24.04 aarch64 A1 인스턴스 생성, 인바운드 22만 허용
 2. `scp deploy/bootstrap.sh` 후 실행 → Docker·fail2ban·자동 보안 업데이트·SSH 하드닝·4GB swap·clone
 3. 재로그인(docker 그룹 반영) 후 `.env.production`(`vercel env pull`/백업에서), `.env.tunnel`(Cloudflare Tunnel 토큰) 배치, `chmod 600`
 4. `deploy/deploy.sh master`
+   - 백업: `sudo apt-get install -y age`, `~/.config/seoul-tennis-backup/` 배치 후
+     `sudo cp deploy/seoul-tennis-backup.{service,timer} /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now seoul-tennis-backup.timer`
 5. GitHub 배포 키 공개키를 `authorized_keys`에 forced command로 등록하고 secrets(`ORACLE_HOST`, `ORACLE_HOST_FINGERPRINT`) 갱신
 
 ## 비용 가드
