@@ -15,7 +15,7 @@ const MAX_FETCHABLE_ROWS = 5000;
 const INCLUDE_INDEPENDENT_COURTS = process.env.NODE_ENV !== 'test';
 // Minimum Seoul-API tennis courts required before overwriting the durable snapshot —
 // prevents persisting a degraded/sparse response (e.g. partial outage) over a good one.
-const SNAPSHOT_MIN_SEOUL_COURTS = 10;
+export const SNAPSHOT_MIN_SEOUL_COURTS = 10;
 
 // 서울시 25개 구
 const SEOUL_DISTRICTS = [

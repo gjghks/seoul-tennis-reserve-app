@@ -1,9 +1,11 @@
 import { MetadataRoute } from 'next';
 import { DISTRICTS, KOREAN_TO_SLUG } from '@/lib/constants/districts';
-import { fetchTennisDataWithStatuses, getServedDataMeta, INDEPENDENT_FALLBACK_IDS } from '@/lib/seoulApi';
+import { fetchTennisAvailability, getServedDataMeta, INDEPENDENT_FALLBACK_IDS, SNAPSHOT_MIN_SEOUL_COURTS } from '@/lib/seoulApi';
+import { isIndependentCourt } from '@/lib/data/independentCourts';
 import { pickFacilityRepresentatives } from '@/lib/utils/sitemapCourts';
 
 // Court URLs change with every booking round, so the list must refresh without a deploy.
+// Regeneration needs a request; the popular-courts cron makes one.
 export const revalidate = 3600;
 
 const LAST_MODIFIED = new Date('2026-03-09T00:00:00Z');
@@ -178,9 +180,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const isBuild = process.env.NEXT_PHASE === 'phase-production-build';
   let courtPages: MetadataRoute.Sitemap = [];
   try {
-    const courts = await fetchTennisDataWithStatuses();
+    const courts = await fetchTennisAvailability();
     const { isStale, isPartial } = getServedDataMeta();
-    if (!isBuild && (isStale || isPartial)) throw new Error('Sitemap: Seoul API data is incomplete');
+    const isSparse = courts.filter((c) => !isIndependentCourt(c.SVCID)).length < SNAPSHOT_MIN_SEOUL_COURTS;
+    if (!isBuild && (isStale || isPartial || isSparse)) throw new Error('Sitemap: Seoul API data is incomplete');
     courtPages = pickFacilityRepresentatives(courts, INDEPENDENT_FALLBACK_IDS)
       .map((court) => {
         const slug = KOREAN_TO_SLUG[court.AREANM];

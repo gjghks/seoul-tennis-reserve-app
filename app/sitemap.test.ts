@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const courts = [{ SVCID: 'S1', AREANM: '중구', PLACENM: '장충테니스장', SVCOPNENDDT: '2027-01-31' }];
+const courts = Array.from({ length: 10 }, (_, i) => ({
+  SVCID: `S${i + 1}`, AREANM: '중구', PLACENM: `테니스장${i + 1}`, SVCOPNENDDT: '2027-01-31',
+}));
 const fetchCourts = vi.fn();
 let meta = { lastUpdatedAt: '', isStale: false, isPartial: false };
 
 vi.mock('@/lib/seoulApi', () => ({
-  fetchTennisDataWithStatuses: () => fetchCourts(),
+  fetchTennisAvailability: () => fetchCourts(),
+  SNAPSHOT_MIN_SEOUL_COURTS: 10,
   getServedDataMeta: () => meta,
   INDEPENDENT_FALLBACK_IDS: new Set<string>(),
 }));
@@ -34,6 +37,9 @@ describe('sitemap', () => {
   it.each([
     ['fallback data', () => { meta.isStale = true; }],
     ['a partial Seoul API response', () => { meta.isPartial = true; }],
+    ['a nearly empty Seoul API response', () => {
+      fetchCourts.mockResolvedValue([...courts.slice(0, 2), ...courts.map((c) => ({ ...c, SVCID: `INDEP_${c.SVCID}` }))]);
+    }],
     ['a failed fetch', () => { fetchCourts.mockRejectedValue(new Error('down')); }],
   ])('refuses to replace the last good sitemap with %s', async (_name, arrange) => {
     arrange();

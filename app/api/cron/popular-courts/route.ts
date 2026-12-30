@@ -30,6 +30,10 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'DB write failed' }, { status: 500 });
     }
 
+    // Requesting an expired sitemap makes Next.js regenerate it. Best effort.
+    await fetch(`http://127.0.0.1:${process.env.PORT ?? 3000}/sitemap.xml`, { signal: AbortSignal.timeout(5000) })
+      .catch((err) => console.warn('Sitemap refresh request failed:', err));
+
     return NextResponse.json({ ok: true, courts: courts.length, updatedAt });
   } catch (error) {
     console.error('Popular courts cron error:', error);
