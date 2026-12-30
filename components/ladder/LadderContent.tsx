@@ -33,7 +33,7 @@ export default function LadderContent() {
     enabled: !!user,
   });
 
-  const { history } = useEloHistory({
+  const { history, mutate: mutateHistory } = useEloHistory({
     userId: user?.id,
     matchType,
     enabled: !!user && !!profile?.ladder_opt_in,
@@ -43,8 +43,8 @@ export default function LadderContent() {
   const currentPage = Math.floor(offset / LEADERBOARD_PAGE_SIZE) + 1;
 
   const handleRefresh = useCallback(async () => {
-    await Promise.all([mutateLeaderboard(), user ? mutateProfile() : Promise.resolve()]);
-  }, [mutateLeaderboard, mutateProfile, user]);
+    await Promise.all([mutateLeaderboard(), user ? mutateProfile() : Promise.resolve(), mutateHistory()]);
+  }, [mutateLeaderboard, mutateProfile, mutateHistory, user]);
 
   const toggleOptIn = async () => {
     if (!profile) return;

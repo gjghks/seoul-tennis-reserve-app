@@ -4,7 +4,6 @@ import { createRateLimiter } from '@/lib/rateLimit';
 import { VALID_MATCH_TYPES, VALID_MATCH_FORMATS, VALID_RESULTS, VALID_LOCATION_TYPES, VALID_COURT_SURFACES } from '@/lib/constants/tennis';
 import type { MatchType, MatchResult } from '@/lib/constants/tennis';
 import { validateScore } from '@/lib/utils/tennis';
-import { estimateOpponentElo } from '@/lib/utils/elo';
 import { toKSTRangeBound } from '@/lib/date';
 
 const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 10 });
@@ -222,37 +221,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    let eloResult = null;
-    if (result !== 'retired') {
-      const { data: profile } = await supabase
-        .from('player_profiles')
-        .select('ladder_opt_in, singles_elo, doubles_elo')
-        .eq('user_id', user.id)
-        .single();
-
-      if (profile?.ladder_opt_in) {
-        const eloMatchType = match_type === 'singles' ? 'singles' : 'doubles';
-        // Estimate the opponent's rating from the free-text level hint. Passing the
-        // player's own ELO here makes every expected score 0.5 (flat ±K/2), defeating ELO.
-        const opponentElo = estimateOpponentElo(opponent_level);
-
-        const { data: eloData, error: eloError } = await supabase.rpc('calculate_elo', {
-          p_user_id: user.id,
-          p_opponent_elo: opponentElo,
-          p_result: result === 'draw' ? 'draw' : result,
-          p_match_type: eloMatchType,
-          p_game_record_id: data.id,
-        });
-
-        if (eloError) {
-          console.error('ELO calculation failed (non-blocking):', eloError);
-        } else {
-          eloResult = eloData;
-        }
-      }
-    }
-
-    return NextResponse.json({ record: data, elo: eloResult }, { status: 201 });
+    // 래더 점수는 DB가 경기 기록으로 계산한다(ladder_recompute).
+    return NextResponse.json({ record: data }, { status: 201 });
   } catch {
     return NextResponse.json(
       { error: '잘못된 요청입니다.' },

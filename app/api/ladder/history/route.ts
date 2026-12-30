@@ -31,6 +31,7 @@ export async function GET(request: NextRequest) {
     .eq('user_id', userId)
     .eq('match_type', matchType)
     .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
     .limit(limit);
 
   if (error) {

@@ -23,7 +23,7 @@ export function useLeaderboard(options: UseLeaderboardOptions = {}) {
   const { data, error, isLoading, mutate } = useSWR<LeaderboardResponse>(
     `/api/ladder?${params.toString()}`,
     fetcher,
-    { revalidateOnFocus: false, dedupingInterval: 30_000 }
+    { revalidateOnFocus: false }
   );
 
   return {

@@ -35,16 +35,6 @@ export interface EloHistoryEntry {
   created_at: string;
 }
 
-export interface EloCalculationResult {
-  elo_before: number;
-  elo_after: number;
-  elo_change: number;
-  peak_elo: number;
-  k_factor: number;
-  matches_played: number;
-  is_provisional: boolean;
-}
-
 export interface LadderProfile {
   singles_elo: number;
   doubles_elo: number;
