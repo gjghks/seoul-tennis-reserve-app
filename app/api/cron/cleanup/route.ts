@@ -27,12 +27,11 @@ export async function GET(request: Request) {
     const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
     let deletedSnapshots = 0;
-    let deletedSubscriptions = 0;
     let deletedCacheEntries = 0;
     let orphanStorage: OrphanSweepSummary | null = null;
     let unreferencedImages: UnreferencedSweepSummary | null = null;
 
-    const [snapshotResult, subscriptionResult, cacheResult, orphanResult] = await Promise.allSettled([
+    const [snapshotResult, cacheResult, orphanResult] = await Promise.allSettled([
       (async () => {
         try {
           const { data, error } = await supabase
@@ -52,25 +51,7 @@ export async function GET(request: Request) {
           return 0;
         }
       })(),
-      (async () => {
-        try {
-          const { data, error } = await supabase
-            .from('push_subscriptions')
-            .delete()
-            .lt('updated_at', ninetyDaysAgo)
-            .select('id');
-
-          if (error) {
-            console.error('Failed to delete push subscriptions:', error);
-            return 0;
-          }
-
-          return data?.length ?? 0;
-        } catch (err) {
-          console.error('Error deleting push subscriptions:', err);
-          return 0;
-        }
-      })(),
+      // push_subscriptions는 기간으로 지우지 않는다. 만료된 구독은 발송 때 404/410 응답을 받으면 지운다.
       (async () => {
         try {
           const { data, error } = await supabase
@@ -119,10 +100,6 @@ export async function GET(request: Request) {
       deletedSnapshots = snapshotResult.value;
     }
 
-    if (subscriptionResult.status === 'fulfilled') {
-      deletedSubscriptions = subscriptionResult.value;
-    }
-
     if (cacheResult.status === 'fulfilled') {
       deletedCacheEntries = cacheResult.value;
     }
@@ -135,7 +112,6 @@ export async function GET(request: Request) {
     return NextResponse.json({
       ok: true,
       deletedSnapshots,
-      deletedSubscriptions,
       deletedCacheEntries,
       orphanStorage,
       unreferencedImages,

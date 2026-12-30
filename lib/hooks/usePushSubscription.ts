@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
+import { registerPushSubscription } from '@/lib/pushSubscriptionSync';
 
 type PushPermissionState = 'prompt' | 'granted' | 'denied' | 'unsupported';
 
@@ -142,19 +143,7 @@ export function usePushSubscription(): UsePushSubscriptionReturn {
         applicationServerKey: applicationServerKey.buffer as ArrayBuffer,
       });
 
-      const subJson = subscription.toJSON();
-
-      const res = await fetch('/api/push/subscribe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          endpoint: subJson.endpoint,
-          keys: {
-            p256dh: subJson.keys?.p256dh,
-            auth: subJson.keys?.auth,
-          },
-        }),
-      });
+      const res = await registerPushSubscription(subscription, user.id);
 
       if (!res.ok) {
         const errorText = await res.text().catch(() => 'unknown');

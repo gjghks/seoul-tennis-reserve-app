@@ -3,7 +3,7 @@ import { fetchTennisDataWithStatuses } from '@/lib/seoulApi';
 import { createServiceRoleClient } from '@/lib/supabaseServer';
 import { isCourtAvailable } from '@/lib/utils/courtStatus';
 import { KOREAN_TO_SLUG, SLUG_TO_KOREAN } from '@/lib/constants/districts';
-import { getWebPush } from '@/lib/webPush';
+import { getWebPush, isSubscriptionGone } from '@/lib/webPush';
 import { verifyCronSecret } from '@/lib/cronAuth';
 
 export const dynamic = 'force-dynamic';
@@ -37,15 +37,6 @@ type QueuedNotification = {
   userId: string;
   payload: NotificationPayload;
 };
-
-function getStatusCode(error: unknown): number | null {
-  if (!error || typeof error !== 'object') {
-    return null;
-  }
-
-  const maybeStatusCode = (error as { statusCode?: unknown }).statusCode;
-  return typeof maybeStatusCode === 'number' ? maybeStatusCode : null;
-}
 
 export async function GET(request: Request) {
   if (!verifyCronSecret(request.headers.get('authorization'))) {
@@ -214,8 +205,7 @@ export async function GET(request: Request) {
           continue;
         }
 
-        const statusCode = getStatusCode(result.reason);
-        if (statusCode === 410) {
+        if (isSubscriptionGone(result.reason)) {
           const endpoint = userSubscriptions[i]?.endpoint;
           if (endpoint) {
             expiredEndpoints.add(endpoint);

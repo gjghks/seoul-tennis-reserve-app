@@ -27,4 +27,10 @@ function getWebPush() {
   return webpush;
 }
 
-export { getWebPush };
+/** 푸시 서비스가 구독이 없어졌다고 답한 경우(404, 410). 이때만 구독을 지운다. */
+function isSubscriptionGone(error: unknown): boolean {
+  const statusCode = (error as { statusCode?: unknown } | null)?.statusCode;
+  return statusCode === 404 || statusCode === 410;
+}
+
+export { getWebPush, isSubscriptionGone };

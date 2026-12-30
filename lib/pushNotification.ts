@@ -1,19 +1,11 @@
 import { createServiceRoleClient } from '@/lib/supabaseServer';
-import { getWebPush } from '@/lib/webPush';
+import { getWebPush, isSubscriptionGone } from '@/lib/webPush';
 
 type NotificationPayload = {
   title: string;
   body: string;
   url: string;
 };
-
-function getStatusCode(error: unknown): number | null {
-  if (!error || typeof error !== 'object') {
-    return null;
-  }
-  const maybeStatusCode = (error as { statusCode?: unknown }).statusCode;
-  return typeof maybeStatusCode === 'number' ? maybeStatusCode : null;
-}
 
 /**
  * Send a push notification to a specific user.
@@ -64,8 +56,7 @@ export async function sendPushToUser(
     for (let i = 0; i < results.length; i++) {
       const result = results[i];
       if (result.status === 'rejected') {
-        const statusCode = getStatusCode(result.reason);
-        if (statusCode === 410) {
+        if (isSubscriptionGone(result.reason)) {
           const endpoint = subscriptions[i]?.endpoint;
           if (endpoint) {
             expiredEndpoints.push(endpoint);
