@@ -19,7 +19,7 @@
 | 도메인 | 등록: Vercel registrar / 네임서버: Cloudflare |
 | 크론 | cron-job.org → `https://seoul-tennis.com/api/cron/*` (`Authorization: Bearer $CRON_SECRET`) |
 | 알림 확인 | 서버 `seoul-tennis-alerts.timer` → `deploy/check-alerts.sh` (06:02~22:52 KST, 10분마다). 정각의 cron-job.org 실행과 겹치지 않게 2분부터 돈다. 결과: `journalctl -u seoul-tennis-alerts.service -n 20` |
-| 상태 확인 | GitHub Actions `Server health`(매일 10:17 KST) → `deploy/check-health.sh`: 사이트, DB 연결, 백업, 알림 확인, 디스크. 실패하면 GitHub이 메일을 보낸다. 메일 시험: `gh workflow run server-health.yml -f test_failure=true`. 전용 키(`ORACLE_HEALTH_SSH_KEY`)는 이 스크립트만 실행할 수 있다. 저장소에 60일간 활동이 없으면 GitHub이 예약 실행을 끈다 |
+| 상태 확인 | GitHub Actions `Server health`(매일 10:17 KST) → `deploy/check-health.sh`: 사이트, DB 연결, 백업, 알림 확인, 디스크, 3일 넘게 밀린 재부팅. 실패하면 GitHub이 메일을 보낸다. 메일 시험: `gh workflow run server-health.yml -f test_failure=true`. 전용 키(`ORACLE_HEALTH_SSH_KEY`)는 이 스크립트만 실행할 수 있다. 저장소에 60일간 활동이 없으면 GitHub이 예약 실행을 끈다 |
 
 ### Cloudflare 캐시 규칙 (zone `seoul-tennis.com`)
 
@@ -89,6 +89,15 @@ df -h / && free -h
 | 크론 401 | cron-job.org의 Bearer 값과 `.env.production`의 `CRON_SECRET` 불일치 |
 | 크론 자동 비활성화 메일 | cron-job.org는 연속 실패 시 작업을 끈다 → 원인 해결 후 대시보드에서 Enable |
 
+## 서버 업데이트와 재부팅
+
+- **보안 업데이트**: `unattended-upgrades`가 매일 자동 설치한다. 재부팅이 필요한 경우에만 **05:00 KST**에 자동 재부팅한다
+  (`deploy/52seoul-tennis-reboot` → `/etc/apt/apt.conf.d/`). 백업(04:30)과 알림 시작(06:02) 사이이며, 사이트는 몇 분 멈춘다.
+- **Docker 엔진**은 자동 대상이 아니다. 설치하면 컨테이너가 재시작되므로 한가한 시간에 직접 한다:
+  `sudo apt-get update && sudo apt-get upgrade`
+- **cloudflared**는 `deploy/docker-compose.yml`의 버전을 올려 배포한다. 배포 전에 새 버전을 같은 토큰으로 잠시 함께 띄워 연결을 확인한다.
+- 예약된 재부팅 취소: `sudo shutdown -c`. 재부팅 후 서버가 돌아오지 않으면 Oracle 콘솔의 인스턴스 → Console connection으로 확인한다.
+
 ## DB 백업
 
 Supabase 쪽 자동 백업이 없으므로(2026-12-30 확인: 목록 비어 있음) 서버에서 매일 **04:30 KST**에 직접 백업한다.
@@ -108,7 +117,7 @@ journalctl -u seoul-tennis-backup.service -n 20          # 결과("backup OK" / 
 sudo systemctl start seoul-tennis-backup.service         # 지금 백업 (DB 마이그레이션 직전에 권장)
 ```
 
-실패해도 알림은 오지 않는다. 가끔 위 명령으로 확인할 것.
+백업이 하루 넘게 없으면 `Server health`가 실패하고 GitHub이 메일을 보낸다.
 
 ### 복원
 

@@ -13,6 +13,9 @@ sudo systemctl enable --now docker
 
 # Security: automatic security updates, SSH key-only, fail2ban on sshd
 sudo dpkg-reconfigure -f noninteractive unattended-upgrades
+# Reboot at 05:00 KST when an update needs it (same content as deploy/52seoul-tennis-reboot)
+printf '%s\n' 'Unattended-Upgrade::Automatic-Reboot "true";' 'Unattended-Upgrade::Automatic-Reboot-WithUsers "true";' \
+  'Unattended-Upgrade::Automatic-Reboot-Time "20:00";' | sudo tee /etc/apt/apt.conf.d/52seoul-tennis-reboot >/dev/null
 # Drop-in wins over cloud-init's sshd_config.d files (first match applies)
 printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin no\n' | sudo tee /etc/ssh/sshd_config.d/00-hardening.conf >/dev/null
 sudo systemctl reload ssh

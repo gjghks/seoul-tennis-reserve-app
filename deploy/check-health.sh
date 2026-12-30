@@ -23,6 +23,10 @@ alerts_recent() {
 
 disk_free() { [ "$(df --output=pcent / | tail -1 | tr -dc 0-9)" -lt 85 ]; }
 
+# Updates that need a reboot are applied at 05:00 KST (52seoul-tennis-reboot); days of waiting mean that stopped working.
+REBOOT_FLAG="${REBOOT_FLAG:-/var/run/reboot-required}"
+reboot_done() { [ ! -e "$REBOOT_FLAG" ] || [ -n "$(find "$REBOOT_FLAG" -mmin -4320)" ]; }
+
 check "site"         http_ok https://seoul-tennis.com/
 check "app+database" http_ok http://127.0.0.1:3000/api/popular-courts
 check "backup"       backup_recent
@@ -30,4 +34,5 @@ check "backup timer" systemctl is-active seoul-tennis-backup.timer
 check "alerts"       alerts_recent
 check "alerts timer" systemctl is-active seoul-tennis-alerts.timer
 check "disk"         disk_free
+check "reboot"       reboot_done
 exit "$FAILED"
