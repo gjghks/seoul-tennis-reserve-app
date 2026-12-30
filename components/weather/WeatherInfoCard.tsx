@@ -3,6 +3,7 @@
 import { Fragment, useState } from 'react';
 import useSWR from 'swr';
 import { useThemeClass } from '@/lib/cn';
+import { forecastIcon, precipitationKind, resolveCurrentSky } from '@/lib/utils/sky';
 import { useScrollFade } from '@/lib/hooks/useScrollFade';
 import { AnimatedWeatherIcon } from '@/components/icons/weather';
 import type { AirQualityData } from '@/lib/airQualityApi';
@@ -35,6 +36,7 @@ interface CityDataWeatherResponse {
     sensibleTemp: number | null;
     humidity: number | null;
     windSpeed: number | null;
+    weatherTime?: string;
     precipType: string;
     uvIndex: string;
     uvIndexLevel: string;
@@ -42,7 +44,7 @@ interface CityDataWeatherResponse {
     sunrise: string;
     sunset: string;
     pcpMsg: string;
-    forecast24h: { time: string; temp: number | null; rainChance: number; sky: string; precipitation: string }[];
+    forecast24h: { time: string; temp: number | null; rainChance: number; sky: string; precipType?: string }[];
   } | null;
 }
 
@@ -76,14 +78,6 @@ const livingWeatherFetcher = async (url: string): Promise<LivingWeatherData> => 
   return response.json();
 };
 
-function resolveForecastIcon(sky: string, precipType: string): string {
-  if (precipType === '눈' || precipType === '비/눈') return '❄️';
-  if (precipType === '비' || precipType === '소나기') return '🌧️';
-  if (sky === '맑음') return '☀️';
-  if (sky === '구름많음') return '⛅';
-  return '☁️';
-}
-
 function resolveWarning(
   sky: string | null,
   rainfall: number | null,
@@ -93,8 +87,8 @@ function resolveWarning(
 ): string | null {
   const suffix = isOfficialAlert ? ' 발령 중!' : '급!';
 
-  if (sky === '눈' || sky === '비/눈') return '실외 코트 강설 주의';
-  if (sky === '비' || sky === '소나기' || (rainfall ?? 0) > 0) return '실외 코트 우천 주의';
+  if (precipitationKind(sky) === 'snow') return '실외 코트 강설 주의';
+  if (precipitationKind(sky) === 'rain' || (rainfall ?? 0) > 0) return '실외 코트 우천 주의';
   if (dustAlertLevel === '경보') return `미세먼지 경보${suffix} 야외 활동을 자제하세요`;
   if (dustAlertLevel === '주의보') return `미세먼지 주의보${suffix} 실내 코트를 추천합니다`;
   if (airGrade && isAirQualityBad(airGrade)) return '미세먼지 주의! 실내 코트를 추천합니다';
@@ -132,15 +126,6 @@ function formatForecastHour(fcstDt: string): string {
     return `${fcstDt.slice(8, 10)}시`;
   }
   return fcstDt;
-}
-
-/** city-data의 precipType + forecast에서 sky 값을 추론 */
-function resolveCityDataSky(precipType?: string, firstForecastSky?: string): string | null {
-  if (precipType && precipType !== '없음' && precipType !== '-') return precipType;
-  if (firstForecastSky === '맑음') return '맑음';
-  if (firstForecastSky === '구름많음') return '구름많음';
-  if (firstForecastSky === '흐림') return '흐림';
-  return null;
 }
 
 export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, district, courtLat, courtLng }: WeatherInfoCardProps) {
@@ -222,9 +207,8 @@ export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, dis
     windSpeed !== null && `바람 ${windSpeed}m/s`,
     cityW?.sensibleTemp != null && `체감 ${Math.round(cityW.sensibleTemp)}°C`,
   ].filter((detail): detail is string => Boolean(detail));
-  const cityDataSky = resolveCityDataSky(cityW?.precipType, cityW?.forecast24h?.[0]?.sky);
-  const sky = (primaryOk && data.sky) ? data.sky : (primaryOk ? cityDataSky ?? data.sky : cityDataSky);
   const rainfall = primaryOk ? data.rainfall : null;
+  const sky = resolveCurrentSky(primaryOk ? data.sky : null, rainfall, cityW);
 
   const dustAlert = airData ? getOverallDustAlert(airData.pm25, airData.pm10) : { level: null, type: null, value: null };
   const isOfficialAlert = officialAlert?.hasAlert === true;
@@ -460,7 +444,7 @@ export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, dis
                         {formatForecastHour(f.time)}
                       </span>
                       <span className="text-sm leading-none">
-                        {resolveForecastIcon(f.sky, f.precipitation)}
+                        {forecastIcon(f.sky, f.precipType)}
                       </span>
                       <span className={themeClass('text-[11px] font-black text-black dark:text-slate-100', 'text-[11px] font-semibold text-gray-700 dark:text-slate-200')}>
                         {f.temp === null ? '–' : `${f.temp}°`}

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { precipitationKind } from '@/lib/utils/sky';
 import { SunnyIcon } from './SunnyIcon';
 import { RainyIcon } from './RainyIcon';
 import { SnowyIcon } from './SnowyIcon';
@@ -20,9 +21,10 @@ export function AnimatedWeatherIcon({
   size = 24,
   className = '',
 }: AnimatedWeatherIconProps) {
-  const isRain = sky === '비' || sky === '소나기' || (rainfall !== null && rainfall > 0);
-  const isSnow = sky === '눈' || sky === '비/눈';
-  
+  const kind = precipitationKind(sky);
+  const isRain = kind === 'rain' || (rainfall !== null && rainfall > 0);
+  const isSnow = kind === 'snow';
+
   if (isSnow) {
     return <SnowyIcon size={size} className={className} />;
   }
@@ -39,5 +41,8 @@ export function AnimatedWeatherIcon({
     return <PartlyCloudyIcon size={size} className={className} />;
   }
   
+  // 하늘 상태를 모르면 흐린 것처럼 보이지 않게 아이콘을 그리지 않는다.
+  if (!sky) return null;
+
   return <CloudyIcon size={size} className={className} />;
 }

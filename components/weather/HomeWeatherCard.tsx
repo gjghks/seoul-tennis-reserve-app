@@ -2,6 +2,7 @@
 
 import useSWR from 'swr';
 import { useThemeClass } from '@/lib/cn';
+import { precipitationKind, resolveCurrentSky } from '@/lib/utils/sky';
 import { AnimatedWeatherIcon } from '@/components/icons/weather';
 import type { AirQualityData } from '@/lib/airQualityApi';
 import { resolveAirQualityGradeColor, isAirQualityBad, resolvePmColorLight, getOverallDustAlert } from '@/lib/airQualityApi';
@@ -47,6 +48,9 @@ interface CityWeatherData {
     sunrise: string;
     sunset: string;
     pcpMsg: string;
+    weatherTime?: string;
+    precipType?: string;
+    forecast24h?: { time: string; sky: string }[];
   } | null;
 }
 
@@ -64,10 +68,11 @@ function resolveTennisMessage(
   dustAlertLevel?: string | null,
   isOfficialAlert?: boolean
 ): string {
-  const isRainOrSnow = sky === '비' || sky === '소나기' || sky === '눈' || sky === '비/눈' || (rainfall ?? 0) > 0;
+  const kind = precipitationKind(sky);
   const suffix = isOfficialAlert ? ' 발령 중!' : '급!';
 
-  if (isRainOrSnow) return '우천 시 실내 코트를 확인해보세요';
+  if (kind === 'snow') return '눈이 와요. 실내 코트를 확인해보세요';
+  if (kind === 'rain' || (rainfall ?? 0) > 0) return '우천 시 실내 코트를 확인해보세요';
   if (dustAlertLevel === '경보') return `미세먼지 경보${suffix} 야외 활동을 자제하세요`;
   if (dustAlertLevel === '주의보') return `미세먼지 주의보${suffix} 실내 코트를 추천합니다`;
   if (airGrade && isAirQualityBad(airGrade)) return '미세먼지 주의! 실내 코트를 추천합니다';
@@ -145,11 +150,12 @@ export default function HomeWeatherCard({ nx, ny }: HomeWeatherCardProps) {
   const temp = Math.round(data.temperature);
   const dustAlert = airData ? getOverallDustAlert(airData.pm25, airData.pm10) : { level: null, type: null, value: null };
   const isOfficialAlert = officialAlert?.hasAlert === true;
-  const message = resolveTennisMessage(data.sky, data.rainfall, data.temperature, airData?.grade, dustAlert.level, isOfficialAlert);
-  const isRainOrSnow = data.sky === '비' || data.sky === '소나기' || data.sky === '눈' || data.sky === '비/눈' || (data.rainfall ?? 0) > 0;
-
-
   const cw = cityWeather?.weather;
+  const sky = resolveCurrentSky(data.sky, data.rainfall, cw);
+  const isRainOrSnow = precipitationKind(sky) !== null || (data.rainfall ?? 0) > 0;
+  const message = resolveTennisMessage(sky, data.rainfall, data.temperature, airData?.grade, dustAlert.level, isOfficialAlert);
+
+
   const sensibleTemp = cw?.sensibleTemp;
   const showSensible = sensibleTemp != null && Math.abs(sensibleTemp - data.temperature) >= 2;
 
@@ -157,7 +163,7 @@ export default function HomeWeatherCard({ nx, ny }: HomeWeatherCardProps) {
   if (showSensible) details.push(`체감 ${Math.round(sensibleTemp)}°C`);
   if (data.humidity !== null) details.push(`습도 ${data.humidity}%`);
   if (data.windSpeed !== null) details.push(`바람 ${data.windSpeed}m/s`);
-  if (isRainOrSnow && data.rainfall !== null) details.push(`강수 ${data.rainfall}mm`);
+  if (data.rainfall !== null && data.rainfall > 0) details.push(`강수 ${data.rainfall}mm`);
 
   const airGradeColor = airData?.grade ? resolveAirQualityGradeColor(airData.grade) : null;
 
@@ -167,7 +173,7 @@ export default function HomeWeatherCard({ nx, ny }: HomeWeatherCardProps) {
       'mt-3 bg-white/15 backdrop-blur-sm rounded-lg border border-white/20 px-3 py-2.5'
     )}>
       <div className="flex items-center gap-2.5">
-        <AnimatedWeatherIcon sky={data.sky} rainfall={data.rainfall} size={20} />
+        <AnimatedWeatherIcon sky={sky} rainfall={data.rainfall} size={20} />
         <div className="flex-1 min-w-0">
           <div className="flex items-baseline gap-1.5 flex-wrap">
             <span className={themeClass(
@@ -176,9 +182,9 @@ export default function HomeWeatherCard({ nx, ny }: HomeWeatherCardProps) {
             )}>
               {temp}°C
             </span>
-            {data.sky && (
+            {sky && (
               <span className="text-sm font-medium text-white/80">
-                {data.sky}
+                {sky}
               </span>
             )}
             {details.length > 0 && (

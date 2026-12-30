@@ -20,9 +20,14 @@ const cards = {
   detail: () => render(<WeatherInfoCard nx={60} ny={127} isOutdoor isNeoBrutalism courtLat={37.5} courtLng={127} />),
 };
 
+const at = (hours: number) => {
+  const t = new Date(Date.now() + (hours + 9) * 3600_000).toISOString();
+  return { weatherTime: t.slice(0, 16).replace('T', ' '), time: t.replace(/\D/g, '').slice(0, 10) + '00' };
+};
+
 beforeEach(() => {
   kma = { temperature: -10, humidity: 40, rainfall: 0, windSpeed: 2, sky: '맑음' };
-  city = { temp: -10, sensibleTemp: null, humidity: null, windSpeed: null, uvIndex: '', uvIndexLevel: '', uvMsg: '', pcpMsg: '', sunrise: '', sunset: '', precipType: '', forecast24h: [] };
+  city = { temp: -10, sensibleTemp: null, humidity: null, windSpeed: null, uvIndex: '', uvIndexLevel: '', uvMsg: '', pcpMsg: '', sunrise: '', sunset: '', precipType: '', forecast24h: [], weatherTime: at(0).weatherTime };
 });
 
 it.each(['home', 'detail'] as const)('%s card hides the feels-like temperature when there is none', (card) => {
@@ -49,8 +54,38 @@ it('shows only the values that exist, with no stray separators, when the city da
 });
 
 it('marks a missing hourly temperature with a dash', () => {
-  city = { ...city, forecast24h: [{ time: '202612311000', temp: null, rainChance: 0, sky: '맑음', precipitation: '' }] };
+  city = { ...city, forecast24h: [{ time: '202612311000', temp: null, rainChance: 0, sky: '맑음' }] };
   cards.detail();
   if (!screen.queryByText('–')) fireEvent.click(screen.getByRole('button'));
   expect(screen.getByText('–')).toBeInTheDocument();
+});
+
+it('shows snow and rain in the hourly forecast by type, not by amount', () => {
+  city = { ...city, forecast24h: [
+    { time: '202612311000', temp: -1, rainChance: 60, sky: '흐림', precipType: '눈', precipitation: '1.0' },
+    { time: '202612311100', temp: 1, rainChance: 60, sky: '흐림', precipType: '비', precipitation: '1 미만' },
+    { time: '202612311200', temp: 2, rainChance: 20, sky: '흐림', precipType: '없음', precipitation: '-' },
+  ] };
+  const { container } = cards.detail();
+  if (!screen.queryByText('❄️')) fireEvent.click(screen.getByRole('button'));
+  expect(container.textContent).toMatch(/10시❄️.*11시🌧️.*12시☁️/);
+});
+
+it('home card takes the sky from the city data when the KMA has none', () => {
+  kma = { ...kma, sky: null };
+  city = { ...city, precipType: '없음', forecast24h: [{ time: at(1).time, sky: '흐림' }] };
+  expect(cards.home().container.textContent).toContain('흐림');
+});
+
+it('home card draws no sky icon when nobody knows the sky', () => {
+  kma = { ...kma, sky: null };
+  expect(cards.home().container.querySelector('svg')).toBeNull();
+});
+
+it('home card warns about snow without claiming 0mm of precipitation', () => {
+  kma = { ...kma, sky: null };
+  city = { ...city, precipType: '눈' };
+  const text = cards.home().container.textContent;
+  expect(text).toContain('눈이 와요');
+  expect(text).not.toContain('0mm');
 });

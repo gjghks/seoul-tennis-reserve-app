@@ -14,3 +14,8 @@ it('keeps a real 0', () => {
     temp: 0, sensibleTemp: 0, humidity: 40, windSpeed: 0,
   });
 });
+
+it('passes on the hourly precipitation type as well as the amount', () => {
+  const forecast = [{ TEMP: '-1', SKY_STTS: '흐림', PRECPT_TYPE: '눈', PRECIPITATION: '1.0' }];
+  expect(extract({ FCST24HOURS: forecast })?.forecast24h[0]).toMatchObject({ sky: '흐림', precipType: '눈', precipitation: '1.0' });
+});

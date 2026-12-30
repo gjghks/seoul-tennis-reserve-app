@@ -569,7 +569,7 @@ export interface CityWeatherInfo {
   airIndexMain: string;
   airMsg: string;
   sky: string | null;
-  forecast24h: { time: string; temp: number | null; rainChance: number; sky: string; precipitation: string }[];
+  forecast24h: { time: string; temp: number | null; rainChance: number; sky: string; precipType: string; precipitation: string }[];
   weatherTime: string;
 }
 
@@ -628,6 +628,7 @@ export function extractWeather(cityData: CityData): CityWeatherInfo | null {
       temp: parseNumber(item.TEMP),
       rainChance: parseInteger(item.RAIN_CHANCE),
       sky: item.SKY_STTS,
+      precipType: item.PRECPT_TYPE,
       precipitation: item.PRECIPITATION,
     })),
     weatherTime: weather.WEATHER_TIME,
