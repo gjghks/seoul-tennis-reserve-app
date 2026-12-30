@@ -432,7 +432,7 @@ export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, dis
             <div className="relative mt-2">
               <div ref={forecastScrollRef} className="overflow-x-auto scrollbar-hide -mx-1 px-1">
                 <div className="flex gap-1.5 min-w-max pb-1">
-                  {forecast.slice(0, 12).map((f) => (
+                  {forecast.map((f) => (
                     <div
                       key={f.time}
                       className={themeClass(

@@ -89,3 +89,13 @@ it('home card warns about snow without claiming 0mm of precipitation', () => {
   expect(text).toContain('눈이 와요');
   expect(text).not.toContain('0mm');
 });
+
+it('shows all 24 hours, so snow later in the day is visible', () => {
+  city = { ...city, forecast24h: Array.from({ length: 24 }, (_, h) => (
+    { time: `20270101${String(h).padStart(2, '0')}00`, temp: 0, rainChance: 0, sky: '흐림', precipType: h === 20 ? '눈' : '없음' }
+  )) };
+  const { container } = cards.detail();
+  if (!screen.queryByText('00시')) fireEvent.click(screen.getByRole('button'));
+  expect(container.textContent).toContain('20시❄️');
+  expect(screen.getByText('23시')).toBeInTheDocument();
+});
