@@ -1566,10 +1566,12 @@ const INDEPENDENT_COURTS: SeoulService[] = [
       '- 만 12세 이하가 이용 인원의 50% 이상이면 1/2 감면\r\n\r\n' +
       '◎ 운영시간\r\n' +
       '- 하루 4회, 회당 2시간: 10:00~12:00 / 12:00~14:00 / 14:00~16:00 / 16:00~18:00\r\n' +
-      '- 휴장: 월요일(공휴일이면 다음 날), 1월 1일, 설·추석 당일\r\n\r\n' +
+      '- 휴장: 월요일(공휴일이면 그 뒤 첫 평일), 1월 1일, 설·추석 당일\r\n\r\n' +
       '◎ 예약방법\r\n' +
       '- 용산공원 누리집 (yongsanparkstory.kr) 회원 로그인 후 온라인 예약, 선착순\r\n' +
-      '- 매월 20일 10시부터 다음 달 이용분 접수, 하루 1회·월 2회까지\r\n\r\n' +
+      '- 매월 20일 10시부터 다음 달 이용분 접수, 하루 1회·월 2회까지\r\n' +
+      '- 예약은 만 19세 이상 대표자\r\n' +
+      '- 2027년 1월부터 주말·공휴일 인조잔디 1코트는 만 18세 이하가 포함된 가족 전용 (시범 운영, 성인 대표자 동반)\r\n\r\n' +
       '◎ 문의\r\n' +
       '- 테니스장: 070-8833-5808',
     TELNO: '070-8833-5808',
@@ -1587,7 +1589,8 @@ export const TEMPORARY_CLOSURE_STATUS = '휴장';
  * Scheduled full closures (KST dates, both ends inclusive). While active, the
  * court's SVCSTATNM becomes '휴장' so list cards/badges show it. The notice is put
  * on top of DTLCONT until `end` and then disappears by itself, so never write a
- * closure into DTLCONT directly.
+ * closure into DTLCONT directly. The court detail page is cached for a day, so both
+ * can change up to a day late there.
  */
 const TEMPORARY_CLOSURES: ReadonlyArray<{ svcId: string; start: string; end: string; notice: string }> = [
   // 강서구 공공체육시설 공지 (2026-09-09). 예정대로 11/9부터 운영, 12월·1월 예약 접수 확인 (2026-12-31)
