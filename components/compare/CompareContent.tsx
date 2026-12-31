@@ -90,7 +90,7 @@ export default function CompareContent({ savedStats }: CompareContentProps) {
               <div className="text-xs text-white/70">운영 지역</div>
             </div>
           </div>
-          <p className="mt-2 text-xs text-white/80">{formatKSTStamp(stats.lastUpdated)} 기준</p>
+          <p className="mt-3 inline-block px-2 py-1 rounded bg-black/50 text-xs font-medium text-white">{formatKSTStamp(stats.lastUpdated)} 기준</p>
         </div>
       </section>
 
@@ -183,7 +183,7 @@ export default function CompareContent({ savedStats }: CompareContentProps) {
                         <div
                           className={`h-full ${d.availableCourts > 0 ? themeClass('bg-[#16a34a]', 'bg-green-500') : themeClass('bg-gray-400 dark:bg-slate-600', 'bg-gray-300 dark:bg-slate-600')} ${tableInView ? 'anim-bar-x' : 'w-0'}`}
                           style={{
-                            width: `${Math.min(d.availableRate, 100)}%`,
+                            width: `${Math.min(d.availableRate ?? 0, 100)}%`,
                             animationDelay: `${i * 30}ms`,
                           }}
                         />
@@ -196,7 +196,7 @@ export default function CompareContent({ savedStats }: CompareContentProps) {
                       </span>
                     </div>
                     <span className={`text-xs ml-1 ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-400 dark:text-slate-500')}`}>
-                      ({d.availableRate}%)
+                      {d.availableRate === null ? '(-)' : `(${d.availableRate}%)`}
                     </span>
                   </td>
                   <td className="px-3 py-3 text-center hidden sm:table-cell">
@@ -237,7 +237,7 @@ export default function CompareContent({ savedStats }: CompareContentProps) {
         <div ref={topRef} className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {[
             { title: '시설이 가장 많은 구', emoji: '🏆', districts: [...stats.districts].sort((a, b) => b.totalCourts - a.totalCourts).slice(0, 3), getValue: (d: DistrictGuideStats) => d.totalCourts, unit: '곳' },
-            { title: '예약 가능률 높은 구', emoji: '✅', districts: [...stats.districts].sort((a, b) => b.availableRate - a.availableRate).slice(0, 3), getValue: (d: DistrictGuideStats) => d.availableRate, unit: '%' },
+            { title: '예약 가능률 높은 구', emoji: '✅', districts: [...stats.districts].sort((a, b) => (b.availableRate ?? -1) - (a.availableRate ?? -1)).slice(0, 3), getValue: (d: DistrictGuideStats) => d.availableRate ?? 0, unit: '%' },
             { title: '무료 코트 많은 구', emoji: '🆓', districts: [...stats.districts].sort((a, b) => b.freeCourts - a.freeCourts).slice(0, 3), getValue: (d: DistrictGuideStats) => d.freeCourts, unit: '곳' },
           ].map((card, i) => (
             <div

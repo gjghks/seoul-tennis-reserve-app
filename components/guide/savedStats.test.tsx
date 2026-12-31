@@ -57,6 +57,23 @@ it.each([
   expect(text()).toContain('예약 가능한 시설은 2곳');
 });
 
+it('예약 현황을 아는 외부 시설만 예약 가능률에 넣는다', () => {
+  const external = (id: string, status: string) => court(id, status, '은평구');
+  const stats = computeAllDistrictStats([external('INDEP_1', '접수중'), external('INDEP_2', '예약마감'), external('INDEP_3', '외부예약')], SAVED_AT);
+  render(<GuideContent district="eunpyeong-gu" savedStats={stats} />);
+  expect(text()).toContain('예약 가능한 시설은 1곳으로 예약 가능률은 50%');
+});
+
+it('예약 현황을 모르는 시설뿐이면 0%나 경쟁이 치열하다고 하지 않는다', () => {
+  const stats = computeAllDistrictStats([court('INDEP_1', '외부예약', '은평구'), court('G', '접수중', '강남구')], SAVED_AT);
+  const view = render(<GuideContent district="eunpyeong-gu" savedStats={stats} />);
+  expect(text()).toContain('각 시설의 예약 사이트에서 확인');
+  expect(text()).not.toMatch(/가능률은|0%입니다|치열한 편/);
+  view.unmount();
+  render(<CompareContent savedStats={stats} />);
+  expect(text()).not.toContain('null');
+});
+
 it('구별 비교도 가이드와 같은 최신 숫자와 시각을 쓰고, 당겨서 새로고침하면 목록을 다시 받는다', async () => {
   setLive([court('A', '접수중'), court('B', '예약마감'), court('G', '예약마감', '강남구')], NEWER);
   render(<CompareContent savedStats={saved} />);

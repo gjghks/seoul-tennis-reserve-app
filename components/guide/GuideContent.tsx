@@ -81,8 +81,8 @@ export default function GuideContent({ district, savedStats }: GuideContentProps
             <StatBox
               themeClass={themeClass}
               label="예약 가능"
-              value={`${stat.availableCourts}곳`}
-              sub={`가능률 ${stat.availableRate}%`}
+              value={stat.availableRate === null ? '-' : `${stat.availableCourts}곳`}
+              sub={stat.availableRate === null ? '시설별로 확인' : `가능률 ${stat.availableRate}%`}
             />
             <StatBox
               themeClass={themeClass}
@@ -114,6 +114,9 @@ export default function GuideContent({ district, savedStats }: GuideContentProps
                facilityRank <= Math.ceil(totalDistricts * 2 / 3) ? '있습니다' : '적은 편입니다'}.
             </p>
 
+            {stat.availableRate === null ? (
+              <p>이 지역 시설의 예약 현황은 각 시설의 예약 사이트에서 확인해 주세요.</p>
+            ) : (
             <p>
               {updatedAt} 기준 예약 가능한 시설은 <strong>{stat.availableCourts}곳</strong>으로
               예약 가능률은 <strong>{stat.availableRate}%</strong>입니다.
@@ -122,6 +125,7 @@ export default function GuideContent({ district, savedStats }: GuideContentProps
                stat.availableRate < avg.availableRate ? '보다 낮아 예약 경쟁이 치열한 편입니다.' :
                '와 비슷한 수준입니다.'}
             </p>
+            )}
 
             <p>
               무료 시설은 <strong>{stat.freeCourts}곳({stat.freeRate}%)</strong>으로,
@@ -198,7 +202,9 @@ export default function GuideContent({ district, savedStats }: GuideContentProps
           </h2>
           <div className="space-y-3">
             <CompareBar themeClass={themeClass} label="시설 수" value={stat.totalCourts} avg={avg.totalCourts} unit="곳" />
-            <CompareBar themeClass={themeClass} label="예약가능률" value={stat.availableRate} avg={avg.availableRate} unit="%" max={100} />
+            {stat.availableRate !== null && (
+              <CompareBar themeClass={themeClass} label="예약가능률" value={stat.availableRate} avg={avg.availableRate} unit="%" max={100} />
+            )}
             <CompareBar themeClass={themeClass} label="무료 비율" value={stat.freeRate} avg={avg.freeRate} unit="%" max={100} />
             {stat.competitionRate !== null && (
               <CompareBar themeClass={themeClass} label="경쟁률" value={stat.competitionRate} avg={avg.competitionRate} unit="%" max={100} />

@@ -1,6 +1,6 @@
 import { SeoulService } from '@/lib/seoulApi';
 import { isIndependentCourt } from '@/lib/data/independentCourts';
-import { bookingPressure, isCourtAvailable } from '@/lib/utils/courtStatus';
+import { bookingPressure, isCourtAvailable, isExternalReservation } from '@/lib/utils/courtStatus';
 import { facilityKeyOf } from '@/lib/utils/tennisDistrictStats';
 import { DISTRICTS, KOREAN_TO_SLUG } from '@/lib/constants/districts';
 
@@ -10,7 +10,9 @@ export interface DistrictGuideStats {
   totalCourts: number;
   externalCourts: number;
   availableCourts: number;
-  availableRate: number; // 0~100
+  availableRate: number | null; // 0~100, 예약 현황을 아는 시설 기준. 아는 시설이 없으면 null
+  /** 예약 현황을 아는 시설 수 (예약 가능률의 분모) */
+  ratedCourts: number;
   freeCourts: number;
   freeRate: number; // 0~100
   paidCourts: number;
@@ -57,34 +59,37 @@ export function computeDistrictStats(services: SeoulService[]): DistrictGuideSta
   // date-range) to physical facilities via PLACENM, matching the home page. Counts
   // and their paired rates (available/free) are therefore per-facility, so "시설 수"
   // means real courts, not the volatile number of open reservation windows.
-  const facilities = new Map<string, { available: boolean; external: boolean; free: boolean }>();
+  const facilities = new Map<string, { available: boolean; rated: boolean; external: boolean; free: boolean }>();
   for (const s of services) {
     const key = facilityKeyOf(s);
     const available = isCourtAvailable(s.SVCSTATNM);
+    const rated = !isExternalReservation(s.SVCSTATNM);
     const external = isIndependentCourt(s.SVCID);
     const free = s.PAYATNM === '무료';
     const prev = facilities.get(key);
     if (prev) {
       // A facility qualifies if ANY of its reservation services qualifies.
       prev.available = prev.available || available;
+      prev.rated = prev.rated || rated;
       prev.external = prev.external || external;
       prev.free = prev.free || free;
     } else {
-      facilities.set(key, { available, external, free });
+      facilities.set(key, { available, rated, external, free });
     }
   }
 
   let total = 0;
   let available = 0;
+  let rated = 0;
   let externalCount = 0;
   let free = 0;
   for (const f of facilities.values()) {
     total++;
     if (f.available) available++;
+    if (f.rated) rated++;
     if (f.external) externalCount++;
     if (f.free) free++;
   }
-  const seoulApiTotal = total - externalCount; // Seoul-API facilities (exclude external)
 
   // Competition (마감 비율) stays ROW-based on purpose: it measures how booked-up the
   // actual reservation windows are. A facility-level closed-rate would collapse to the
@@ -114,7 +119,8 @@ export function computeDistrictStats(services: SeoulService[]): DistrictGuideSta
     totalCourts: total,
     externalCourts: externalCount,
     availableCourts: available,
-    availableRate: seoulApiTotal > 0 ? Math.round((available / seoulApiTotal) * 100) : 0,
+    availableRate: rated > 0 ? Math.round((available / rated) * 100) : null,
+    ratedCourts: rated,
     freeCourts: free,
     freeRate: total > 0 ? Math.round((free / total) * 100) : 0,
     paidCourts: total - free,
@@ -151,8 +157,7 @@ export function computeAllDistrictStats(allServices: SeoulService[], updatedAt: 
   const totalCourts = districtStats.reduce((sum, d) => sum + d.totalCourts, 0);
   const totalAvailable = districtStats.reduce((sum, d) => sum + d.availableCourts, 0);
   const totalFree = districtStats.reduce((sum, d) => sum + d.freeCourts, 0);
-  const totalExternal = districtStats.reduce((sum, d) => sum + d.externalCourts, 0);
-  const totalSeoulApi = totalCourts - totalExternal; // Seoul-API facilities
+  const totalRated = districtStats.reduce((sum, d) => sum + d.ratedCourts, 0);
 
   // Competition stays ROW-based, so its denominator must also be rows (Seoul-API
   // reservation windows), NOT the facility count — otherwise rows/facilities > 100%.
@@ -164,7 +169,7 @@ export function computeAllDistrictStats(allServices: SeoulService[], updatedAt: 
     districts: districtStats,
     seoulAverage: {
       totalCourts: districtStats.length > 0 ? Math.round(totalCourts / districtStats.length) : 0,
-      availableRate: totalSeoulApi > 0 ? Math.round((totalAvailable / totalSeoulApi) * 100) : 0,
+      availableRate: totalRated > 0 ? Math.round((totalAvailable / totalRated) * 100) : 0,
       freeRate: totalCourts > 0 ? Math.round((totalFree / totalCourts) * 100) : 0,
       competitionRate: Math.round(totalPressure.rate * 100),
     },

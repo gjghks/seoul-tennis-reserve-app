@@ -465,7 +465,7 @@ export async function fetchCityData(areaName: string): Promise<CityData | null> 
       try {
         payload = JSON.parse(text);
       } catch {
-        throw new Error(`City data API returned non-JSON response: ${text.slice(0, 200)}`);
+        throw new Error(`City data API returned non-JSON response: ${text.replaceAll(API_KEY, '***').slice(0, 200)}`);
       }
 
       const cityData = parseCityData(payload);

@@ -40,7 +40,8 @@ interface TennisDataContextType {
 const TennisDataContext = createContext<TennisDataContextType | null>(null);
 
 const fetcher = async (url: string): Promise<TennisApiResponse> => {
-  const res = await fetch(url);
+  // 브라우저에 저장된 옛 응답을 쓰지 않는다. Cloudflare 캐시는 그대로 쓰므로 서버 부담은 늘지 않는다.
+  const res = await fetch(url, { cache: 'no-cache' });
   if (!res.ok) throw new Error('Failed to fetch tennis data');
   return res.json();
 };

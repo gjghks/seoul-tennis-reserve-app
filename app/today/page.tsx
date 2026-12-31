@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { fetchTennisDataWithStatuses, getServedDataMeta } from '@/lib/seoulApi';
+import { fetchCourtsForSavedPage } from '@/lib/seoulApi';
 import { isIndependentCourt } from '@/lib/data/independentCourts';
 import { isCourtAvailable } from '@/lib/utils/courtStatus';
 import TodayContent from '@/components/today/TodayContent';
@@ -33,13 +33,12 @@ export const metadata: Metadata = {
 };
 
 export default async function TodayPage() {
-  const services = toCourtList(await fetchTennisDataWithStatuses());
-  const { lastUpdatedAt } = getServedDataMeta();
+  const { courts: allCourts, updatedAt } = await fetchCourtsForSavedPage();
 
   // 화면에 쓰는 코트만 넘긴다.
-  const courts = services.filter(
+  const courts = toCourtList(allCourts.filter(
     (court) => isCourtAvailable(court.SVCSTATNM) || isIndependentCourt(court.SVCID)
-  );
+  ));
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -78,7 +77,7 @@ export default async function TodayPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={jsonLdHtml(jsonLd)}
       />
-      <TodayContent courts={courts} updatedAt={lastUpdatedAt} />
+      <TodayContent courts={courts} updatedAt={updatedAt} />
     </>
   );
 }

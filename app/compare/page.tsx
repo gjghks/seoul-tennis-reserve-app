@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { fetchTennisDataWithStatuses, getServedDataMeta } from '@/lib/seoulApi';
+import { fetchCourtsForSavedPage } from '@/lib/seoulApi';
 import { computeAllDistrictStats } from '@/lib/utils/districtStats';
 import CompareContent from '@/components/compare/CompareContent';
 import { jsonLdHtml, OG_DEFAULTS } from '@/lib/seo';
@@ -30,8 +30,8 @@ export const metadata: Metadata = {
 };
 
 export default async function ComparePage() {
-  const services = await fetchTennisDataWithStatuses();
-  const stats = computeAllDistrictStats(services, getServedDataMeta().lastUpdatedAt);
+  const { courts, updatedAt } = await fetchCourtsForSavedPage();
+  const stats = computeAllDistrictStats(courts, updatedAt);
 
   const jsonLd = {
     '@context': 'https://schema.org',

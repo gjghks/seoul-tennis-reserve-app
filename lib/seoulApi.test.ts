@@ -260,6 +260,40 @@ describe('seoulApi', () => {
       expect(getServedDataMeta().isPartial).toBe(true);
     });
 
+    it('should not log the API key that Seoul echoes back in its error page', async () => {
+      vi.useFakeTimers();
+      vi.stubEnv('SEOUL_OPEN_DATA_KEY', 'secret-key-1');
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+      for (let i = 0; i < 3; i++) {
+        mockGet.mockImplementationOnce((url: string, _opts: unknown, callback: (response: MockHttpResponse) => void) => {
+          const res = Object.assign(new EventEmitter(), { statusCode: 200, resume: vi.fn() }) as MockHttpResponse;
+          Promise.resolve().then(() => callback(res)).then(() => {
+            res.emit('data', Buffer.from(`<RESULT>failed invoking ${url}</RESULT>`));
+            res.emit('end');
+          });
+          return createReq();
+        });
+      }
+      const { fetchTennisAvailability } = await import('./seoulApi');
+      const pending = fetchTennisAvailability();
+      await vi.advanceTimersByTimeAsync(60_000);
+      await pending;
+      const logged = log.mock.calls.flat().map(String).join(' ');
+      log.mockRestore();
+      expect(logged).toContain('failed invoking');
+      expect(logged).not.toContain('secret-key-1');
+    });
+
+    it('should refuse to save a page from incomplete data at runtime, but not during the build', async () => {
+      vi.stubEnv('SEOUL_OPEN_DATA_KEY', '');
+      vi.stubEnv('NODE_ENV', 'production');
+      const { fetchCourtsForSavedPage } = await import('./seoulApi');
+      await expect(fetchCourtsForSavedPage()).rejects.toThrow('incomplete');
+
+      vi.stubEnv('NEXT_PHASE', 'phase-production-build');
+      await expect(fetchCourtsForSavedPage()).resolves.toMatchObject({ updatedAt: expect.any(String) });
+    });
+
     it('should report complete (not partial) data when every page succeeds', async () => {
       vi.stubEnv('SEOUL_OPEN_DATA_KEY', 'test-api-key');
       mockSuccess({

@@ -209,8 +209,8 @@ describe('computeDistrictStats — external (외부예약) rule', () => {
     expect(stats.externalCourts).toBe(2);
     expect(stats.totalCourts).toBe(2);
     expect(stats.hasExternalOnly).toBe(true);
-    // seoulApiTotal = total - external = 0 -> guarded rates are 0
-    expect(stats.availableRate).toBe(0);
+    // 예약 현황을 아는 시설이 없으면 0%가 아니라 값이 없다
+    expect(stats.availableRate).toBeNull();
     expect(stats.competitionRate).toBeNull();
     expect(stats.availableCourts).toBe(0); // none 접수중
     // freeRate still uses TOTAL as denominator: round(1/2*100) = 50
@@ -258,7 +258,7 @@ describe('computeDistrictStats — empty / single inputs', () => {
     expect(stats.totalCourts).toBe(0);
     expect(stats.externalCourts).toBe(0);
     expect(stats.availableCourts).toBe(0);
-    expect(stats.availableRate).toBe(0);
+    expect(stats.availableRate).toBeNull();
     expect(stats.freeCourts).toBe(0);
     expect(stats.freeRate).toBe(0);
     expect(stats.paidCourts).toBe(0);

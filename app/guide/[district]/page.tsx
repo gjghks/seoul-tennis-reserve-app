@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { fetchTennisDataWithStatuses, getServedDataMeta } from '@/lib/seoulApi';
+import { fetchCourtsForSavedPage } from '@/lib/seoulApi';
 import { SLUG_TO_KOREAN, getDistrictBySlug, DISTRICTS } from '@/lib/constants/districts';
 import { computeAllDistrictStats } from '@/lib/utils/districtStats';
 import { notFound } from 'next/navigation';
@@ -111,8 +111,8 @@ export default async function GuidePage({ params }: GuidePageProps) {
     notFound();
   }
 
-  const services = await fetchTennisDataWithStatuses();
-  const allStats = computeAllDistrictStats(services, getServedDataMeta().lastUpdatedAt);
+  const { courts, updatedAt } = await fetchCourtsForSavedPage();
+  const allStats = computeAllDistrictStats(courts, updatedAt);
   const districtStat = allStats.districts.find((d) => d.nameKo === koreanName);
 
   if (!districtStat) {

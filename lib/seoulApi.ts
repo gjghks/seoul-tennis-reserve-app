@@ -408,7 +408,8 @@ export async function fetchTennisAvailability(maxAgeMs: number = CACHE_TTL_MS): 
             try {
                 data = JSON.parse(text);
             } catch {
-                throw new Error(`Seoul API returned non-JSON response: ${text.slice(0, 200)}`);
+                // 서울시 오류 응답에는 요청 주소가 들어 있어 API 키가 로그에 남는다.
+                throw new Error(`Seoul API returned non-JSON response: ${text.replaceAll(API_KEY, '***').slice(0, 200)}`);
             }
 
             if (!data.ListPublicReservationSport) {
@@ -585,4 +586,18 @@ export async function fetchTennisDataWithStatuses(): Promise<SeoulService[]> {
     // 상태를 읽는 동안 다른 요청이 새 목록을 받았을 수 있다. 돌려주는 목록의 시각으로 되돌린다.
     lastServedMeta = meta;
     return courts;
+}
+
+/**
+ * 저장되는 페이지(revalidate)용. 일부가 빠진 목록이면 오류를 던져 페이지를 새로 저장하지 않는다.
+ * 그러면 Next.js가 이전에 저장한 온전한 페이지를 계속 보여주고 잠시 뒤 다시 시도한다.
+ * 빌드와 개발 환경에는 이전 페이지가 없으므로 받은 목록을 그대로 쓴다.
+ */
+export async function fetchCourtsForSavedPage(): Promise<{ courts: SeoulService[]; updatedAt: string }> {
+    const courts = await fetchTennisDataWithStatuses();
+    const { lastUpdatedAt, isPartial } = lastServedMeta;
+    if (isPartial && process.env.NODE_ENV === 'production' && process.env.NEXT_PHASE !== 'phase-production-build') {
+        throw new Error('Saved page not regenerated: Seoul API data is incomplete');
+    }
+    return { courts, updatedAt: lastUpdatedAt };
 }
