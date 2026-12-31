@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-const m = vi.hoisted(() => ({ services: [] as unknown[], tables: {} as Record<string, unknown[]>, send: vi.fn(), upsert: vi.fn(), fetch: vi.fn(), stale: false, partial: false, upsertError: null as unknown }));
+const m = vi.hoisted(() => ({ services: [] as unknown[], tables: {} as Record<string, unknown[]>, send: vi.fn(), upsert: vi.fn(), fetch: vi.fn(), stale: false, partial: false, upsertError: null as unknown, failing: '' }));
 vi.mock('@/lib/seoulApi', () => ({
   fetchTennisAvailability: async (maxAge: number, confirm: { previous: Map<string, string>; watch: (courts: unknown[]) => Set<string> }) => { m.fetch(maxAge, confirm.previous, [...confirm.watch(m.services)]); return m.services; },
   getServedDataMeta: () => ({ isStale: m.stale, isPartial: m.partial }),
@@ -16,7 +16,7 @@ vi.mock('@/lib/supabaseServer', () => ({
         eq: (col: string, v: unknown) => { rows = rows.filter((r) => r[col] === v); return query; },
         in: (col: string, v: unknown[]) => { rows = rows.filter((r) => v.includes(r[col])); return query; },
         upsert: async (v: unknown) => { m.upsert(v); return { error: m.upsertError }; },
-        then: (resolve: (v: unknown) => void) => resolve({ data: rows, error: null }),
+        then: (resolve: (v: unknown) => void) => resolve(m.failing === table ? { data: null, error: { message: 'x' } } : { data: rows, error: null }),
       };
       return query;
     },
@@ -35,7 +35,9 @@ beforeEach(() => {
   m.stale = false;
   m.partial = false;
   m.upsertError = null;
+  m.failing = '';
   m.upsert.mockReset();
+  m.fetch.mockReset();
   vi.useFakeTimers({ now: new Date('2026-12-25T10:05:00+09:00'), toFake: ['Date'] });
   m.send.mockReset().mockResolvedValue({});
   m.tables = {
@@ -173,4 +175,14 @@ it('sends a held-back free-slot push after the hour if the court is still open, 
   expect(await at('12:52', '접수중', '예약마감')).toEqual([]);
   await at('13:02', '예약마감', '접수중');
   expect(await at('13:42', '예약마감', '예약마감')).toEqual([]);
+});
+
+it.each(['push_subscriptions', 'alert_settings'])('기다리는 회원을 읽지 못하면(%s) 상태를 저장하지 않고 멈춰 다음 실행이 이어서 비교한다', async (table) => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  m.failing = table;
+  m.services = [court('OLD', '12/16~12/31장충테니스장 7번코트(주말 및 공휴일)', '접수중', '2026-12-10 10:00:00.0')];
+  expect((await run()).status).toBe(500);
+  expect(m.fetch).not.toHaveBeenCalled();
+  expect(m.upsert).not.toHaveBeenCalled();
+  expect(m.send).not.toHaveBeenCalled();
 });

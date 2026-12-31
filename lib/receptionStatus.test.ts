@@ -41,10 +41,10 @@ it('접수 시작 시각이 지난 안내중은 접수중으로 본다', () => {
   expect(statusOf(row('S1', '안내중', '2026-12-31 09:06:00.0', '2027-01-13 09:01:00.0'))).toBe('안내중');
 });
 
-it('공식 페이지에서 확인한 상태를 쓰고, 시작 시각이 지난 안내중만 확인한다', async () => {
+it('공식 페이지에서 확인한 상태를 쓰고, 아직 시작하지 않은 코트는 확인하지 않는다', async () => {
   const fetchMock = vi.fn(async (url: string) => new Response(page(url.endsWith('S1') ? '예약마감' : '예약 일시정지')));
   vi.stubGlobal('fetch', fetchMock);
-  await confirmOpenedCourts([opened('S1'), opened('S2'), row('S3', '접수중', '2026-12-01 09:00:00.0', '2027-01-13 09:01:00.0'), row('S4', '안내중', '2027-01-02 09:00:00.0', '2027-01-13 09:01:00.0')], new Map());
+  await confirmOpenedCourts([opened('S1'), opened('S2'), row('S4', '안내중', '2027-01-02 09:00:00.0', '2027-01-13 09:01:00.0')], new Map());
   expect(fetchMock).toHaveBeenCalledTimes(2);
   expect(statusOf(opened('S1'))).toBe('예약마감');
   expect(statusOf(opened('S2'))).toBe('예약일시중지');
@@ -81,10 +81,10 @@ it('자료가 새로 접수중이라고 해도 공식 페이지가 마감이면 
   expect(statusOf(reopened())).toBe('접수중');
 });
 
-it('이미 접수중이던 코트와 외부 행은 확인하지 않는다', async () => {
+it('접수가 끝난 코트와 외부 행은 확인하지 않는다', async () => {
   const fetchMock = vi.fn();
   vi.stubGlobal('fetch', fetchMock);
-  await confirmOpenedCourts([reopened(), reopened('XML-1'), reopened('INDEP_1')], new Map([['S1', '접수중'], ['XML-1', '예약마감'], ['INDEP_1', '예약마감']]));
+  await confirmOpenedCourts([{ ...reopened(), SVCSTATNM: '접수종료' }, reopened('XML-1'), reopened('INDEP_1')], new Map([['S1', '접수중'], ['XML-1', '예약마감'], ['INDEP_1', '예약마감']]));
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
@@ -115,17 +115,38 @@ it('시간 안에 다 읽지 못하면 남은 코트는 열렸다고 하지 않�
   expect(seen.slice(0, 20 - first.length).some((id) => first.includes(id))).toBe(false);
 });
 
-it('회원이 기다리는 코트는 자료가 마감이어도 공식 페이지에서 빈자리를 찾고, 기다리지 않는 코트는 읽지 않는다', async () => {
-  const full = (id: string) => ({ ...reopened(id), SVCSTATNM: '예약마감' });
-  const open = vi.fn(async () => new Response(page('접수중')));
-  vi.stubGlobal('fetch', open);
-  const courts = [full('S1'), full('S2')];
-  await confirmOpenedCourts(courts, new Map([['S1', '예약마감'], ['S2', '예약마감']]), new Set(['S1']));
-  expect(open).toHaveBeenCalledTimes(1);
-  expect(resolveStatuses(courts).map((c) => c.SVCSTATNM)).toEqual(['접수중', '예약마감']);
-  // 알림을 끄면 다시 자료를 따른다.
-  await confirmOpenedCourts(courts, new Map([['S1', '접수중'], ['S2', '예약마감']]));
+const full = (id: string) => ({ ...reopened(id), SVCSTATNM: '예약마감' });
+
+it('회원이 기다리는 코트를 매번 먼저 읽고, 나머지는 한 번에 36곳씩 돌아가며 읽는다', async () => {
+  const seen: string[] = [];
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => { seen.push(url.split('=')[1]); return new Response(page('접수중')); }));
+  const courts = Array.from({ length: 80 }, (_, i) => full(`S${i}`));
+  const previous = new Map(courts.map((c) => [c.SVCID, '예약마감']));
+  const runs = [];
+  for (let run = 0; run < 3; run++) {
+    await confirmOpenedCourts(courts, previous, new Set(['S79']));
+    runs.push(seen.splice(0));
+    vi.setSystemTime(Date.now() + 10 * 60_000);
+  }
+  expect(runs.map((ids) => [ids[0], ids.length])).toEqual([['S79', 37], ['S79', 37], ['S79', 37]]);
+  expect(new Set(runs.flat()).size).toBe(80);
+  expect(resolveStatuses(courts).every((c) => c.SVCSTATNM === '접수중')).toBe(true);
+});
+
+it('돌아가며 읽는 코트는 페이지를 읽은 뒤에 자료가 바뀌면 자료를 따른다', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(page('접수중'))));
+  await confirmOpenedCourts([reopened()], new Map([['S1', '접수중']]));
+  expect(statusOf(full('S1'))).toBe('접수중');
+  vi.stubGlobal('fetch', vi.fn(failing));
+  await confirmOpenedCourts([full('S1')], new Map([['S1', '접수중']]));
   expect(statusOf(full('S1'))).toBe('예약마감');
+});
+
+it('다시 시작된 뒤 차례가 오지 않은 코트는 이전에 확인한 상태를 지킨다', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(page('접수중'))));
+  const courts = Array.from({ length: 60 }, (_, i) => full(`S${i}`));
+  await confirmOpenedCourts(courts, new Map(courts.map((c) => [c.SVCID, '접수중'])));
+  expect(resolveStatuses(courts).every((c) => c.SVCSTATNM === '접수중')).toBe(true);
 });
 
 const failing = async () => { throw new Error('timeout'); };
