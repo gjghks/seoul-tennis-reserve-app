@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     default: "서울 테니스 | 공공 테니스장 예약",
     template: "%s | 서울 테니스",
   },
-  description: "서울시 공공 테니스장 예약 현황을 실시간으로 확인하세요. 25개 자치구 공공 테니스장 예약 가능 시간을 한눈에.",
+  description: "서울시 공공 테니스장 예약 현황을 확인하세요. 25개 자치구 공공 테니스장 예약 가능 시간을 한눈에.",
   keywords: ["서울", "테니스장", "예약", "공공시설", "테니스", "스포츠", "예약현황"],
   authors: [{ name: "서울 테니스" }],
   creator: "서울 테니스",
@@ -67,7 +67,7 @@ const jsonLd = {
   "@type": "WebSite",
   "name": "서울 테니스",
   "url": "https://seoul-tennis.com",
-  "description": "서울시 공공 테니스장 예약 현황을 실시간으로 확인하세요. 25개 자치구 공공 테니스장 예약 가능 시간을 한눈에.",
+  "description": "서울시 공공 테니스장 예약 현황을 확인하세요. 25개 자치구 공공 테니스장 예약 가능 시간을 한눈에.",
   "inLanguage": "ko-KR",
   "publisher": {
     "@type": "Organization",

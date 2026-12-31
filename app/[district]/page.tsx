@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: DistrictPageProps): Promise<M
 
   return {
     title: `${nameKo} 테니스장`,
-    description: `${nameKo} 공공 테니스장 예약 현황을 실시간으로 확인하세요. ${nameKo} 지역 테니스 코트 위치, 운영시간, 이용료, 예약 가능 여부를 한눈에 확인하고 바로 예약하세요.`,
+    description: `${nameKo} 공공 테니스장 예약 현황을 확인하세요. ${nameKo} 지역 테니스 코트 위치, 운영시간, 이용료, 예약 가능 여부를 한눈에 확인하고 바로 예약하세요.`,
     keywords: [nameKo, '테니스장', '예약', '공공시설', '테니스', nameKo + ' 테니스', nameKo + ' 스포츠'],
     alternates: {
       canonical: `/${district}`,
@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: DistrictPageProps): Promise<M
     openGraph: {
       ...OG_DEFAULTS,
       title: `${nameKo} 공공 테니스장 예약 | 서울 테니스`,
-      description: `${nameKo} 공공 테니스장 예약 현황을 실시간으로 확인하세요.`,
+      description: `${nameKo} 공공 테니스장 예약 현황을 확인하세요.`,
       url: `https://seoul-tennis.com/${district}`,
     },
   };

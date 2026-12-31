@@ -108,7 +108,7 @@ export default async function Image() {
               marginBottom: 36,
             }}
           >
-            서울시 공공 테니스장 실시간 예약 현황
+            서울시 공공 테니스장 예약 현황
           </div>
 
           <div
@@ -163,7 +163,7 @@ export default async function Image() {
                 boxShadow: '6px 6px 0px 0px rgba(0,0,0,0.3)',
               }}
             >
-              <span style={{ fontSize: 48, fontWeight: 700, lineHeight: 1.1 }}>실시간</span>
+              <span style={{ fontSize: 48, fontWeight: 700, lineHeight: 1.1 }}>한눈에</span>
               <span style={{ fontSize: 18, opacity: 0.85, marginTop: 4 }}>예약 현황</span>
             </div>
           </div>

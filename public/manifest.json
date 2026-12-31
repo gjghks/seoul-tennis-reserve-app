@@ -1,7 +1,7 @@
 {
   "name": "서울 테니스 - 공공 테니스장 예약",
   "short_name": "서울테니스",
-  "description": "서울시 공공 테니스장 예약 현황을 실시간으로 확인하세요",
+  "description": "서울시 공공 테니스장 예약 현황을 확인하세요",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",

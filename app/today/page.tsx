@@ -11,13 +11,12 @@ export const revalidate = 7200;
 export const metadata: Metadata = {
   title: '오늘 예약 가능한 테니스장',
   description:
-    '서울시 공공 테니스장 중 오늘 예약 가능한 시설을 실시간으로 확인하세요. 지역별로 그룹화된 예약 가능한 테니스 코트를 한눈에 보고 바로 예약하세요.',
+    '서울시 공공 테니스장 중 오늘 예약 가능한 시설을 확인하세요. 지역별로 그룹화된 예약 가능한 테니스 코트를 한눈에 보고 바로 예약하세요.',
   keywords: [
     '오늘 예약 가능',
     '테니스장 예약',
     '서울 테니스장',
     '공공 테니스장',
-    '실시간 예약',
     '테니스 코트',
   ],
   alternates: {
@@ -27,7 +26,7 @@ export const metadata: Metadata = {
     ...OG_DEFAULTS,
     title: '오늘 예약 가능한 테니스장 | 서울 테니스',
     description:
-      '서울시 공공 테니스장 중 오늘 예약 가능한 시설을 실시간으로 확인하세요.',
+      '서울시 공공 테니스장 중 오늘 예약 가능한 시설을 확인하세요.',
     url: 'https://seoul-tennis.com/today',
   },
 };
@@ -45,7 +44,7 @@ export default async function TodayPage() {
     '@type': 'Article',
     headline: '오늘 예약 가능한 테니스장',
     description:
-      '서울시 공공 테니스장 중 오늘 예약 가능한 시설을 실시간으로 확인하세요.',
+      '서울시 공공 테니스장 중 오늘 예약 가능한 시설을 확인하세요.',
     url: 'https://seoul-tennis.com/today',
     publisher: {
       '@type': 'Organization',

@@ -258,7 +258,7 @@ export default function TrendsContent() {
                   <div>
                     <h3 className={`font-bold mb-1 ${themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100')}`}>데이터 수집 중</h3>
                     <p className={`text-sm ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')}`}>
-                      현재 실시간 데이터만 표시됩니다. 매일 오전 9시에 데이터가 수집되며, 약 1주일 후 일별 트렌드 차트가 활성화됩니다.
+                      하루 네 번 예약 현황을 기록하고 있습니다. 이틀 이상 쌓이면 일별 추이가 표시됩니다.
                     </p>
                   </div>
                 </div>

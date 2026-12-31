@@ -99,8 +99,8 @@ export default function PopularCourts() {
         <h2 className={themeClass('mb-1 text-lg font-black uppercase tracking-tight text-black dark:text-slate-100', 'mb-1 text-base font-semibold text-gray-900 dark:text-slate-100')}>
           인기 테니스장 TOP 5
         </h2>
-        <p className={themeClass('text-sm font-medium text-black/60 dark:text-slate-400 live-indicator', 'text-sm text-gray-500 dark:text-slate-400 live-indicator')}>
-          예약 경쟁률, 평점, 즐겨찾기를 종합한 실시간 랭킹
+        <p className={themeClass('text-sm font-medium text-black/60 dark:text-slate-400', 'text-sm text-gray-500 dark:text-slate-400')}>
+          예약 경쟁률, 평점, 즐겨찾기를 종합한 순위
         </p>
       </div>
 

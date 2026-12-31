@@ -87,7 +87,7 @@ export default function LastUpdated({ timestamp, stale = false, className = '' }
           d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
         />
       </svg>
-      <span>업데이트: {formatRelativeTime(timestamp)}</span>
+      <span>자료 확인: {formatRelativeTime(timestamp)}</span>
     </div>
   );
 }

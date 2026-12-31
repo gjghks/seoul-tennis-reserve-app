@@ -21,6 +21,8 @@ export default function ReservationNotice() {
       >
         예약 가이드
       </Link>
+      <br />
+      남은 자리는 서울시 자료가 하루 두 번만 바뀌어 실제와 다를 수 있습니다
     </p>
   );
 }
