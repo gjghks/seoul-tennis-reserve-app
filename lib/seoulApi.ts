@@ -1,4 +1,5 @@
 import type { FacilityTag } from '@/lib/utils/facilityTags';
+import { cleanCourtName } from '@/lib/utils/courtName';
 import http from 'node:http';
 import { getKSTDateString, parseKST } from '@/lib/date';
 import { createClient } from '@supabase/supabase-js';
@@ -244,7 +245,7 @@ export function decodeUrlAmpEntities(url: string): string {
 /**
  * Display normalization shared by EVERY return path (live API, in-memory cache,
  * durable snapshot, independent-only): hours overrides/enrichment, image
- * enrichment + https, SVCURL entity decoding, empty-DTLCONT fallbacks. Returns shallow copies so the static
+ * enrichment + https, SVCURL and SVCNM entity decoding, empty-DTLCONT fallbacks. Returns shallow copies so the static
  * independent-court objects are never mutated. Idempotent.
  */
 export function normalizeCourts(courts: SeoulService[]): SeoulService[] {
@@ -279,6 +280,7 @@ export function normalizeCourts(courts: SeoulService[]): SeoulService[] {
         if (!court.DTLCONT?.trim() && EMPTY_DTLCONT_FALLBACKS[court.SVCID]) {
             court.DTLCONT = EMPTY_DTLCONT_FALLBACKS[court.SVCID];
         }
+        court.SVCNM = cleanCourtName(court.SVCNM ?? '');
         return court;
     });
 }

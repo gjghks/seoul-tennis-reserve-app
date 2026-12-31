@@ -113,8 +113,7 @@ function resolveAirDiffusionColor(level: number) {
   return { bg: 'bg-orange-50', text: 'text-orange-700', bgNeo: 'bg-[#fed7aa]', textNeo: 'text-black', borderNeo: 'border-black', border: 'border-orange-200' };
 }
 
-function resolveUvColor(levelStr: string): { bg: string; text: string; bgNeo: string; textNeo: string } {
-  const level = Number.parseInt(levelStr, 10);
+function resolveUvColor(level: number): { bg: string; text: string; bgNeo: string; textNeo: string } {
   if (level >= 5) return { bg: 'bg-red-100', text: 'text-red-700', bgNeo: 'bg-[#fca5a5]', textNeo: 'text-black' };
   if (level >= 4) return { bg: 'bg-orange-100', text: 'text-orange-700', bgNeo: 'bg-[#facc15]', textNeo: 'text-black' };
   if (level >= 3) return { bg: 'bg-yellow-100', text: 'text-yellow-700', bgNeo: 'bg-[#facc15]', textNeo: 'text-black' };
@@ -218,10 +217,12 @@ export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, dis
   const showAirQuality = airData && airData.grade !== '정보없음' && airGradeColor;
 
   const uvData = cityWeather?.weather;
-  const showUv = isOutdoor && uvData && uvData.uvIndexLevel && uvData.uvIndex;
-  const uvLevel = Number.parseInt(uvData?.uvIndexLevel ?? '0', 10);
-  const showUvWarning = showUv && uvLevel >= 3;
-  const uvColor = showUv ? resolveUvColor(uvData.uvIndexLevel) : null;
+  // 서울시 자료의 uvIndex는 숫자(0~11+), uvIndexLevel은 '낮음' 같은 단계 이름이다.
+  const uvIndex = Number.parseInt(uvData?.uvIndex ?? '', 10);
+  const showUv = isOutdoor && uvData && Number.isFinite(uvIndex);
+  const uvLevel = uvIndexToLevel(uvIndex);
+  const uvColor = resolveUvColor(uvLevel);
+  const showUvWarning = showUv && uvLevel >= 3 && uvData.uvMsg;
 
   const forecast = uvData?.forecast24h ?? [];
   const hasForecast = forecast.length > 0;
@@ -315,7 +316,7 @@ export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, dis
         )}
       </div>
 
-      {showUv && uvColor && (
+      {showUv && (
         <div className={themeClass(
           'mt-3 pt-3 border-t-2 border-black/15 dark:border-slate-700 flex items-center gap-2',
           'mt-3 pt-3 border-t border-gray-100 dark:border-slate-800 flex items-center gap-2'
@@ -325,7 +326,7 @@ export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, dis
             `inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-black rounded-[3px] border-2 border-black ${uvColor.bgNeo} ${uvColor.textNeo}`,
             `inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-semibold rounded border ${uvColor.bg} ${uvColor.text}`
           )}>
-            자외선 {uvData.uvIndex}
+            {`자외선 ${resolveUvLabel(uvIndex)} (${uvIndex})`}
           </span>
           {showUvWarning && (
             <p className={themeClass(
@@ -350,7 +351,7 @@ export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, dis
             { label: '내일', value: livingWeather.uv.tomorrowMax },
             { label: '모레', value: livingWeather.uv.dayAfterMax },
           ].filter(d => d.value > 0).map(d => {
-            const color = resolveUvColor(String(uvIndexToLevel(d.value)));
+            const color = resolveUvColor(uvIndexToLevel(d.value));
             return (
               <span
                 key={d.label}

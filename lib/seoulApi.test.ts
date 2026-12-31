@@ -427,6 +427,12 @@ describe('seoulApi', () => {
       expect(court).toMatchObject({ V_MIN: '08:00', V_MAX: '18:00', IMGURL: 'https://img' });
     });
 
+    it.each(['amp;amp;middot;', 'amp;middot;', 'middot;', '&middot;', '&amp;middot;'])('shows a broken "%s" in a name as a middle dot', async (dot) => {
+      const { normalizeCourts } = await import('./seoulApi');
+      const [court] = normalizeCourts([{ ...base, SVCNM: `서남센터 테니스장3번 방화1동${dot}3동 전용코트` }]);
+      expect(court.SVCNM).toBe('서남센터 테니스장3번 방화1동·3동 전용코트');
+    });
+
     it('does not mutate the input objects and is idempotent', async () => {
       const { normalizeCourts } = await import('./seoulApi');
       const once = normalizeCourts([base]);

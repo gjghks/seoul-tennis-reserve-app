@@ -163,7 +163,7 @@ export default function TrendsContent() {
             <p className={themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')}>데이터를 불러오는 데 실패했습니다.</p>
             <button
               type="button"
-              onClick={() => setDays(days)}
+              onClick={handleRefresh}
               className={`mt-3 px-4 py-2 text-sm ${themeClass('btn-nb btn-nb-primary', 'btn btn-primary')}`}
             >
               다시 시도

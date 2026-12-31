@@ -1,5 +1,6 @@
 import type { SeoulService } from '@/lib/seoulApi';
 import { parseKST } from '@/lib/date';
+import { cleanCourtName } from './courtName';
 import { isCourtAvailable } from './courtStatus';
 
 /**
@@ -17,7 +18,7 @@ type CourtRow = Pick<SeoulService, 'SVCID' | 'SVCNM' | 'AREANM' | 'PLACENM' | 'S
 
 /** 예약명에서 회차마다 바뀌는 날짜를 뺀 값. 코트 번호, 요일, 시간대는 남는다. */
 export function courtLine(name: string): string {
-  return name
+  return cleanCourtName(name)
     .toLowerCase()
     .replace(/예약\s*\d{1,2}\s*월.*$/, '')
     .replace(/(20)?\d{2}\s*년|20\d{2}/g, '')

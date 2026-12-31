@@ -99,3 +99,17 @@ it('shows all 24 hours, so snow later in the day is visible', () => {
   expect(container.textContent).toContain('20시❄️');
   expect(screen.getByText('23시')).toBeInTheDocument();
 });
+
+it.each([
+  ['7', '높음', '모자를 쓰세요'],
+  ['11', '위험', '모자를 쓰세요'],
+  ['4', '보통', null],
+  ['0', '낮음', null],
+])('reads the UV index %s, not the text level, to colour the badge and to warn', (uvIndex, uvIndexLevel, warning) => {
+  city = { ...city, uvIndex, uvIndexLevel, uvMsg: '모자를 쓰세요. 그늘에 머무르세요.' };
+  const { container } = cards.detail();
+  const badge = screen.getByText(`자외선 ${uvIndexLevel} (${uvIndex})`);
+  expect(badge.className.includes('#a3e635')).toBe(Number(uvIndex) < 6);
+  if (warning) expect(container.textContent).toContain(warning);
+  else expect(container.textContent).not.toContain('모자를');
+});

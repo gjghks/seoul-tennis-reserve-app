@@ -195,7 +195,7 @@ export default function MatchingGuideContent() {
                         {feature.id === 'post' && (
                           <div className="space-y-3">
                             <span className={cn('inline-block text-xs font-bold px-2 py-1 rounded', themeClass('bg-black text-white', 'bg-blue-100 text-blue-700'))}>예시 화면</span>
-                            <div className="pointer-events-none">
+                            <div inert>
                               <MatchingPostCard post={DEMO_MATCHING_POSTS[0]} />
                             </div>
                           </div>

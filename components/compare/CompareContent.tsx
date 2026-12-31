@@ -21,14 +21,14 @@ export default function CompareContent({ savedStats }: CompareContentProps) {
   const { ref: topRef, inView: topInView } = useInView();
   const { ref: tableRef, inView: tableInView } = useInView();
 
-  const animTotalCourts = useCountUp(stats.totalCourtsSeoul, heroInView);
-  const animTotalAvailable = useCountUp(stats.totalAvailableSeoul, heroInView);
-  const animDistrictCount = useCountUp(stats.districts.length, heroInView);
+  const animTotalCourts = useCountUp(stats.totalCourtsSeoul, true);
+  const animTotalAvailable = useCountUp(stats.totalAvailableSeoul, true);
+  const animDistrictCount = useCountUp(stats.districts.length, true);
 
-  const animAvgCourts = useCountUp(stats.seoulAverage.totalCourts, avgInView);
-  const animAvgAvailableRate = useCountUp(stats.seoulAverage.availableRate, avgInView);
-  const animAvgFreeRate = useCountUp(stats.seoulAverage.freeRate, avgInView);
-  const animAvgCompetition = useCountUp(stats.seoulAverage.competitionRate, avgInView);
+  const animAvgCourts = useCountUp(stats.seoulAverage.totalCourts, true);
+  const animAvgAvailableRate = useCountUp(stats.seoulAverage.availableRate, true);
+  const animAvgFreeRate = useCountUp(stats.seoulAverage.freeRate, true);
+  const animAvgCompetition = useCountUp(stats.seoulAverage.competitionRate, true);
 
   return (
     <PullToRefresh

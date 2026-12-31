@@ -186,7 +186,7 @@ export default function TransfersGuideContent() {
                         {feature.id === 'sell' && (
                           <div className="space-y-3">
                             <span className={cn('inline-block text-xs font-bold px-2 py-1 rounded', themeClass('bg-black text-white', 'bg-red-100 text-red-700'))}>예시 화면</span>
-                            <div className="pointer-events-none">
+                            <div inert>
                               <TransferCard transfer={DEMO_TRANSFERS[0]} />
                             </div>
                           </div>
@@ -194,7 +194,7 @@ export default function TransfersGuideContent() {
                         {feature.id === 'buy' && (
                           <div className="space-y-3">
                             <span className={cn('inline-block text-xs font-bold px-2 py-1 rounded', themeClass('bg-black text-white', 'bg-red-100 text-red-700'))}>무료 나눔 예시</span>
-                            <div className="pointer-events-none">
+                            <div inert>
                               <TransferCard transfer={DEMO_TRANSFERS[1]} />
                             </div>
                           </div>
