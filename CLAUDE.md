@@ -64,7 +64,7 @@ To skip in emergencies: `git push --no-verify` (use with caution)
 - **Image Optimization**: sharp
 - **Linting (Korean comments)**: `@code-yeongyu/comment-checker`
 - **Animation**: Framer Motion (`framer-motion`)
-- **UI Libraries**: canvas-confetti (animations), react-simple-pull-to-refresh (mobile UX), classnames
+- **UI Libraries**: canvas-confetti (animations), react-simple-pull-to-refresh (mobile UX)
 
 ### Middleware
 

@@ -66,3 +66,6 @@ next-env.d.ts
 # Scratch/snapshot files
 kakao-search-*.md
 court*-search-snapshot.md
+
+# Windows download markers
+*:Zone.Identifier
