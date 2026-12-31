@@ -88,13 +88,13 @@ it('접수가 끝난 코트와 외부 행은 확인하지 않는다', async () =
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
-it('서버가 다시 시작된 뒤 페이지를 읽지 못하면 이전 상태를 지킨다. 계속 못 읽으면 자료가 접수중인 코트만 자료를 따른다', async () => {
+it('서버가 다시 시작된 뒤 페이지를 읽지 못하면 이전 상태를 지킨다. 자료가 한 번 갱신될 만큼 오래 못 읽으면 자료가 접수중인 코트만 자료를 따른다', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('timeout'); }));
   const courts = [reopened('S1'), opened('S2')];
   const full = new Map([['S1', '예약마감'], ['S2', '예약마감']]);
-  vi.setSystemTime(Date.now() + 8 * 60 * 60_000); // 밤새 쉰 시간은 실패로 세지 않는다
-  for (let run = 0; run < 6; run++) await confirmOpenedCourts(courts, full);
+  for (let run = 0; run < 10; run++) await confirmOpenedCourts(courts, full);
   expect(resolveStatuses(courts).map((c) => c.SVCSTATNM)).toEqual(['예약마감', '예약마감']);
+  vi.setSystemTime(Date.now() + 15 * 60 * 60_000);
   await confirmOpenedCourts(courts, full);
   expect(resolveStatuses(courts).map((c) => c.SVCSTATNM)).toEqual(['접수중', '예약마감']);
 });
@@ -182,6 +182,7 @@ it('제 페이지만 늘 실패하는 코트는 몇 번 뒤 자료를 따르고,
   const fetchMock = serve('접수중', /^S[0-3]$/);
   let previous = as(courts, '예약마감');
   const watched = new Set(['S0', 'S1', 'S2', 'S3']);
+  await confirmOpenedCourts(many(60, full), previous, watched); // 자료도 마감이던 때
   for (let run = 0; run < 12; run++) {
     await confirmOpenedCourts(courts, previous, watched);
     previous = new Map(resolveStatuses(courts).map((c) => [c.SVCID, c.SVCSTATNM]));
@@ -235,7 +236,10 @@ it('다시 시작된 직후 한 번 못 읽어도 열려 있던 코트를 마감
   const full = { ...reopened(), SVCSTATNM: '예약마감' };
   await confirmOpenedCourts([full], new Map([['S1', '접수중']]), new Set(['S1']));
   expect(statusOf(full)).toBe('접수중');
-  for (let run = 0; run < 6; run++) await confirmOpenedCourts([full], new Map([['S1', '접수중']]), new Set(['S1']));
+  for (let run = 0; run < 10; run++) await confirmOpenedCourts([full], new Map([['S1', '접수중']]), new Set(['S1']));
+  expect(statusOf(full)).toBe('접수중');
+  vi.setSystemTime(Date.now() + 15 * 60 * 60_000);
+  await confirmOpenedCourts([full], new Map([['S1', '접수중']]), new Set(['S1']));
   expect(statusOf(full)).toBe('예약마감');
 });
 

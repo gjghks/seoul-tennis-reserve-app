@@ -17,7 +17,7 @@ const READ_BUDGET_MS = 40_000;
 const ROTATION_PER_RUN = 36;
 // 한 코트가, 또는 사이트 전체가 이만큼 연속으로 실패하면 페이지 대신 서울시 자료를 따른다.
 const GIVE_UP_AFTER = 6;
-// 실패가 이어질 때, 이보다 오래전에 읽은 상태는 버린다. 그사이 서울시 자료가 적어도 한 번은 갱신됐다.
+// 실패가 이어질 때, 이보다 오래전에 정한 상태는 버린다. 그사이 서울시 자료가 적어도 한 번은 갱신됐다.
 const READING_MAX_AGE_MS = 14 * 60 * 60 * 1000;
 // 이만큼 연속으로 실패한 코트는 맨 뒤에서 읽어 다른 코트의 확인을 막지 않게 한다.
 const FAILING_AFTER = 3;
@@ -33,8 +33,10 @@ interface CheckedCourt {
   status?: string;
   /** status를 정했을 때의 서울시 자료 값. 지금 자료와 다르면 다시 읽어야 한다. */
   feed: string;
-  /** 페이지에서 읽은 시각(ms). 이전 실행의 상태로 채웠으면 0. */
-  readAt: number;
+  /** status를 정한 시각(ms) */
+  setAt: number;
+  /** 페이지에서 읽은 상태인지. 이전 실행의 상태나 서울시 자료로 채웠으면 false. */
+  isRead: boolean;
   attemptedAt: number;
   failures: number;
 }
@@ -124,15 +126,15 @@ export async function confirmOpenedCourts(courts: SeoulService[], previous: Read
     let court = state.courts.get(SVCID);
     if (!court) {
       // 이전 상태로 채운다. 서버가 다시 시작된 뒤 페이지를 읽지 못해도 상태가 바뀐 것으로 보고 알리지 않는다.
-      court = { status: known === '안내중' ? undefined : known, feed, readAt: 0, attemptedAt: 0, failures: 0 };
+      court = { status: known === '안내중' ? undefined : known, feed, setAt: now, isRead: false, attemptedAt: 0, failures: 0 };
       state.courts.set(SVCID, court);
     }
     // 안내중은 접수가 시작되기 전의 값이라, 페이지를 못 읽어도 대신 따를 수 없다.
     const gaveUp = state.failedRuns >= GIVE_UP_AFTER || court.failures >= GIVE_UP_AFTER;
-    if (gaveUp && feed !== '안내중' && (court.feed !== feed || now - court.readAt >= READING_MAX_AGE_MS)) {
-      Object.assign(court, { status: feed, feed, readAt: 0 });
+    if (gaveUp && feed !== '안내중' && (court.feed !== feed || court.status === '안내중' || now - court.setAt >= READING_MAX_AGE_MS)) {
+      Object.assign(court, { status: feed, feed, setAt: now, isRead: false });
     }
-    const isUnconfirmedOpening = feed === '접수중' && previous.size > 0 && known !== '접수중' && court.readAt === 0;
+    const isUnconfirmedOpening = feed === '접수중' && previous.size > 0 && known !== '접수중' && !court.isRead;
     const isUrgent = feed === '안내중' || watched.has(SVCID) || court.feed !== feed || isUnconfirmedOpening;
     (isUrgent ? urgent : others).push(court);
     idOf.set(court, SVCID);
@@ -159,7 +161,7 @@ export async function confirmOpenedCourts(courts: SeoulService[], previous: Read
       const court = batch[j];
       court.attemptedAt = Date.now();
       if (result.status === 'fulfilled') {
-        Object.assign(court, { status: result.value, feed: feedOf.get(court), readAt: Date.now(), failures: 0 });
+        Object.assign(court, { status: result.value, feed: feedOf.get(court), setAt: Date.now(), isRead: true, failures: 0 });
         batchRead++;
       } else {
         court.failures++;
