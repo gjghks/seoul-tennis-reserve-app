@@ -9,7 +9,7 @@ import Spinner from '@/components/ui/Spinner';
 import { useMemo, useState } from 'react';
 import { isIndependentCourt } from '@/lib/data/independentCourts';
 import { useFreshCourts } from '@/lib/hooks/useFreshCourts';
-import { isCourtAvailable } from '@/lib/utils/courtStatus';
+import { getStatusLabel, hasTodayOnlyStatus, isCourtAvailable } from '@/lib/utils/courtStatus';
 import { getKSTComponents, toDateTimeLocalValue } from '@/lib/date';
 
 interface TodayContentProps {
@@ -30,7 +30,8 @@ export default function TodayContent({ courts: savedCourts, updatedAt: savedAt }
 
   const { courts, externalCourts, totalAvailable, totalExternal } = useMemo(() => {
     const available = allCourts.filter((court) => isCourtAvailable(court.SVCSTATNM));
-    const external = allCourts.filter((court) => isIndependentCourt(court.SVCID));
+    // 오늘 가능한 외부 시설은 위 목록에 이미 있다.
+    const external = allCourts.filter((court) => isIndependentCourt(court.SVCID) && !isCourtAvailable(court.SVCSTATNM));
     return {
       courts: groupByDistrict(available),
       externalCourts: groupByDistrict(external),
@@ -294,7 +295,7 @@ export default function TodayContent({ courts: savedCourts, updatedAt: savedAt }
                 'font-bold text-gray-900 dark:text-slate-100'
               )}`}
             >
-              외부 예약 가능한 테니스장
+              외부에서 예약하는 테니스장
             </h2>
             <p className={`text-sm mb-4 ${themeClass('text-black/60 dark:text-slate-400 font-bold', 'text-gray-500 dark:text-slate-400')}`}>
               아래 시설은 각 관리공단에서 직접 예약합니다.
@@ -337,7 +338,7 @@ export default function TodayContent({ courts: savedCourts, updatedAt: savedAt }
                                 {court.SVCNM}
                               </h3>
                               <p className={`text-xs ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')} `}>
-                                {court.PLACENM}
+                                {court.PLACENM}{hasTodayOnlyStatus(court) && ` · ${getStatusLabel(court)}`}
                               </p>
                             </div>
                             {court.SVCURL && (

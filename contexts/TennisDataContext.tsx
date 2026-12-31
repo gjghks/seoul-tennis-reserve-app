@@ -14,6 +14,8 @@ export interface DistrictStats {
   externalCount: number;
   /** open reservation SERVICE rows (회차) — used for the per-district grid badge */
   availableSlots: number;
+  /** 접수 중인 회차가 없을 때 보여줄 말 */
+  closedLabel?: string;
 }
 
 export interface TennisApiResponse {
@@ -80,7 +82,9 @@ function TennisDataProviderInner({
     fetcher,
     {
       fallbackData: initialData,
-      revalidateOnFocus: false,
+      // 밤새 열어 둔 화면이 어제 상태를 보이지 않도록 돌아왔을 때 다시 받는다(최대 10분에 한 번).
+      revalidateOnFocus: true,
+      focusThrottleInterval: 10 * 60 * 1000,
       revalidateOnReconnect: true,
       keepPreviousData: true,
       refreshInterval: 30 * 60 * 1000, // 30 min (was 15 min — reduced for Vercel free tier CPU)

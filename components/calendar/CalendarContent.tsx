@@ -473,10 +473,10 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
                 ) : (
                   <span className="w-6 h-6 bg-blue-100 text-blue-700 rounded-md flex items-center justify-center text-xs">🌐</span>
                 )}
-                상시 예약 가능 (외부 예약)
+                외부에서 예약하는 테니스장
               </h2>
               <p className={`mt-1 text-xs ${themeClass('text-black/60 dark:text-slate-400 font-bold', 'text-gray-500 dark:text-slate-400')}`}>
-                아래 시설은 별도의 예약 사이트에서 상시 예약 가능합니다.
+                아래 시설의 예약 일정은 각 시설의 예약 사이트에서 확인해 주세요.
               </p>
             </div>
 

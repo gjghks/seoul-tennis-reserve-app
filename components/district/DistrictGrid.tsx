@@ -7,6 +7,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { useSeason } from '@/contexts/SeasonalContext';
 import type { Season } from '@/contexts/SeasonalContext';
 import { useThemeClass } from '@/lib/cn';
+import { EXTERNAL_RESERVATION_STATUS } from '@/lib/utils/courtStatus';
 
 const SEASON_PALETTE = {
   'default':        { neoAvailBg: 'bg-[#a3e635]', neoAvailText: 'text-[#a3e635]', minHover: 'group-hover:text-green-700',   minDot: 'bg-green-500'   },
@@ -22,6 +23,7 @@ interface DistrictStats {
   available: number;
   externalCount: number;
   availableSlots: number;
+  closedLabel?: string;
 }
 
 interface DistrictGridProps {
@@ -48,13 +50,13 @@ const DistrictCard = memo(function DistrictCard({
   // detail page's "접수중만 (N)". The home headline above uses facility-based `available`.
   const available = stats?.availableSlots || 0;
   const total = stats?.count || 0;
-  const externalCount = stats?.externalCount || 0;
   const hasAvailable = available > 0;
-  const isExternalOnly = total > 0 && externalCount === total;
+  const closedLabel = stats?.closedLabel ?? '접수 없음';
+  const showsExternal = total > 0 && closedLabel === EXTERNAL_RESERVATION_STATUS;
   const tone = SEASON_PALETTE[season] ?? SEASON_PALETTE.default;
 
   if (isNeoBrutalism) {
-    const bgColor = hasAvailable ? tone.neoAvailBg : isExternalOnly ? 'bg-amber-50 dark:bg-amber-950/40' : total > 0 ? 'bg-white dark:bg-slate-800' : 'bg-gray-200 dark:bg-slate-700';
+    const bgColor = hasAvailable ? tone.neoAvailBg : showsExternal ? 'bg-amber-50 dark:bg-amber-950/40' : total > 0 ? 'bg-white dark:bg-slate-800' : 'bg-gray-200 dark:bg-slate-700';
     return (
       <Link
         href={`/${district.slug}`}
@@ -81,13 +83,13 @@ const DistrictCard = memo(function DistrictCard({
                 {available}
               </span>
             </span>
-          ) : isExternalOnly ? (
+          ) : showsExternal ? (
             <span className="text-[10px] sm:text-xs font-bold text-amber-600 uppercase shrink-0">
               외부예약
             </span>
           ) : total > 0 ? (
             <span className="text-[10px] sm:text-xs font-bold text-black/60 dark:text-slate-400 uppercase shrink-0">
-              마감
+              {closedLabel}
             </span>
           ) : (
             <span className="text-[10px] sm:text-xs font-bold text-black/60 dark:text-slate-400 uppercase shrink-0">
@@ -116,13 +118,13 @@ const DistrictCard = memo(function DistrictCard({
             <span className={`w-1.5 h-1.5 rounded-full ${tone.minDot} animate-pulse`} />
             {available}개
           </span>
-        ) : isExternalOnly ? (
+        ) : showsExternal ? (
           <span className="text-[10px] sm:text-xs text-amber-600 shrink-0">
             외부예약
           </span>
         ) : total > 0 ? (
           <span className="text-[10px] sm:text-xs text-gray-400 dark:text-slate-400 shrink-0">
-            마감
+            {closedLabel}
           </span>
         ) : (
           <span className="text-[10px] sm:text-xs text-gray-300 dark:text-slate-500 shrink-0">
@@ -148,12 +150,10 @@ export default function DistrictGrid({ stats, loading }: DistrictGridProps) {
       const bAvailable = bStats?.available || 0;
       const aTotal = aStats?.count || 0;
       const bTotal = bStats?.count || 0;
-      const aExternal = aStats?.externalCount || 0;
-      const bExternal = bStats?.externalCount || 0;
       
-      // 0: 예약 가능, 1: 외부예약만, 2: 마감, 3: 데이터 없음
-      const aCategory = aAvailable > 0 ? 0 : aTotal > 0 && aExternal === aTotal ? 1 : aTotal > 0 ? 2 : 3;
-      const bCategory = bAvailable > 0 ? 0 : bTotal > 0 && bExternal === bTotal ? 1 : bTotal > 0 ? 2 : 3;
+      // 0: 예약 가능, 1: 외부예약, 2: 그 밖(안내중·마감 등), 3: 데이터 없음
+      const aCategory = aAvailable > 0 ? 0 : aTotal > 0 && aStats?.closedLabel === EXTERNAL_RESERVATION_STATUS ? 1 : aTotal > 0 ? 2 : 3;
+      const bCategory = bAvailable > 0 ? 0 : bTotal > 0 && bStats?.closedLabel === EXTERNAL_RESERVATION_STATUS ? 1 : bTotal > 0 ? 2 : 3;
       
       if (aCategory !== bCategory) {
         return aCategory - bCategory;

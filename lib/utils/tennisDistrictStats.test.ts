@@ -150,3 +150,19 @@ describe('facility grouping (2026-09-29 audit)', () => {
     );
   });
 });
+
+describe('접수 중인 회차가 없을 때 보여줄 말', () => {
+  it.each([
+    [['접수종료', '안내중', '예약마감'], '안내중'],
+    [['접수종료', '예약마감'], '마감'],
+    [['접수종료'], '접수종료'],
+    [['접수종료', 'EXT:외부예약'], '외부예약'],
+    [['EXT:예약마감'], '외부예약'], // 외부 시설의 마감은 오늘 자리만 뜻한다
+  ])('%o → %s', (statuses, label) => {
+    const rows = statuses.map((status, i) => {
+      const external = status.startsWith('EXT:');
+      return svc({ SVCID: `${external ? 'EXT' : 'S'}${i}`, SVCSTATNM: status.replace('EXT:', ''), PLACENM: `시설 ${i}` });
+    });
+    expect(buildByDistrict(rows)['용산구'].closedLabel).toBe(label);
+  });
+});

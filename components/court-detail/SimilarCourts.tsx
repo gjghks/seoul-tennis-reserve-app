@@ -3,6 +3,7 @@
 import { useRef, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { KOREAN_TO_SLUG } from '@/lib/constants/districts';
+import { isIndependentCourt } from '@/lib/data/independentCourts';
 import { isCourtAvailable, getStatusLabel } from '@/lib/utils/courtStatus';
 import type { SimilarCourt } from '@/lib/utils/similarCourts';
 
@@ -81,6 +82,7 @@ export default function SimilarCourts({
         <div ref={scrollRef} onScroll={handleScroll} className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 scrollbar-hide sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0">
           {courts.map((court) => {
             const isAvailable = isCourtAvailable(court.SVCSTATNM);
+            const isExternal = isIndependentCourt(court.SVCID);
             const isSameDistrict = court.AREANM === district;
             const courtSlug = KOREAN_TO_SLUG[court.AREANM];
 
@@ -96,7 +98,9 @@ export default function SimilarCourts({
               >
                 <span className={`inline-block text-xs font-bold px-2 py-0.5 rounded-full mb-3 ${
                   isNeoBrutalism
-                    ? `border border-black ${isAvailable ? 'bg-[#a3e635] text-black' : 'bg-[#fca5a5] text-black'}`
+                    ? `border border-black ${isExternal ? 'bg-[#93c5fd] text-black' : isAvailable ? 'bg-[#a3e635] text-black' : 'bg-[#fca5a5] text-black'}`
+                    : isExternal
+                      ? 'bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300'
                     : isAvailable
                       ? 'bg-green-100 dark:bg-green-950/40 text-green-700 dark:text-green-300'
                       : 'bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-300'

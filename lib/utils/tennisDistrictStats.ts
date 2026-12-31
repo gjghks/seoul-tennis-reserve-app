@@ -1,6 +1,6 @@
 import type { SeoulService } from '@/lib/seoulApi';
 import type { DistrictStats } from '@/contexts/TennisDataContext';
-import { isCourtAvailable } from '@/lib/utils/courtStatus';
+import { EXTERNAL_RESERVATION_STATUS, isCourtAvailable } from '@/lib/utils/courtStatus';
 import { isIndependentCourt } from '@/lib/data/independentCourts';
 
 /**
@@ -73,6 +73,7 @@ export function buildByDistrict(services: SeoulService[]): Record<string, Distri
   const facilities = new Map<string, Map<string, { available: boolean; external: boolean }>>();
   // area -> count of open reservation rows (not deduped)
   const openSlots = new Map<string, number>();
+  const statuses = new Map<string, Set<string>>();
 
   for (const svc of services) {
     const area = svc.AREANM;
@@ -87,6 +88,8 @@ export function buildByDistrict(services: SeoulService[]): Record<string, Distri
     const available = isCourtAvailable(svc.SVCSTATNM);
     const external = isIndependentCourt(svc.SVCID);
     if (available) openSlots.set(area, (openSlots.get(area) ?? 0) + 1);
+    if (!statuses.has(area)) statuses.set(area, new Set());
+    statuses.get(area)!.add(external ? EXTERNAL_RESERVATION_STATUS : svc.SVCSTATNM);
 
     const prev = byFacility.get(facilityKey);
     if (prev) {
@@ -108,7 +111,14 @@ export function buildByDistrict(services: SeoulService[]): Record<string, Distri
       if (facility.available) available++;
       if (facility.external) externalCount++;
     }
-    result[area] = { count, available, externalCount, availableSlots: openSlots.get(area) ?? 0 };
+    // 접수 중인 회차가 없을 때 보여줄 말. '마감'은 실제로 자리가 다 찼을 때만 쓴다.
+    // 외부 시설은 다른 날짜가 비어 있을 수 있어 '마감'으로 보지 않는다.
+    const areaStatuses = statuses.get(area)!;
+    const closedLabel = areaStatuses.has('안내중') ? '안내중'
+      : areaStatuses.has(EXTERNAL_RESERVATION_STATUS) ? EXTERNAL_RESERVATION_STATUS
+      : areaStatuses.has('예약마감') ? '마감'
+      : '접수종료';
+    result[area] = { count, available, externalCount, availableSlots: openSlots.get(area) ?? 0, closedLabel };
   }
   return result;
 }

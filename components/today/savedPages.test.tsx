@@ -102,6 +102,18 @@ it('지도에서 열어 둔 시설 정보도 최신 상태로 바뀐다', () => 
   expect(text()).toContain('접수중 1/2개');
 });
 
+it('서울시 목록을 받은 시각이 같아도 나중에 온 외부 시설 상태를 쓴다', () => {
+  const page = () => <TodayContent courts={[court('INDEP_1', '접수중')]} updatedAt={SAVED_AT} />;
+  const view = render(page());
+  expect(text()).not.toContain('외부에서 예약하는');
+  setLive([court('INDEP_1', '외부예약')], SAVED_AT);
+  view.rerender(page());
+  expect(text()).toContain('외부에서 예약하는');
+  setLive([court('INDEP_1', '예약마감')], SAVED_AT);
+  view.rerender(page());
+  expect(text()).toContain('오늘 마감');
+});
+
 it('캘린더도 더 새 목록의 접수 일정을 쓴다', () => {
   setLive([court('NEW', '접수중', '2027-01-01', '2027-01-31')], '2026-12-31T15:20:00.000Z');
   render(<CalendarContent courts={[court('OLD', '접수중', '2027-01-01', '2027-01-31')]} updatedAt={SAVED_AT} />);

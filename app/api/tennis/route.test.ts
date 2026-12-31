@@ -8,10 +8,6 @@ vi.mock('@/lib/seoulApi', () => ({
   getServedDataMeta: vi.fn(() => ({ lastUpdatedAt: '2026-06-20T00:00:00.000Z', isStale: false })),
 }));
 
-vi.mock('@/lib/utils/courtStatus', () => ({
-  isCourtAvailable: vi.fn(),
-}));
-
 vi.mock('@/lib/data/independentCourts', () => ({
   isIndependentCourt: vi.fn((svcId: string) => svcId.startsWith('INDEP_')),
 }));
@@ -102,13 +98,9 @@ describe('GET /api/tennis', () => {
 
   it('should return all courts when no district filter is provided', async () => {
     const { fetchTennisDataWithStatuses } = await import('@/lib/seoulApi');
-    const { isCourtAvailable } = await import('@/lib/utils/courtStatus');
     const { GET } = await import('./route');
 
     vi.mocked(fetchTennisDataWithStatuses).mockResolvedValue(mockTennisData);
-    vi.mocked(isCourtAvailable).mockImplementation((status) => 
-      status === '접수중' || status === '예약가능'
-    );
 
     const request = new NextRequest('http://localhost:3000/api/tennis');
     const response = await GET(request);
@@ -180,7 +172,6 @@ describe('GET /api/tennis', () => {
 
   it('should count external courts separately in externalCount', async () => {
     const { fetchTennisDataWithStatuses } = await import('@/lib/seoulApi');
-    const { isCourtAvailable } = await import('@/lib/utils/courtStatus');
     const { GET } = await import('./route');
 
     const dataWithExternal = [
@@ -213,9 +204,6 @@ describe('GET /api/tennis', () => {
     ];
 
     vi.mocked(fetchTennisDataWithStatuses).mockResolvedValue(dataWithExternal);
-    vi.mocked(isCourtAvailable).mockImplementation((status) =>
-      status === '접수중' || status === '예약가능'
-    );
 
     const request = new NextRequest('http://localhost:3000/api/tennis');
     const response = await GET(request);
@@ -244,7 +232,6 @@ describe('GET /api/tennis', () => {
 
   it('should return 200 with stale data when fetchTennisDataWithStatuses throws and cache exists', async () => {
     const { fetchTennisDataWithStatuses, getCachedTennisData } = await import('@/lib/seoulApi');
-    const { isCourtAvailable } = await import('@/lib/utils/courtStatus');
     const { GET } = await import('./route');
 
     vi.mocked(fetchTennisDataWithStatuses).mockRejectedValue(new Error('API Error'));
@@ -252,9 +239,6 @@ describe('GET /api/tennis', () => {
       data: mockTennisData,
       timestamp: Date.now() - 60_000,
     });
-    vi.mocked(isCourtAvailable).mockImplementation((status) =>
-      status === '접수중' || status === '예약가능'
-    );
 
     const request = new NextRequest('http://localhost:3000/api/tennis');
     const response = await GET(request);

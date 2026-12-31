@@ -16,7 +16,7 @@ import FacilityTags from '@/components/ui/FacilityTags';
 import { extractFacilityTags } from '@/lib/utils/facilityTags';
 import { convertToWeatherGrid } from '@/lib/utils/weatherGrid';
 import WeatherBadge from '@/components/weather/WeatherBadge';
-import { isCourtAvailable, isCourtAccepting, sortByAvailability, getStatusLabel, getGroupStatusLabel } from '@/lib/utils/courtStatus';
+import { isCourtAvailable, isCourtAccepting, sortByAvailability, isExternalReservation, getStatusLabel, getGroupStatusLabel } from '@/lib/utils/courtStatus';
 import { findEnrichment, getEnrichmentCoordinates, getMapPOIName } from '@/lib/data/facilityEnrichment';
 import type { SurfaceCategory } from '@/lib/data/facilityEnrichment';
 import { useReservationTip } from '@/lib/hooks/useReservationTip';
@@ -127,7 +127,7 @@ export default function DistrictContent({
       result = result.filter(
         court =>
           isCourtAccepting(court.SVCSTATNM) ||
-          isIndependentCourt(court.SVCID)
+          isExternalReservation(court.SVCSTATNM) // 현황을 모르는 외부 시설
       );
     }
     if (surfaceFilter !== 'all') {
