@@ -42,3 +42,24 @@ describe('next.config images', () => {
     expect(patterns.some((p) => p.hostname.includes('supabase'))).toBe(false);
   });
 });
+
+describe('next.config Content-Security-Policy', () => {
+  async function connectSrc(source: string) {
+    vi.resetModules();
+    const config = (await import('./next.config')).default as unknown as NextConfig;
+    const rule = (await config.headers!()).find((r) => r.source === source)!;
+    const csp = rule.headers.find((h) => h.key === 'Content-Security-Policy')!.value;
+    return csp.split('; ').find((d) => d.startsWith('connect-src '))!.split(' ');
+  }
+
+  // https://developers.google.com/tag-platform/security/guides/csp
+  it('lets Google Analytics reach every host it sends measurements to', async () => {
+    expect(await connectSrc('/(.*)')).toEqual(expect.arrayContaining([
+      'https://www.googletagmanager.com', 'https://*.google-analytics.com', 'https://*.google.com',
+    ]));
+  });
+
+  it('keeps Google out of shared tournament pages', async () => {
+    expect((await connectSrc('/tournaments/share/:path*')).filter((h) => h.includes('google'))).toEqual([]);
+  });
+});

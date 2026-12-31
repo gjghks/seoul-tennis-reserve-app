@@ -1,9 +1,9 @@
 /// <reference lib="webworker" />
 import { defaultCache } from "@serwist/next/worker";
 import type { PrecacheEntry, SerwistGlobalConfig } from "serwist";
-import { Serwist, CacheFirst, NetworkFirst, NetworkOnly, ExpirationPlugin } from "serwist";
+import { Serwist, CacheFirst, NetworkOnly, ExpirationPlugin } from "serwist";
 
-import { isPersonalApi } from '../lib/swCacheRules';
+import { isPersonalApi, leaveCrossOriginToBrowser } from '../lib/swCacheRules';
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -14,22 +14,6 @@ declare global {
 declare const self: ServiceWorkerGlobalScope & WorkerGlobalScope & typeof globalThis;
 
 const THIRTY_DAYS_IN_SECONDS = 60 * 60 * 24 * 30;
-
-const externalImageCache = {
-  matcher: ({ request, url }: { request: Request; url: URL }) =>
-    request.destination === "image" && url.hostname !== self.location.hostname,
-  handler: new NetworkFirst({
-    cacheName: "external-images",
-    networkTimeoutSeconds: 5,
-    plugins: [
-      new ExpirationPlugin({
-        maxEntries: 100,
-        maxAgeSeconds: THIRTY_DAYS_IN_SECONDS,
-        purgeOnQuotaError: true,
-      }),
-    ],
-  }),
-};
 
 const localImageCache = {
   matcher: ({ request, url }: { request: Request; url: URL }) =>
@@ -46,21 +30,21 @@ const localImageCache = {
   }),
 };
 
-const kakaoSdkBypass = {
-  matcher: ({ url }: { url: URL }) =>
-    url.hostname === 't1.kakaocdn.net' || url.hostname === 'developers.kakao.com',
-  handler: new NetworkOnly({ fetchOptions: { cache: 'no-store' } }),
-};
-
 const personalApiBypass = {
   matcher: ({ url, sameOrigin }: { url: URL; sameOrigin: boolean }) => sameOrigin && isPersonalApi(url.pathname),
   handler: new NetworkOnly(),
 };
 
-// Versions before 2026-12-30 stored signed-in API responses here.
+// Versions before 2026-12-30 stored signed-in API responses in "apis"; versions before 2027-01-01
+// stored other sites' responses in the rest, which nothing reads any more.
+const OBSOLETE_CACHES = ["apis", "external-images", "cross-origin", "google-fonts-webfonts", "google-fonts-stylesheets"];
+
 self.addEventListener("activate", (event: ExtendableEvent) => {
-  event.waitUntil(self.caches.delete("apis"));
+  event.waitUntil(Promise.all(OBSOLETE_CACHES.map((name) => self.caches.delete(name))));
 });
+
+// Must stay above serwist.addEventListeners(): it stops the event before Serwist sees it.
+self.addEventListener("fetch", (event: FetchEvent) => leaveCrossOriginToBrowser(event, self.location.origin));
 
 const serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST,
@@ -70,7 +54,7 @@ const serwist = new Serwist({
   skipWaiting: true,
   clientsClaim: true,
   navigationPreload: true,
-  runtimeCaching: [kakaoSdkBypass, personalApiBypass, externalImageCache, localImageCache, ...defaultCache],
+  runtimeCaching: [personalApiBypass, localImageCache, ...defaultCache],
 });
 
 serwist.addEventListeners();

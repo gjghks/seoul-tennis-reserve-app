@@ -8,3 +8,17 @@ export function isPersonalApi(pathname: string): boolean {
   if (!pathname.startsWith('/api/')) return false;
   return !PUBLIC_APIS.includes(pathname.slice('/api/'.length));
 }
+
+/**
+ * 다른 사이트로 가는 요청은 서비스 워커가 가로채지 않는다. 워커가 대신 받으면
+ * - 지도 타일 같은 외부 이미지는 한 장이 수 MB로 계산되어 저장 공간을 수백 MB 차지하고,
+ * - 페이지에서는 허용된 이미지·글꼴도 워커의 connect-src에 없으면 실패하며,
+ * - Supabase 응답처럼 회원마다 다른 자료가 기기에 저장된다.
+ * Serwist보다 먼저 등록해야 한다.
+ */
+export function leaveCrossOriginToBrowser(
+  event: { request: { url: string }; stopImmediatePropagation: () => void },
+  origin: string,
+): void {
+  if (new URL(event.request.url).origin !== origin) event.stopImmediatePropagation();
+}
