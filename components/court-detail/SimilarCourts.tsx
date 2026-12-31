@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, useCallback, useEffect } from 'react';
+import { useRef, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { KOREAN_TO_SLUG } from '@/lib/constants/districts';
 import { isCourtAvailable } from '@/lib/utils/courtStatus';
@@ -43,13 +43,6 @@ export default function SimilarCourts({
     setActiveIndex(closest);
   }, []);
 
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    el.addEventListener('scroll', handleScroll, { passive: true });
-    return () => el.removeEventListener('scroll', handleScroll);
-  }, [handleScroll]);
-
   if (courts.length === 0) {
     return null;
   }
@@ -85,7 +78,7 @@ export default function SimilarCourts({
       </div>
 
       <div className="p-5">
-        <div ref={scrollRef} className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 scrollbar-hide sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0">
+        <div ref={scrollRef} onScroll={handleScroll} className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 scrollbar-hide sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0">
           {courts.map((court) => {
             const isAvailable = isCourtAvailable(court.SVCSTATNM);
             const isSameDistrict = court.AREANM === district;
