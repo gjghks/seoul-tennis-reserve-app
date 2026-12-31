@@ -456,6 +456,7 @@ export async function sweepUnreferencedPostImages(
   }
 
   const buckets = {} as UnreferencedSweepSummary['buckets'];
+  const failedBuckets: string[] = [];
   let budget = maxRemovals;
   let truncated = false;
 
@@ -473,6 +474,7 @@ export async function sweepUnreferencedPostImages(
         console.warn(
           `[post-images] sweep remove failed (bucket=${bucket}); retried next run: ${describeErrorSafely(error)}`,
         );
+        failedBuckets.push(bucket);
         break;
       }
       removed += data?.length ?? 0;
@@ -487,5 +489,7 @@ export async function sweepUnreferencedPostImages(
     };
   }
 
+  // The other bucket is done; tell the caller the sweep was incomplete.
+  if (failedBuckets.length > 0) throw new Error(`image sweep: remove failed in ${failedBuckets.join(', ')}`);
   return { buckets, truncated, folders: { total: folders.length, scanned: scannedFolders }, cutShort };
 }

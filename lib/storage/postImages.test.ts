@@ -416,6 +416,21 @@ describe('sweepUnreferencedPostImages', () => {
     expect(summary.buckets['review-images'].removed).toBe(1);
   });
 
+  it('still cleans the other bucket when one refuses to delete, then reports the failure', async () => {
+    const fake = createFakeServiceClient(
+      {
+        'review-images': [{ path: `${OWNER}/1-orphan.webp`, created_at: OLD }],
+        'record-images': [{ path: `${OWNER}/2-orphan.webp`, created_at: OLD }],
+      },
+      { reviews: [], game_records: [] },
+    );
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    fake.remove.mockResolvedValueOnce({ data: null, error: { status: 503, message: 'down' } } as never);
+    await expect(sweepUnreferencedPostImages(fake.client, { now: NOW })).rejects.toThrow(/review-images/);
+    expect(remaining(fake, 'review-images')).toHaveLength(1);
+    expect(remaining(fake, 'record-images')).toEqual([]);
+  });
+
   it('caps removals per run across buckets and reports truncation', async () => {
     const make = (n: number, tag: string) =>
       Array.from({ length: n }, (_, i) => ({ path: `${OWNER}/${tag}-${String(i).padStart(3, '0')}.webp`, created_at: OLD }));

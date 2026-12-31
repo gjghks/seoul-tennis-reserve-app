@@ -327,6 +327,7 @@ export async function sweepOrphanedUserStorage(
 
   const candidates = allIds.filter((id) => !existing.has(id));
   const confirmed: string[] = [];
+  let lookupFailures = 0;
   let truncated = false;
   for (const id of candidates) {
     if (confirmed.length >= maxUsers) {
@@ -336,7 +337,13 @@ export async function sweepOrphanedUserStorage(
     // Anything other than an explicit "not found" (lookup error, or an auth
     // user that still exists, e.g. mid-deletion) leaves the folder alone.
     const { error } = await client.auth.admin.getUserById(id);
-    if (error && isUserNotFound(error)) confirmed.push(id);
+    if (!error) continue;
+    if (isUserNotFound(error)) {
+      confirmed.push(id);
+    } else {
+      lookupFailures++;
+      console.warn(`[account-deletion] orphan lookup failed; folder kept: ${describeErrorSafely(error)}`);
+    }
   }
 
   const buckets = {} as OrphanSweepSummary['buckets'];
@@ -349,5 +356,7 @@ export async function sweepOrphanedUserStorage(
     buckets[bucket] = { folders: folders[bucket].length, removed };
   }
 
+  // Everything that could be done is done; tell the caller the sweep was incomplete.
+  if (lookupFailures > 0) throw new Error(`orphan sweep: auth lookup failed for ${lookupFailures} folder(s)`);
   return { buckets, orphanUsers: confirmed.length, truncated };
 }

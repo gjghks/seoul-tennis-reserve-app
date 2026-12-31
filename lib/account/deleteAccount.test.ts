@@ -279,13 +279,11 @@ describe('sweepOrphanedUserStorage', () => {
     expect(fake.getUserById).not.toHaveBeenCalledWith(LIVE);
   });
 
-  it('skips a user when the auth lookup errors with anything but "not found"', async () => {
+  it('skips a user when the auth lookup errors with anything but "not found", and reports it', async () => {
     const fake = createFakeClient({ 'review-images': makePaths(1, GONE) });
     fake.getUserById.mockResolvedValueOnce({ data: { user: null }, error: { status: 500, message: 'down' } } as never);
 
-    const summary = await sweepOrphanedUserStorage(fake.client);
-
-    expect(summary.orphanUsers).toBe(0);
+    await expect(sweepOrphanedUserStorage(fake.client)).rejects.toThrow(/lookup failed for 1/);
     expect(fake.remove).not.toHaveBeenCalled();
   });
 
