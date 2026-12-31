@@ -2,61 +2,21 @@
 
 import { useRef, useState, useCallback, useEffect } from 'react';
 import Link from 'next/link';
-import { SeoulService } from '@/lib/seoulApi';
-import { KOREAN_TO_SLUG, ADJACENT_DISTRICTS } from '@/lib/constants/districts';
+import { KOREAN_TO_SLUG } from '@/lib/constants/districts';
 import { isCourtAvailable } from '@/lib/utils/courtStatus';
+import type { SimilarCourt } from '@/lib/utils/similarCourts';
 
 interface SimilarCourtsProps {
-  currentCourtId: string;
-  currentPlaceName: string;
   district: string;
-  allCourts: SeoulService[];
+  courts: SimilarCourt[];
   isNeoBrutalism: boolean;
 }
 
-function getDistrictPriority(courtDistrict: string, currentDistrict: string): number {
-  if (courtDistrict === currentDistrict) return 0;
-  const adjacent = ADJACENT_DISTRICTS[currentDistrict];
-  if (adjacent?.includes(courtDistrict)) return 1;
-  return 2;
-}
-
 export default function SimilarCourts({
-  currentCourtId,
-  currentPlaceName,
   district,
-  allCourts,
+  courts,
   isNeoBrutalism,
 }: SimilarCourtsProps) {
-  const adjacentSet = new Set(ADJACENT_DISTRICTS[district] ?? []);
-  adjacentSet.add(district);
-
-  const differentFacilities = allCourts
-    .filter(court =>
-      court.SVCID !== currentCourtId &&
-      court.PLACENM !== currentPlaceName &&
-      adjacentSet.has(court.AREANM)
-    )
-    .sort((a, b) => {
-      const priorityDiff = getDistrictPriority(a.AREANM, district) - getDistrictPriority(b.AREANM, district);
-      if (priorityDiff !== 0) return priorityDiff;
-
-      const aIsAvailable = isCourtAvailable(a.SVCSTATNM);
-      const bIsAvailable = isCourtAvailable(b.SVCSTATNM);
-      if (aIsAvailable && !bIsAvailable) return -1;
-      if (!aIsAvailable && bIsAvailable) return 1;
-
-      return 0;
-    });
-
-  const seen = new Set<string>();
-  const uniqueFacilities = differentFacilities.filter(court => {
-    if (seen.has(court.PLACENM)) return false;
-    seen.add(court.PLACENM);
-    return true;
-  });
-
-  const filteredCourts = uniqueFacilities.slice(0, 4);
   const districtSlug = KOREAN_TO_SLUG[district];
   const scrollRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -90,7 +50,7 @@ export default function SimilarCourts({
     return () => el.removeEventListener('scroll', handleScroll);
   }, [handleScroll]);
 
-  if (filteredCourts.length === 0) {
+  if (courts.length === 0) {
     return null;
   }
 
@@ -126,7 +86,7 @@ export default function SimilarCourts({
 
       <div className="p-5">
         <div ref={scrollRef} className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 scrollbar-hide sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0">
-          {filteredCourts.map((court) => {
+          {courts.map((court) => {
             const isAvailable = isCourtAvailable(court.SVCSTATNM);
             const isSameDistrict = court.AREANM === district;
             const courtSlug = KOREAN_TO_SLUG[court.AREANM];
@@ -211,9 +171,9 @@ export default function SimilarCourts({
           })}
         </div>
 
-        {filteredCourts.length > 1 && (
+        {courts.length > 1 && (
           <div className="flex justify-center gap-1.5 mt-3 sm:hidden">
-            {filteredCourts.map((court, i) => (
+            {courts.map((court, i) => (
               <button
                 key={court.SVCID}
                 type="button"

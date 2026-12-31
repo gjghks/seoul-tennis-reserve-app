@@ -6,6 +6,7 @@ import type { SeoulService } from '@/lib/seoulApi';
 import { useTennisData } from '@/contexts/TennisDataContext';
 import { District } from '@/lib/constants/districts';
 import { useThemeClass } from '@/lib/cn';
+import { pickSimilarCourts } from '@/lib/utils/similarCourts';
 import CourtDetailClient from './CourtDetailClient';
 
 interface CourtDetailFallbackProps {
@@ -40,7 +41,7 @@ export default function CourtDetailFallback({ districtSlug, courtId, district }:
         court={court}
         district={district}
         districtSlug={districtSlug}
-        allCourts={courts}
+        similarCourts={pickSimilarCourts(court, courts)}
       />
     );
   }

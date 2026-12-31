@@ -5,7 +5,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import CourtDetailClient from '@/components/court-detail/CourtDetailClient';
 import CourtDetailFallback from '@/components/court-detail/CourtDetailFallback';
-import { toCourtList } from '@/lib/utils/courtListView';
+import { pickSimilarCourts, type SimilarCourt } from '@/lib/utils/similarCourts';
 import { jsonLdHtml, OG_DEFAULTS } from '@/lib/seo';
 
 export const revalidate = 86400;
@@ -63,7 +63,7 @@ function exitForMissingCourt(districtSlug: string): never {
 }
 
 type CourtDataResult =
-  | { type: 'success'; court: SeoulService; district: District; allCourts: SeoulService[] }
+  | { type: 'success'; court: SeoulService; district: District; similarCourts: SimilarCourt[] }
   | { type: 'moved'; path: string }
   | { type: 'not-found' }
   | { type: 'api-error'; district: District };
@@ -93,7 +93,7 @@ async function getCourtData(districtSlug: string, courtId: string): Promise<Cour
       return { type: 'moved', path: `/${courtSlug}/${encodeURIComponent(court.SVCID)}` };
     }
 
-    return { type: 'success', court, district, allCourts: toCourtList(services) };
+    return { type: 'success', court, district, similarCourts: pickSimilarCourts(court, services) };
   } catch (error) {
     console.error('Failed to fetch court data:', error);
     return { type: 'api-error', district };
@@ -143,7 +143,7 @@ export default async function CourtDetailPage({ params }: CourtDetailPageProps) 
     );
   }
 
-  const { court, district, allCourts } = result;
+  const { court, district, similarCourts } = result;
 
   return (
     <>
@@ -152,7 +152,7 @@ export default async function CourtDetailPage({ params }: CourtDetailPageProps) 
         court={court} 
         district={district} 
         districtSlug={districtSlug}
-        allCourts={allCourts}
+        similarCourts={similarCourts}
       />
     </>
   );

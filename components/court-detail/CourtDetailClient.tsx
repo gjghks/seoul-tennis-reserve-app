@@ -23,6 +23,7 @@ import { convertToWeatherGrid } from '@/lib/utils/weatherGrid';
 import WeatherInfoCard from '@/components/weather/WeatherInfoCard';
 import { useRecentCourts } from '@/lib/hooks/useRecentCourts';
 import SimilarCourts from '@/components/court-detail/SimilarCourts';
+import type { SimilarCourt } from '@/lib/utils/similarCourts';
 import { renderPhoneLinks } from '@/lib/utils/phoneLink';
 import CourtAlertButton from '@/components/alert/CourtAlertButton';
 import ReservationNotice from '@/components/reservation/ReservationNotice';
@@ -55,10 +56,10 @@ interface CourtDetailClientProps {
   court: SeoulService;
   district: District;
   districtSlug: string;
-  allCourts?: SeoulService[];
+  similarCourts: SimilarCourt[];
 }
 
-export default function CourtDetailClient({ court, district, districtSlug, allCourts }: CourtDetailClientProps) {
+export default function CourtDetailClient({ court, district, districtSlug, similarCourts }: CourtDetailClientProps) {
   const { isNeoBrutalism } = useTheme();
   const themeClass = useThemeClass();
   const { addRecentCourt } = useRecentCourts();
@@ -571,15 +572,11 @@ export default function CourtDetailClient({ court, district, districtSlug, allCo
           />
         </div>
 
-        {allCourts && allCourts.length > 0 && (
-          <SimilarCourts
-            currentCourtId={court.SVCID}
-            currentPlaceName={court.PLACENM}
-            district={court.AREANM}
-            allCourts={allCourts}
-            isNeoBrutalism={isNeoBrutalism}
-          />
-        )}
+        <SimilarCourts
+          district={court.AREANM}
+          courts={similarCourts}
+          isNeoBrutalism={isNeoBrutalism}
+        />
 
         <div className="flex gap-3">
           <Link
