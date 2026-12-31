@@ -3,6 +3,7 @@
 import { useRouter, useParams } from 'next/navigation';
 import { useThemeClass } from '@/lib/cn';
 import { useToast } from '@/contexts/ToastContext';
+import { useRefreshLists } from '@/lib/hooks/useRefreshLists';
 import RecordDetail from '@/components/records/RecordDetail';
 import useSWR from 'swr';
 import type { GameRecord } from '@/lib/constants/tennis';
@@ -20,6 +21,7 @@ export default function RecordDetailPage() {
   const id = params?.id as string;
   const themeClass = useThemeClass();
   const { showToast } = useToast();
+  const refreshLists = useRefreshLists();
 
   const { data, error, isLoading } = useSWR<{ record: GameRecord }>(
     id ? `/api/records/${id}` : null, 
@@ -36,6 +38,7 @@ export default function RecordDetailPage() {
 
       if (!res.ok) throw new Error('Failed to delete');
 
+      void refreshLists('records');
       showToast('기록이 삭제되었습니다', 'success');
       router.push('/records');
     } catch {

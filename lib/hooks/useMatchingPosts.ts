@@ -37,7 +37,7 @@ export function useMatchingPosts(params: UseMatchingPostsParams = {}) {
   const qs = searchParams.toString();
   const url = `/api/matching${qs ? `?${qs}` : ''}`;
 
-  const { data, error, isLoading, mutate } = useSWR<MatchingPostsResponse>(
+  const { data, error, isValidating, mutate } = useSWR<MatchingPostsResponse>(
     url,
     fetcher,
     { revalidateOnFocus: false, dedupingInterval: 15000 }
@@ -46,7 +46,8 @@ export function useMatchingPosts(params: UseMatchingPostsParams = {}) {
   return {
     posts: data?.posts ?? [],
     total: data?.total ?? 0,
-    isLoading,
+    // 캐시를 비운 목록은 SWR이 isLoading=false로 알려 주므로 데이터 유무로 판단한다.
+    isLoading: !data && (!error || isValidating),
     error,
     mutate,
   };

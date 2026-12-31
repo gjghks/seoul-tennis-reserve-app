@@ -11,6 +11,7 @@ import type {
   MatchType,
 } from '@/lib/constants/tennis';
 import { parseKST, toDateTimeLocalValue } from '@/lib/date';
+import { useRefreshLists } from '@/lib/hooks/useRefreshLists';
 import { inferResult, validateScore } from '@/lib/utils/tennis';
 
 interface RecordFormProps {
@@ -177,6 +178,7 @@ export default function useRecordForm({
   prefillCourtName,
   prefillDistrict,
 }: UseRecordFormArgs) {
+  const refreshLists = useRefreshLists();
   const [state, dispatch] = useReducer(recordFormReducer, initialData, createInitialState);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -278,6 +280,7 @@ export default function useRecordForm({
           throw new Error(data.error || '기록 저장에 실패했습니다.');
         }
 
+        void refreshLists('records');
         showToast(
           mode === 'create' ? '경기 기록이 저장되었습니다.' : '경기 기록이 수정되었습니다.',
           'success'
@@ -316,6 +319,7 @@ export default function useRecordForm({
       initialData?.id,
       showToast,
       onSuccess,
+      refreshLists,
     ]
   );
 

@@ -20,7 +20,7 @@ export function useLeaderboard(options: UseLeaderboardOptions = {}) {
   });
   if (district) params.set('district', district);
 
-  const { data, error, isLoading, mutate } = useSWR<LeaderboardResponse>(
+  const { data, error, isValidating, mutate } = useSWR<LeaderboardResponse>(
     `/api/ladder?${params.toString()}`,
     fetcher,
     { revalidateOnFocus: false }
@@ -29,7 +29,8 @@ export function useLeaderboard(options: UseLeaderboardOptions = {}) {
   return {
     players: data?.players ?? [],
     total: data?.total ?? 0,
-    isLoading,
+    // 캐시를 비운 목록은 SWR이 isLoading=false로 알려 주므로 데이터 유무로 판단한다.
+    isLoading: !data && (!error || isValidating),
     error,
     mutate,
   };

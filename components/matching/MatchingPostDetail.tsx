@@ -4,6 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useThemeClass, cn } from '@/lib/cn';
 import { useToast } from '@/contexts/ToastContext';
 import { useMatchingPost } from '@/lib/hooks/useMatchingPost';
+import { useRefreshLists } from '@/lib/hooks/useRefreshLists';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import ProfileGate from '@/components/profile/ProfileGate';
@@ -29,6 +30,7 @@ export default function MatchingPostDetail({ id }: { id: string }) {
   const { showToast } = useToast();
   const router = useRouter();
   const { post, isLoading, error, mutate } = useMatchingPost(id);
+  const refreshLists = useRefreshLists();
   
   const [showLogin, setShowLogin] = useState(false);
   const [applyMessage, setApplyMessage] = useState('');
@@ -71,6 +73,9 @@ export default function MatchingPostDetail({ id }: { id: string }) {
   const formattedDate = `${month}.${day}(${'일월화수목금토'[weekday]})`;
   const formatTime = (time: string) => time.substring(0, 5);
 
+  // 신청·수락·마감은 목록의 인원과 상태도 바꾼다.
+  const refresh = () => Promise.all([mutate().catch(() => {}), refreshLists('matching')]);
+
   const handleApply = async () => {
     if (!user) {
       setShowLogin(true);
@@ -90,7 +95,7 @@ export default function MatchingPostDetail({ id }: { id: string }) {
     } catch (err) {
       showToast((err as Error).message, 'error');
     } finally {
-      await mutate().catch(() => {});
+      await refresh();
       setIsApplying(false);
     }
   };
@@ -105,7 +110,7 @@ export default function MatchingPostDetail({ id }: { id: string }) {
     } catch (err) {
       showToast((err as Error).message, 'error');
     } finally {
-      await mutate().catch(() => {});
+      await refresh();
       setIsApplying(false);
     }
   };
@@ -123,7 +128,7 @@ export default function MatchingPostDetail({ id }: { id: string }) {
     } catch (err) {
       showToast((err as Error).message, 'error');
     } finally {
-      await mutate().catch(() => {});
+      await refresh();
       setIsDeciding(false);
     }
   };
@@ -134,6 +139,7 @@ export default function MatchingPostDetail({ id }: { id: string }) {
     try {
       const res = await fetch(`/api/matching/${id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('삭제에 실패했습니다.');
+      void refreshLists('matching');
       showToast('삭제되었습니다.', 'success');
       router.push('/matching');
     } catch (err) {
@@ -156,7 +162,7 @@ export default function MatchingPostDetail({ id }: { id: string }) {
     } catch (err) {
       showToast((err as Error).message, 'error');
     } finally {
-      await mutate().catch(() => {});
+      await refresh();
       setIsUpdatingStatus(false);
     }
   };

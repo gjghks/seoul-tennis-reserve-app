@@ -22,7 +22,7 @@ export function useRecordStats(params: UseRecordStatsParams & { enabled?: boolea
   const qs = searchParams.toString();
   const url = enabled ? `/api/records/stats${qs ? `?${qs}` : ''}` : null;
 
-  const { data, error, isLoading, mutate } = useSWR<{ stats: RecordStats }>(
+  const { data, error, isValidating, mutate } = useSWR<{ stats: RecordStats }>(
     url,
     fetcher,
     { revalidateOnFocus: false, dedupingInterval: 30000 }
@@ -30,7 +30,8 @@ export function useRecordStats(params: UseRecordStatsParams & { enabled?: boolea
 
   return {
     stats: data?.stats ?? null,
-    isLoading: enabled ? isLoading : false,
+    // 캐시를 비운 목록은 SWR이 isLoading=false로 알려 주므로 데이터 유무로 판단한다.
+    isLoading: enabled && !data && (!error || isValidating),
     error,
     mutate,
   };

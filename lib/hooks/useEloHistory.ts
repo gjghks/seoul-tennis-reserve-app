@@ -21,7 +21,7 @@ export function useEloHistory(options: UseEloHistoryOptions = {}) {
 
   const key = enabled && userId ? `/api/ladder/history?${params.toString()}` : null;
 
-  const { data, error, isLoading, mutate } = useSWR<{ history: EloHistoryEntry[] }>(
+  const { data, error, isValidating, mutate } = useSWR<{ history: EloHistoryEntry[] }>(
     key,
     fetcher,
     { revalidateOnFocus: false }
@@ -29,7 +29,8 @@ export function useEloHistory(options: UseEloHistoryOptions = {}) {
 
   return {
     history: data?.history ?? [],
-    isLoading,
+    // 캐시를 비운 목록은 SWR이 isLoading=false로 알려 주므로 데이터 유무로 판단한다.
+    isLoading: !!key && !data && (!error || isValidating),
     error,
     mutate,
   };

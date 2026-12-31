@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import useSWR, { useSWRConfig } from 'swr';
+import useSWR from 'swr';
+import { useRefreshLists } from '@/lib/hooks/useRefreshLists';
 import { useThemeClass, cn } from '@/lib/cn';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
@@ -41,7 +42,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
   const { user } = useAuth();
   const router = useRouter();
   const { showToast } = useToast();
-  const { mutate: mutateCache } = useSWRConfig();
+  const refreshLists = useRefreshLists();
   
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState('');
@@ -92,7 +93,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
     Promise.all([
       mutateTransfer(),
       mutateInterest(),
-      mutateCache((key) => typeof key === 'string' && key.startsWith('/api/transfers?'), undefined),
+      refreshLists('transfers'),
     ]).catch(() => {});
 
   const handleStatusChange = async (newStatus: 'completed' | 'cancelled') => {
@@ -133,8 +134,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
     try {
       const res = await fetch(`/api/transfers/${id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('삭제에 실패했습니다.');
-      // 목록은 30초 동안 다시 불러오지 않으므로, 지운 글이 남아 보이지 않게 목록 캐시를 비운다.
-      await mutateCache((key) => typeof key === 'string' && key.startsWith('/api/transfers?'), undefined);
+      await refreshLists('transfers');
       showToast('삭제되었습니다.', 'success');
       router.push('/transfers');
     } catch (e) {

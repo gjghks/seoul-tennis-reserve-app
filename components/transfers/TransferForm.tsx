@@ -8,11 +8,13 @@ import ProfileGate from '@/components/profile/ProfileGate';
 import { DISTRICTS } from '@/lib/constants/districts';
 import { useAuth } from '@/contexts/AuthContext';
 import { getKSTDateString } from '@/lib/date';
+import { useRefreshLists } from '@/lib/hooks/useRefreshLists';
 
 export default function TransferForm() {
   const router = useRouter();
   const themeClass = useThemeClass();
   const { user } = useAuth();
+  const refreshLists = useRefreshLists();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [formData, setFormData] = useState({
@@ -85,6 +87,7 @@ export default function TransferForm() {
         throw new Error(data.error || '등록에 실패했습니다.');
       }
 
+      void refreshLists('transfers');
       router.push('/transfers');
     } catch (err) {
       alert(err instanceof Error ? err.message : '등록에 실패했습니다.');

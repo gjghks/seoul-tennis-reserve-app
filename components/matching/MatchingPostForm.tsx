@@ -8,11 +8,13 @@ import { DISTRICTS } from '@/lib/constants/districts';
 import { MATCH_TYPE_OPTIONS } from '@/lib/constants/tennis';
 import { MATCH_SKILL_FILTER_OPTIONS, PARTICIPANTS_OPTIONS } from '@/lib/constants/matching';
 import { getKSTDateString } from '@/lib/date';
+import { useRefreshLists } from '@/lib/hooks/useRefreshLists';
 
 export default function MatchingPostForm() {
   const themeClass = useThemeClass();
   const router = useRouter();
   const { showToast } = useToast();
+  const refreshLists = useRefreshLists();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [title, setTitle] = useState('');
@@ -85,6 +87,7 @@ export default function MatchingPostForm() {
       }
 
       const data = await res.json();
+      void refreshLists('matching');
       showToast('매칭 모집글이 등록되었습니다.', 'success');
       router.push(`/matching/${data.post.id}`);
       
