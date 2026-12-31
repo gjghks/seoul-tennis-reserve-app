@@ -72,6 +72,29 @@ describe('durable snapshot writes', () => {
     }
   });
 
+  it('fits statuses to the reception period, checks the official page only on request, and stores the feed as received', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-31T12:00:00+09:00'), toFake: ['Date'] });
+    const page = vi.fn(async () => new Response('<b class="common-badge common-badge--closed common-badge--md">예약마감</b>'));
+    vi.stubGlobal('fetch', page);
+    const extra = { MINCLASSNM: '테니스장', SVCNM: '테니스', AREANM: '중구', RCPTBGNDT: '2026-12-31 09:00:00.0' };
+    row.push({ ...extra, SVCID: 'S-ended', SVCSTATNM: '접수중', RCPTENDDT: '2026-12-31 10:31:00.0' } as never, { ...extra, SVCID: 'S-opened', SVCSTATNM: '안내중', RCPTENDDT: '2027-01-13 09:01:00.0' } as never);
+    body = respond(14);
+    try {
+      const { fetchTennisAvailability, getCachedTennisData } = await import('./seoulApi');
+      const statuses = (courts: { SVCID: string; SVCSTATNM: string }[]) => ['S-ended', 'S-opened'].map((id) => courts.find((c) => c.SVCID === id)?.SVCSTATNM);
+      expect(statuses(await fetchTennisAvailability())).toEqual(['접수종료', '접수중']);
+      expect(page).not.toHaveBeenCalled();
+      expect(statuses(await fetchTennisAvailability(undefined, true))).toEqual(['접수종료', '예약마감']);
+      expect(page).toHaveBeenCalledTimes(1);
+      expect(statuses(getCachedTennisData()!.data)).toEqual(['접수종료', '예약마감']);
+      expect(statuses((upsert.mock.calls as unknown as [{ snapshot: never[] }][])[0][0].snapshot)).toEqual(['접수중', '안내중']);
+    } finally {
+      row.splice(12);
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
   it('keeps a complete list when a caller that needs newer data gets a partial one', async () => {
     vi.useFakeTimers({ now: Date.now(), toFake: ['Date'] });
     try {
@@ -83,7 +106,7 @@ describe('durable snapshot writes', () => {
       pageError = true;
       await fetchTennisAvailability(5 * 60_000);
       expect(getServedDataMeta().isPartial).toBe(true);
-      expect(getCachedTennisData()).toBe(complete);
+      expect(getCachedTennisData()).toEqual(complete);
       await fetchTennisAvailability();
       expect(getServedDataMeta().isPartial).toBe(false);
     } finally {

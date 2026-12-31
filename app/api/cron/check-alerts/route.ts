@@ -66,7 +66,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const services = await fetchTennisAvailability(MAX_DATA_AGE_MS);
+    const services = await fetchTennisAvailability(MAX_DATA_AGE_MS, true);
     if (services.length === 0) {
       return NextResponse.json({ error: 'No data from Seoul API' }, { status: 502 });
     }

@@ -3,6 +3,7 @@ import http from 'node:http';
 import { getKSTDateString, parseKST } from '@/lib/date';
 import { createClient } from '@supabase/supabase-js';
 import { getIndependentCourts } from '@/lib/data/independentCourts';
+import { confirmOpenedCourts, resolveStatuses } from '@/lib/receptionStatus';
 import { getEnrichmentOperatingHours, getEnrichmentImageUrl } from '@/lib/data/facilityEnrichment';
 
 const API_KEY = process.env.SEOUL_OPEN_DATA_KEY;
@@ -292,7 +293,7 @@ function wait(ms: number): Promise<void> {
 }
 
 export function getCachedTennisData(): TennisDataCache | null {
-    return tennisDataCache;
+    return tennisDataCache && { ...tennisDataCache, data: resolveStatuses(tennisDataCache.data) };
 }
 
 function isCacheFresh(maxAgeMs: number): boolean {
@@ -383,8 +384,22 @@ async function readSnapshot(): Promise<{ data: SeoulService[]; updatedAt: number
     }
 }
 
-/** @param maxAgeMs 이보다 오래된 메모리 캐시는 쓰지 않는다. 알림 확인처럼 더 새로운 상태가 필요할 때만 줄인다. */
-export async function fetchTennisAvailability(maxAgeMs: number = CACHE_TTL_MS): Promise<SeoulService[]> {
+/**
+ * 상태는 돌려줄 때마다 지금 시각의 접수 기간에 맞춘다. 캐시와 DB에는 받은 그대로 둔다.
+ * @param maxAgeMs 이보다 오래된 메모리 캐시는 쓰지 않는다. 알림 확인처럼 더 새로운 상태가 필요할 때만 줄인다.
+ * @param confirmOpened 접수가 막 시작된 코트의 상태를 공식 페이지에서 확인한다. 느리므로 알림 확인만 쓴다.
+ */
+export async function fetchTennisAvailability(maxAgeMs: number = CACHE_TTL_MS, confirmOpened = false): Promise<SeoulService[]> {
+    const courts = await loadCourts(maxAgeMs);
+    const meta = lastServedMeta;
+    if (confirmOpened && !meta.isStale) {
+        await confirmOpenedCourts(courts);
+        lastServedMeta = meta; // 확인하는 동안 다른 요청이 바꿨을 수 있다.
+    }
+    return resolveStatuses(courts);
+}
+
+async function loadCourts(maxAgeMs: number): Promise<SeoulService[]> {
     if (isCacheFresh(maxAgeMs)) {
         setServedMeta(tennisDataCache!.timestamp, false, tennisDataCache!.isPartial ?? false);
         return tennisDataCache!.data;
