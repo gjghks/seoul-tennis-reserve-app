@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { SeoulService } from '@/lib/seoulApi';
@@ -83,4 +84,32 @@ it('저장되는 HTML에는 오늘 숫자 대신 -를 넣고 이번 달 숫자�
 it('지역 선택 상자에 이름이 있다', () => {
   render(page);
   expect(screen.getByRole('combobox', { name: '지역 선택' })).toBeTruthy();
+});
+
+it('지난달에 저장된 화면을 이번 달에 열어도 어긋남 없이 이번 달로 바뀐다', async () => {
+  const saved = <CalendarContent courts={COURTS} updatedAt="2026-12-31T14:50:00.000Z" />; // 12월 31일 23:50 KST
+  vi.setSystemTime(new Date('2026-12-31T14:55:00Z'));
+  const container = document.createElement('div');
+  container.innerHTML = renderToString(saved);
+  document.body.append(container);
+  expect(container.textContent).toContain('2026년 12월');
+
+  vi.setSystemTime(new Date('2026-12-31T15:10:00Z')); // 1월 1일 00:10 KST
+  const onRecoverableError = vi.fn();
+  const root = await act(async () => hydrateRoot(container, saved, { onRecoverableError }));
+  expect(onRecoverableError).not.toHaveBeenCalled();
+  expect(container.textContent).toContain('2027년 1월');
+  await act(async () => root.unmount());
+});
+
+it('달을 넘기면 해도 바뀌고, 오늘을 누르면 이번 달로 돌아온다', () => {
+  render(page);
+  const heading = () => screen.getByText(/^\d{4}년 \d+월$/).textContent;
+  const [, prev, next] = Array.from(screen.getByRole('button', { name: '오늘' }).parentElement!.querySelectorAll('button'));
+  fireEvent.click(prev);
+  expect(heading()).toBe('2026년 12월');
+  for (let i = 0; i < 13; i++) fireEvent.click(next);
+  expect(heading()).toBe('2028년 1월');
+  fireEvent.click(screen.getByRole('button', { name: '오늘' }));
+  expect(heading()).toBe('2027년 1월');
 });

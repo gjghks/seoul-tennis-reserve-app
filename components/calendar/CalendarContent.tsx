@@ -36,6 +36,12 @@ function getFirstDayOfWeek(year: number, month: number): number {
 
 const noSubscription = () => () => {};
 
+/** 0년 1월부터 센 달 번호(KST). */
+function monthIndex(date?: string): number {
+  const { year, month } = getKSTComponents(date);
+  return year * 12 + month - 1;
+}
+
 function isReceiptOpenOn(court: SeoulService, dateKey: string): boolean {
   const begin = toKSTDateKey(court.RCPTBGNDT);
   const end = receptionEndMs(court);
@@ -76,9 +82,11 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
   const { isNeoBrutalism } = useTheme();
   const themeClass = useThemeClass();
 
-  const now = getKSTComponents();
-  const [viewYear, setViewYear] = useState(now.year);
-  const [viewMonth, setViewMonth] = useState(now.month - 1);
+  // 저장된 HTML은 저장할 때의 달을 보여준다. 달이 바뀐 뒤에 열면 붙은 다음 이번 달로 바꾼다.
+  const thisMonth = useSyncExternalStore(noSubscription, () => monthIndex(), () => monthIndex(updatedAt));
+  const [monthOffset, setMonthOffset] = useState(0);
+  const viewYear = Math.floor((thisMonth + monthOffset) / 12);
+  const viewMonth = (thisMonth + monthOffset) % 12;
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedDistrict, setSelectedDistrict] = useState<string>('all');
 
@@ -132,28 +140,17 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
   }, [externalCourts]);
 
   const goPrev = () => {
-    if (viewMonth === 0) {
-      setViewYear(y => y - 1);
-      setViewMonth(11);
-    } else {
-      setViewMonth(m => m - 1);
-    }
+    setMonthOffset(offset => offset - 1);
     setSelectedDate(null);
   };
 
   const goNext = () => {
-    if (viewMonth === 11) {
-      setViewYear(y => y + 1);
-      setViewMonth(0);
-    } else {
-      setViewMonth(m => m + 1);
-    }
+    setMonthOffset(offset => offset + 1);
     setSelectedDate(null);
   };
 
   const goToday = () => {
-    setViewYear(now.year);
-    setViewMonth(now.month - 1);
+    setMonthOffset(0);
     setSelectedDate(getKSTDateString());
   };
 
