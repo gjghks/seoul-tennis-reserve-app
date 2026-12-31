@@ -316,7 +316,7 @@ const INDEPENDENT_COURTS: SeoulService[] = [
     RCPTENDDT: '',
     AREANM: '은평구',
     IMGURL: '/images/courts/eunpyeong-jangmi.jpg',
-    DTLCONT: '◎ 시설현황\r\n- 인조잔디 코트 2면 (북한산저류조 상부)\r\n- 족구장 1면, 간이농구장 1/2면 (복합체육시설)\r\n\r\n◎ 이용요금 (1시간 기준)\r\n- 평일: 8,800원/면\r\n- 주말/공휴일: 11,440원/면\r\n\r\n◎ 운영시간\r\n- 매일 06:00~23:00 (2026-10-01부터, 9/30까지는 06:00~22:00)\r\n- 휴장일: 신정, 구정연휴, 추석연휴 등\r\n\r\n◎ 예약방법\r\n- 은평구시설관리공단 (efmc.or.kr)\r\n- 전월 하순 공단 공지일 온라인 일괄 접수 (09시 오픈), 일 최대 3시간, 장기대관팀 사용 시간대 제외\r\n- 일요일 12:00~15:00 1코트는 월별 현장 추첨 배정\r\n- 예약 후 4시간 이내 미결제 시 자동 취소\r\n\r\n◎ 주차\r\n- 별도 주차장 없음 (대중교통·도보 이용)',
+    DTLCONT: '◎ 시설현황\r\n- 인조잔디 코트 2면 (북한산저류조 상부)\r\n- 족구장 1면, 간이농구장 1/2면 (복합체육시설)\r\n\r\n◎ 이용요금 (1시간 기준)\r\n- 평일: 8,800원/면\r\n- 주말/공휴일: 11,440원/면\r\n\r\n◎ 운영시간\r\n- 매일 06:00~23:00\r\n- 휴장일: 신정, 구정연휴, 추석연휴 등\r\n\r\n◎ 예약방법\r\n- 은평구시설관리공단 (efmc.or.kr)\r\n- 전월 하순 공단 공지일 온라인 일괄 접수 (09시 오픈), 일 최대 3시간, 장기대관팀 사용 시간대 제외\r\n- 일요일 12:00~15:00 1코트는 월별 현장 추첨 배정\r\n- 예약 후 4시간 이내 미결제 시 자동 취소\r\n\r\n◎ 주차\r\n- 별도 주차장 없음 (대중교통·도보 이용)',
     TELNO: '02-350-5358',
     V_MIN: '06:00',
     V_MAX: '23:00',
@@ -787,10 +787,6 @@ const INDEPENDENT_COURTS: SeoulService[] = [
     AREANM: '강서구',
     IMGURL: '/images/courts/gangseo-gurib.jpg',
     DTLCONT:
-      '◎ 휴장 안내 (2026-09-29 기준)\r\n' +
-      '- 2026-10-12(월)~11-08(일) 시설개선 공사 (안전펜스 교체, LED 조명 추가, 휴게실 상부 교량구조물 보수)로 테니스장·주차장 전면 휴장, 공사 진행에 따라 일정 변경 가능\r\n' +
-      '- 10월 예약은 10/11 이용분까지만 접수 (10/1·10/8 13:00~17:00 청소로 이용 불가)\r\n' +
-      '- 재개장 일정: 강서구 공공체육시설 공지사항 (sports.gangseo.seoul.kr/fmcs/30) 또는 02-2600-6579 확인\r\n\r\n' +
       '◎ 시설현황\r\n' +
       '- 코트 6면 (1~2번 현장예약, 3~6번 온라인, 6번 연습공 전용), 조명 8기, 인천공항고속도로 하부\r\n\r\n' +
       '◎ 이용요금\r\n' +
@@ -1118,7 +1114,7 @@ const INDEPENDENT_COURTS: SeoulService[] = [
       '◎ 예약방법\r\n' +
       '- KSPO&CO 온라인 (ksponco.or.kr), 이용 6일 전 오전 9시 오픈, 선착순\r\n\r\n' +
       '◎ 참고\r\n' +
-      '- 센터코트(1번 메인코트)는 실내테니스장과 별도 시설. 2026년 3월부터 보수공사로 일일입장 임시중단 (2026-09-29 기준 재개 미공지), 운영 시 주말·공휴일 09:00~18:00, 50,000원/시간',
+      '- 센터코트(1번 메인코트)는 실내테니스장과 별도 시설. 2026년 3월 보수공사로 일일입장이 중단됐고 재개 공지는 확인되지 않음 (2026-12-31 기준, 이용 전 문의), 운영 시 주말·공휴일 09:00~18:00, 50,000원/시간',
     TELNO: '02-2180-3778',
     V_MIN: '06:00',
     V_MAX: '21:00',
@@ -1532,7 +1528,8 @@ const INDEPENDENT_COURTS: SeoulService[] = [
       '- 06:00~22:00\r\n\r\n' +
       '◎ 예약방법\r\n' +
       '- 서울시 공공서비스예약 (yeyak.seoul.go.kr), 보름 단위 회차 게시\r\n' +
-      '- ※ 2026-09-29 기준 9/16 이후 회차 미게시 (사유 미확인). 예약 재개 여부는 서대문구청 문화체육과 (02-330-1538) 확인\r\n\r\n' +
+      '- 접수 첫날 서대문구민 0시, 그 외 서울시민 9시부터 신청, 신청 후 2시간 내 결제\r\n' +
+      '- 회차가 보이지 않으면 서대문구청 문화체육과 (02-330-1538) 문의\r\n\r\n' +
       '◎ 주차\r\n' +
       '- 주차 불가',
     TELNO: '02-330-1538',
@@ -1547,10 +1544,10 @@ const INDEPENDENT_COURTS: SeoulService[] = [
     MINCLASSNM: '테니스장',
     SVCSTATNM: '외부예약',
     SVCNM: '용산어린이정원 테니스장',
-    PAYATNM: '무료',
+    PAYATNM: '유료',
     PLACENM: '용산어린이정원 테니스장',
     USETGTINFO: '제한없음',
-    SVCURL: 'https://yongsanparkstory.kr/program/reservation.html',
+    SVCURL: 'https://yongsanparkstory.kr/sports_field',
     X: '126.9805',
     Y: '37.5248',
     SVCOPNBGNDT: '',
@@ -1561,22 +1558,23 @@ const INDEPENDENT_COURTS: SeoulService[] = [
     IMGURL: '',
     DTLCONT:
       '◎ 시설현황\r\n' +
-      '- 용산어린이정원 스포츠필드 내 하드코트·잔디코트 (예약 항목 2개)\r\n' +
-      '- 코트 면수는 공식 확인되지 않음\r\n' +
+      '- 용산어린이정원 스포츠필드 내 6면 (하드코트 4면, 인조잔디 2면)\r\n' +
       '- 용산구 용산동5가 2-1 (용산어린이정원)\r\n\r\n' +
-      '◎ 이용요금\r\n' +
-      '- 무료\r\n\r\n' +
+      '◎ 이용요금 (1면 2시간)\r\n' +
+      '- 하드코트: 평일 18,000원, 주말·공휴일 23,400원\r\n' +
+      '- 인조잔디: 평일 10,000원, 주말·공휴일 13,000원\r\n' +
+      '- 만 12세 이하가 이용 인원의 50% 이상이면 1/2 감면\r\n\r\n' +
       '◎ 운영시간\r\n' +
-      '- 하루 3회, 회당 2시간: 10:00~12:00 / 13:00~15:00 / 15:30~17:30\r\n' +
-      '- 공사로 운영 중지 후 2026-09-30~10-31 회차 게시 (2026-09-29 기준 대부분 예약완료), 공식 재개장 공지는 없음\r\n\r\n' +
+      '- 하루 4회, 회당 2시간: 10:00~12:00 / 12:00~14:00 / 14:00~16:00 / 16:00~18:00\r\n' +
+      '- 휴장: 월요일(공휴일이면 다음 날), 1월 1일, 설·추석 당일\r\n\r\n' +
       '◎ 예약방법\r\n' +
-      '- 용산공원 누리집 (yongsanparkstory.kr) 온라인 신청 후 심사·승인\r\n' +
-      '- 2025년 12월부터 전 연령 이용 가능 (이전 만 12세 이하)\r\n\r\n' +
+      '- 용산공원 누리집 (yongsanparkstory.kr) 회원 로그인 후 온라인 예약, 선착순\r\n' +
+      '- 매월 20일 10시부터 다음 달 이용분 접수, 하루 1회·월 2회까지\r\n\r\n' +
       '◎ 문의\r\n' +
-      '- 스포츠필드: 070-8833-5807',
-    TELNO: '070-8833-5807',
+      '- 테니스장: 070-8833-5808',
+    TELNO: '070-8833-5808',
     V_MIN: '10:00',
-    V_MAX: '17:30',
+    V_MAX: '18:00',
     REVSTDDAYNM: '',
     REVSTDDAY: '',
   },
@@ -1587,12 +1585,20 @@ export const TEMPORARY_CLOSURE_STATUS = '휴장';
 
 /**
  * Scheduled full closures (KST dates, both ends inclusive). While active, the
- * court's SVCSTATNM becomes '휴장' so list cards/badges show it — not only the
- * DTLCONT notice. Remove entries once they have passed.
+ * court's SVCSTATNM becomes '휴장' so list cards/badges show it. The notice is put
+ * on top of DTLCONT until `end` and then disappears by itself, so never write a
+ * closure into DTLCONT directly.
  */
-const TEMPORARY_CLOSURES: ReadonlyArray<{ svcId: string; start: string; end: string }> = [
-  // 강서구립테니스장(방화): 시설개선 공사 전면 휴장 (강서구 공공체육시설 공지, 2026-09-29 확인)
-  { svcId: 'INDEP_GS002', start: '2026-10-12', end: '2026-11-08' },
+const TEMPORARY_CLOSURES: ReadonlyArray<{ svcId: string; start: string; end: string; notice: string }> = [
+  // 강서구 공공체육시설 공지 (2026-09-09). 예정대로 11/9부터 운영, 12월·1월 예약 접수 확인 (2026-12-31)
+  {
+    svcId: 'INDEP_GS002',
+    start: '2026-10-12',
+    end: '2026-11-08',
+    notice:
+      '- 2026-10-12(월)~11-08(일) 시설개선 공사로 테니스장·주차장 전면 휴장, 공사 진행에 따라 일정 변경 가능\r\n' +
+      '- 재개장 일정: 강서구 공공체육시설 공지사항 (sports.gangseo.seoul.kr/fmcs/30) 또는 02-2600-6579 확인',
+  },
 ];
 
 function toKstDateString(date: Date): string {
@@ -1607,15 +1613,19 @@ function toKstDateString(date: Date): string {
 
 export function getIndependentCourts(now: Date = new Date()): SeoulService[] {
   const today = toKstDateString(now);
-  const closedIds = new Set(
-    TEMPORARY_CLOSURES
-      .filter(closure => closure.start <= today && today <= closure.end)
-      .map(closure => closure.svcId)
+  const closures = new Map(
+    TEMPORARY_CLOSURES.filter(closure => today <= closure.end).map(closure => [closure.svcId, closure])
   );
-  if (closedIds.size === 0) return INDEPENDENT_COURTS;
-  return INDEPENDENT_COURTS.map(court =>
-    closedIds.has(court.SVCID) ? { ...court, SVCSTATNM: TEMPORARY_CLOSURE_STATUS } : court
-  );
+  if (closures.size === 0) return INDEPENDENT_COURTS;
+  return INDEPENDENT_COURTS.map(court => {
+    const closure = closures.get(court.SVCID);
+    if (!closure) return court;
+    return {
+      ...court,
+      SVCSTATNM: closure.start <= today ? TEMPORARY_CLOSURE_STATUS : court.SVCSTATNM,
+      DTLCONT: `◎ 휴장 안내\r\n${closure.notice}\r\n\r\n${court.DTLCONT}`,
+    };
+  });
 }
 
 /** Check if a court is from independent data (not Seoul API) */

@@ -22,4 +22,22 @@ describe('getIndependentCourts temporary closures', () => {
     const others = getIndependentCourts(during).filter(c => c.SVCID !== 'INDEP_GS002');
     expect(others.every(c => c.SVCSTATNM !== TEMPORARY_CLOSURE_STATUS)).toBe(true);
   });
+
+  it('shows the closure notice up to the last day, then drops it', () => {
+    const text = (now: string) => getIndependentCourts(new Date(now)).find(c => c.SVCID === 'INDEP_GS002')?.DTLCONT ?? '';
+    // 휴장 전에는 상태는 그대로 두고 미리 안내한다.
+    expect(text('2026-10-01T03:00:00Z')).toMatch(/^◎ 휴장 안내\r\n- 2026-10-12/);
+    expect(text('2026-11-08T14:59:00Z')).toMatch(/^◎ 휴장 안내/); // 11-08 23:59 KST
+    expect(text('2026-11-08T15:00:00Z')).toMatch(/^◎ 시설현황/); // 11-09 00:00 KST
+    expect(text('2026-11-08T15:00:00Z')).not.toContain('전면 휴장');
+  });
+});
+
+describe('curated court facts', () => {
+  it('lists 용산어린이정원 as paid (since 2026-11-01)', () => {
+    const court = getIndependentCourts().find(c => c.SVCID === 'INDEP_YS001');
+    expect(court?.PAYATNM).toBe('유료');
+    expect(court?.DTLCONT).toContain('18,000원');
+    expect(court?.V_MAX).toBe('18:00');
+  });
 });
