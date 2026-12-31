@@ -34,9 +34,12 @@ const hasEnded = (court: SeoulService, now: number) => now >= receptionEndMs(cou
 const isOpenedSinceUpdate = (court: SeoulService, now: number) =>
   court.SVCSTATNM === '안내중' && now >= toMs(court.RCPTBGNDT) && !hasEnded(court, now);
 
+const isInReception = (court: SeoulService) => court.SVCSTATNM === '접수중' || court.SVCSTATNM === '예약마감';
+
 function currentStatus(court: SeoulService, now: number): string {
   if (['접수중', '예약마감', '안내중'].includes(court.SVCSTATNM) && hasEnded(court, now)) return '접수종료';
-  if (court.SVCSTATNM === '접수중' || isOpenedSinceUpdate(court, now)) return official.get(court.SVCID) ?? '접수중';
+  if (isOpenedSinceUpdate(court, now)) return official.get(court.SVCID) ?? '접수중';
+  if (isInReception(court)) return official.get(court.SVCID) ?? court.SVCSTATNM;
   return court.SVCSTATNM;
 }
 
@@ -67,15 +70,17 @@ async function readOfficialStatus(svcId: string): Promise<string> {
 }
 
 /**
- * 막 시작됐거나 이전에는 열려 있지 않던 코트의 상태를 공식 페이지에서 읽어 둔다. 읽지 못하면 이전 상태를 지킨다.
+ * 막 시작됐거나, 이전에는 열려 있지 않았거나, 회원이 빈자리를 기다리는 코트의 상태를 공식 페이지에서 읽어 둔다. 읽지 못하면 이전 상태를 지킨다.
  * @param courts 서울시 자료를 받은 그대로의 온전한 목록
- * @param previous 지난 확인 때의 상태. 비어 있으면 막 시작된 코트만 확인한다.
+ * @param previous 지난 확인 때의 상태. 비어 있으면 새로 열렸는지 비교하지 않는다.
+ * @param watched 회원이 알림을 켠 코트의 SVCID
  */
-export async function confirmOpenedCourts(courts: SeoulService[], previous: ReadonlyMap<string, string>): Promise<void> {
+export async function confirmOpenedCourts(courts: SeoulService[], previous: ReadonlyMap<string, string>, watched: ReadonlySet<string> = new Set()): Promise<void> {
   const now = Date.now();
   const targets = courts.filter((court) => court.SVCID.startsWith('S') && !hasEnded(court, now) && (
     isOpenedSinceUpdate(court, now) ||
-    (court.SVCSTATNM === '접수중' && previous.size > 0 && previous.get(court.SVCID) !== '접수중')
+    (court.SVCSTATNM === '접수중' && previous.size > 0 && previous.get(court.SVCID) !== '접수중') ||
+    (watched.has(court.SVCID) && isInReception(court))
   ));
   const ids = new Set(targets.map((court) => court.SVCID));
   for (const id of official.keys()) if (!ids.has(id)) official.delete(id);
@@ -89,8 +94,8 @@ export async function confirmOpenedCourts(courts: SeoulService[], previous: Read
   const gaveUp = state.failedRuns >= GIVE_UP_AFTER_RUNS;
   for (const { SVCID, SVCSTATNM } of targets) {
     const known = previous.get(SVCID);
-    if (gaveUp && SVCSTATNM === '접수중') official.delete(SVCID);
-    else if (!official.has(SVCID) && known && known !== '안내중') official.set(SVCID, known);
+    if (gaveUp && SVCSTATNM !== '안내중') official.delete(SVCID);
+    else if (SVCSTATNM !== '예약마감' && !official.has(SVCID) && known && known !== '안내중') official.set(SVCID, known);
   }
 
   // 오래 확인하지 않은 코트부터 읽는다.
@@ -114,7 +119,12 @@ export async function confirmOpenedCourts(courts: SeoulService[], previous: Read
     next += PAGES_AT_ONCE;
   }
   // 페이지는 읽히는데 차례가 오지 않은 코트는 확인할 때까지 열렸다고 하지 않는다.
-  if (read > 0) for (const id of queue.slice(next)) if (!official.has(id)) official.set(id, '안내중');
+  if (read > 0) {
+    const waiting = new Set(queue.slice(next));
+    for (const { SVCID, SVCSTATNM } of targets) {
+      if (waiting.has(SVCID) && SVCSTATNM !== '예약마감' && !official.has(SVCID)) official.set(SVCID, '안내중');
+    }
+  }
   state.failedRuns = read > 0 ? 0 : state.failedRuns + 1;
   // deploy/check-health.sh가 이 줄을 읽는다.
   console.log(`[official-status] ${read}/${queue.length} ${read > 0 ? 'ok' : 'failed'}${reason && ` (${reason})`}`);

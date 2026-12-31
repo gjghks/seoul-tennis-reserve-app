@@ -84,7 +84,7 @@ describe('durable snapshot writes', () => {
       const statuses = (courts: { SVCID: string; SVCSTATNM: string }[]) => ['S-ended', 'S-opened'].map((id) => courts.find((c) => c.SVCID === id)?.SVCSTATNM);
       expect(statuses(await fetchTennisAvailability())).toEqual(['접수종료', '접수중']);
       expect(page).not.toHaveBeenCalled();
-      expect(statuses(await fetchTennisAvailability(undefined, new Map()))).toEqual(['접수종료', '예약마감']);
+      expect(statuses(await fetchTennisAvailability(undefined, { previous: new Map(), watch: () => new Set() }))).toEqual(['접수종료', '예약마감']);
       expect(page).toHaveBeenCalledTimes(1);
       expect(statuses(getCachedTennisData()!.data)).toEqual(['접수종료', '예약마감']);
       expect(statuses((upsert.mock.calls as unknown as [{ snapshot: never[] }][])[0][0].snapshot)).toEqual(['접수중', '안내중']);
@@ -113,7 +113,7 @@ describe('durable snapshot writes', () => {
       row.push({ SVCID: 'S-opened', MINCLASSNM: '테니스장', SVCNM: '테니스', AREANM: '중구', SVCSTATNM: '안내중', RCPTBGNDT: '2020-01-01 09:00:00.0', RCPTENDDT: '2099-01-01 09:00:00.0' } as never);
       body = respond(1500);
       row.splice(12);
-      await fetchTennisAvailability(5 * 60_000, new Map());
+      await fetchTennisAvailability(5 * 60_000, { previous: new Map(), watch: () => new Set() });
       expect(page).not.toHaveBeenCalled();
       vi.unstubAllGlobals();
       await fetchTennisAvailability();

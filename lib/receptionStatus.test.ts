@@ -114,3 +114,23 @@ it('시간 안에 다 읽지 못하면 남은 코트는 열렸다고 하지 않�
   await confirmOpenedCourts(courts, new Map());
   expect(seen.slice(0, 20 - first.length).some((id) => first.includes(id))).toBe(false);
 });
+
+it('회원이 기다리는 코트는 자료가 마감이어도 공식 페이지에서 빈자리를 찾고, 기다리지 않는 코트는 읽지 않는다', async () => {
+  const full = (id: string) => ({ ...reopened(id), SVCSTATNM: '예약마감' });
+  const open = vi.fn(async () => new Response(page('접수중')));
+  vi.stubGlobal('fetch', open);
+  const courts = [full('S1'), full('S2')];
+  await confirmOpenedCourts(courts, new Map([['S1', '예약마감'], ['S2', '예약마감']]), new Set(['S1']));
+  expect(open).toHaveBeenCalledTimes(1);
+  expect(resolveStatuses(courts).map((c) => c.SVCSTATNM)).toEqual(['접수중', '예약마감']);
+  // 알림을 끄면 다시 자료를 따른다.
+  await confirmOpenedCourts(courts, new Map([['S1', '접수중'], ['S2', '예약마감']]));
+  expect(statusOf(full('S1'))).toBe('예약마감');
+});
+
+it('기다리는 코트의 페이지를 읽지 못하면 자료를 따른다', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('timeout'); }));
+  const full = { ...reopened(), SVCSTATNM: '예약마감' };
+  await confirmOpenedCourts([full], new Map([['S1', '접수중']]), new Set(['S1']));
+  expect(statusOf(full)).toBe('예약마감');
+});

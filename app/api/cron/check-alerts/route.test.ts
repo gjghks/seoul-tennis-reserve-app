@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const m = vi.hoisted(() => ({ services: [] as unknown[], tables: {} as Record<string, unknown[]>, send: vi.fn(), upsert: vi.fn(), fetch: vi.fn(), stale: false, partial: false, upsertError: null as unknown }));
 vi.mock('@/lib/seoulApi', () => ({
-  fetchTennisAvailability: async (maxAge: number, previous: Map<string, string>) => { m.fetch(maxAge, previous); return m.services; },
+  fetchTennisAvailability: async (maxAge: number, confirm: { previous: Map<string, string>; watch: (courts: unknown[]) => Set<string> }) => { m.fetch(maxAge, confirm.previous, [...confirm.watch(m.services)]); return m.services; },
   getServedDataMeta: () => ({ isStale: m.stale, isPartial: m.partial }),
 }));
 vi.mock('@/lib/cronAuth', () => ({ verifyCronSecret: () => true }));
@@ -86,6 +86,16 @@ it('asks for data newer than the shared 30-minute cache', async () => {
   expect(m.fetch.mock.lastCall?.[0]).toBeLessThanOrEqual(5 * 60_000);
   // 새로 열린 코트를 공식 페이지로 확인할 때 이전 상태가 필요하다.
   expect(m.fetch.mock.lastCall?.[1]).toEqual(new Map([['OLD', '예약마감']]));
+});
+
+it('asks for an official check only of courts that a member with a device is waiting for', async () => {
+  reopened();
+  m.services.push(court('OTHER', '1/1~1/15장충테니스장 1번코트(평일)'));
+  await run();
+  expect(m.fetch.mock.lastCall?.[2]).toEqual(['OLD']);
+  m.tables.push_subscriptions = m.tables.push_subscriptions.filter((row) => (row as { user_id: string }).user_id !== 'u1');
+  await run();
+  expect(m.fetch.mock.lastCall?.[2]).toEqual([]);
 });
 
 it.each(['stale', 'partial'] as const)('neither compares nor records %s data', async (kind) => {

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { fetchTennisAvailability, getServedDataMeta, type SeoulService } from '@/lib/seoulApi';
 import { createServiceRoleClient } from '@/lib/supabaseServer';
 import { isCourtAvailable } from '@/lib/utils/courtStatus';
-import { alertCovers, isNewRound } from '@/lib/utils/savedCourt';
+import { alertCovers, isNewRound, sameCourt } from '@/lib/utils/savedCourt';
 import { KOREAN_TO_SLUG, SLUG_TO_KOREAN } from '@/lib/constants/districts';
 import { getWebPush, isSubscriptionGone } from '@/lib/webPush';
 import { verifyCronSecret } from '@/lib/cronAuth';
@@ -60,6 +60,32 @@ function inReopenCooldown(key: string, now: Date): boolean {
   return lastReopenPushAt.has(key);
 }
 
+const toSavedCourt = (alert: CourtAlertRow) => ({
+  svcId: alert.target_id,
+  name: alert.target_name,
+  district: SLUG_TO_KOREAN[alert.district_slug],
+  place: alert.place_name,
+});
+
+/** 푸시를 받을 기기가 있는 회원이 알림을 켠 코트를 고른다. 이 코트만 공식 페이지에서 빈자리를 매번 확인한다. */
+async function loadWatch(supabase: ReturnType<typeof createServiceRoleClient>): Promise<(courts: SeoulService[]) => Set<string>> {
+  const { data: devices, error: devicesError } = await supabase.from('push_subscriptions').select('user_id');
+  const userIds = Array.from(new Set(((devices ?? []) as { user_id: string }[]).map((row) => row.user_id)));
+  if (devicesError || userIds.length === 0) {
+    if (devicesError) console.error('Failed to load push devices:', devicesError);
+    return () => new Set();
+  }
+  const { data: alerts, error } = await supabase
+    .from('alert_settings')
+    .select('user_id, target_id, target_name, district_slug, place_name')
+    .eq('alert_type', 'favorite_available')
+    .eq('enabled', true)
+    .in('user_id', userIds);
+  if (error) console.error('Failed to load watched courts:', error);
+  const saved = ((alerts ?? []) as CourtAlertRow[]).map(toSavedCourt);
+  return (courts) => new Set(courts.filter((court) => saved.some((one) => sameCourt(one, court))).map((court) => court.SVCID));
+}
+
 export async function GET(request: Request) {
   if (!verifyCronSecret(request.headers.get('authorization'))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -82,7 +108,7 @@ export async function GET(request: Request) {
       previousStatusMap.set(row.svc_id, row.status);
     }
 
-    const services = await fetchTennisAvailability(MAX_DATA_AGE_MS, previousStatusMap);
+    const services = await fetchTennisAvailability(MAX_DATA_AGE_MS, { previous: previousStatusMap, watch: await loadWatch(supabase) });
     if (services.length === 0) {
       return NextResponse.json({ error: 'No data from Seoul API' }, { status: 502 });
     }
@@ -147,12 +173,7 @@ export async function GET(request: Request) {
     // 새 회차는 한 시설의 여러 코트가 한꺼번에 열리므로 회원·시설마다 알림을 하나로 묶는다.
     const openedByUserFacility = new Map<string, { userId: string; courts: Map<string, SeoulService> }>();
     for (const alert of favoriteAlerts) {
-      const saved = {
-        svcId: alert.target_id,
-        name: alert.target_name,
-        district: SLUG_TO_KOREAN[alert.district_slug],
-        place: alert.place_name,
-      };
+      const saved = toSavedCourt(alert);
       for (const court of newlyAvailableCourts) {
         if (!alertCovers(saved, court, services, newRoundIds.has(court.SVCID))) continue;
         const key = `${alert.user_id}|${court.AREANM}|${court.PLACENM}`;
