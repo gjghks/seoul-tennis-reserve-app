@@ -54,6 +54,14 @@ weather_index_ok() {
   return 1
 }
 
+# Statistics jobs run by cron-job.org. The pages keep showing old data when they stop, and missed
+# snapshots cannot be filled in later. updated_within <path> <json field> <hours>
+updated_within() {
+  local at
+  at=$(curl -fsS -m 20 --retry 2 --retry-delay 5 --retry-all-errors "http://127.0.0.1:3000$1" | grep -oE "\"$2\":\"[^\"]+\"" | head -1 | cut -d'"' -f4)
+  [ -n "$at" ] && at=$(date -d "$at" +%s) && [ $(( $(date +%s) - at )) -lt $(( $3 * 3600 )) ]
+}
+
 check "site"         http_ok https://seoul-tennis.com/
 check "app+database" http_ok http://127.0.0.1:3000/api/popular-courts
 check "backup"       backup_recent
@@ -66,4 +74,7 @@ check "disk"         disk_free
 check "reboot"       reboot_done
 check "ext. courts"  scrape_ok
 check "weather idx"  weather_index_ok
+# Every 6 hours: one missed run is tolerated, two in a row are not.
+check "snapshots"    updated_within /api/trends lastSnapshotAt 13
+check "popular"      updated_within /api/popular-courts updatedAt 26
 exit "$FAILED"

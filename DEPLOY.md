@@ -20,7 +20,7 @@
 | 크론 | cron-job.org → `https://seoul-tennis.com/api/cron/*` (`Authorization: Bearer $CRON_SECRET`) |
 | 알림 확인 | 서버 `seoul-tennis-alerts.timer` → `deploy/check-alerts.sh` (06:02~22:52 KST, 10분마다). 정각의 cron-job.org 실행과 겹치지 않게 2분부터 돈다. 결과: `journalctl -u seoul-tennis-alerts.service -n 20` |
 | 매일 정리 | 서버 `seoul-tennis-daily.timer` → `deploy/daily-jobs.sh` (00:07 KST): 날짜가 지난 매칭·양도 글 마감, 90일 지난 예약 현황과 쓰이지 않는 사진 삭제. 실패하면 1분 간격으로 3번까지 시도한다. cron-job.org가 같은 작업을 또 불러도 문제없다. 결과: `journalctl -u seoul-tennis-daily.service -n 20` |
-| 상태 확인 | GitHub Actions `Server health`(매일 10:17 KST) → `deploy/check-health.sh`: 사이트, DB 연결, 백업, 알림 확인, 매일 정리, 디스크, 3일 넘게 밀린 재부팅, 외부 코트 수집(연속 3회 실패), 날씨 지수. 실패하면 GitHub이 메일을 보낸다. 메일 시험: `gh workflow run server-health.yml -f test_failure=true`. 전용 키(`ORACLE_HEALTH_SSH_KEY`)는 이 스크립트만 실행할 수 있다. 저장소에 60일간 활동이 없으면 GitHub이 예약 실행을 끈다 |
+| 상태 확인 | GitHub Actions `Server health`(매일 10:17 KST) → `deploy/check-health.sh`: 사이트, DB 연결, 백업, 알림 확인, 매일 정리, 디스크, 3일 넘게 밀린 재부팅, 외부 코트 수집(연속 3회 실패), 날씨 지수, 예약 현황 기록(`snapshots`, 13시간)과 인기 코트 순위(`popular`, 26시간)의 마지막 갱신. 실패하면 GitHub이 메일을 보낸다. 메일 시험: `gh workflow run server-health.yml -f test_failure=true`. 전용 키(`ORACLE_HEALTH_SSH_KEY`)는 이 스크립트만 실행할 수 있다. 저장소에 60일간 활동이 없으면 GitHub이 예약 실행을 끈다 |
 
 ### Cloudflare 캐시 규칙 (zone `seoul-tennis.com`)
 
@@ -90,6 +90,7 @@ df -h / && free -h
 | Cloudflare **Error 1033 / 530** | Tunnel 미연결 → `cloudflared` 컨테이너 상태·`TUNNEL_TOKEN` 확인 |
 | **502** | app 컨테이너 다운/재기동 중 → `logs app`, 필요 시 위 롤백 |
 | 크론 401 | cron-job.org의 Bearer 값과 `.env.production`의 `CRON_SECRET` 불일치 |
+| `Server health`에서 `snapshots`·`popular` 실패 | cron-job.org에서 `/api/cron/snapshot`·`/api/cron/popular-courts`가 켜져 있고 최근 응답이 200인지 확인. 응답에 `skipped`가 있으면 서울시 API 장애이므로 복구되면 저절로 풀린다. 빠진 예약 현황은 나중에 채울 수 없다 |
 | 크론 자동 비활성화 메일 | cron-job.org는 연속 실패 시 작업을 끈다 → 원인 해결 후 대시보드에서 Enable |
 
 ## 서버 업데이트와 재부팅

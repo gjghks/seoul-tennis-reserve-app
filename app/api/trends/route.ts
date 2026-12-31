@@ -40,7 +40,10 @@ export async function GET(request: NextRequest) {
     rpcParams.p_district = district;
   }
 
-  const { data: trendsData, error: trendsError } = await supabase.rpc('get_daily_trends', rpcParams);
+  const [{ data: trendsData, error: trendsError }, { data: lastSnapshot }] = await Promise.all([
+    supabase.rpc('get_daily_trends', rpcParams),
+    supabase.from('reservation_snapshots').select('snapshot_at').order('snapshot_at', { ascending: false }).limit(1).maybeSingle(),
+  ]);
 
   if (trendsError) {
     console.error('Daily trends query error:', trendsError);
@@ -59,6 +62,8 @@ export async function GET(request: NextRequest) {
     dailyTrends,
     period: { from: since.toISOString(), to: new Date().toISOString(), days },
     hasHistory: dailyTrends.length >= 2,
+    // deploy/check-health.sh가 기록이 멈췄는지 볼 때 읽는다.
+    lastSnapshotAt: lastSnapshot?.snapshot_at ?? null,
   }, {
     headers: { 'Cache-Control': 'public, s-maxage=1800, stale-while-revalidate=3600' },
   });
