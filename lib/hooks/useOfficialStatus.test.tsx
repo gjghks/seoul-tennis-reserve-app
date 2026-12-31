@@ -32,3 +32,24 @@ it('외부 시설과 접수가 끝난 코트는 묻지 않는다', () => {
   show(court('S1', '접수종료'));
   expect(fetchMock).not.toHaveBeenCalled();
 });
+
+it('다시 확인하지 못하면 오래된 답 대신 받은 상태를 쓴다', async () => {
+  const cache = new Map();
+  const shared = ({ children }: { children: React.ReactNode }) => <SWRConfig value={{ provider: () => cache, dedupingInterval: 0 }}>{children}</SWRConfig>;
+  const open = () => renderHook(() => useOfficialStatus(court('S1', '예약마감')), { wrapper: shared });
+  const start = Date.now();
+  const now = vi.spyOn(Date, 'now').mockReturnValue(start);
+  const fetchMock = vi.fn(async () => Response.json({ status: '접수중', checkedAt: 'T' }));
+  vi.stubGlobal('fetch', fetchMock);
+  const first = open();
+  await waitFor(() => expect(first.result.current.checkedAt).toBe('T'));
+  first.unmount();
+
+  now.mockReturnValue(start + 24 * 60 * 60_000);
+  fetchMock.mockImplementation(async () => new Response('', { status: 429 }));
+  const { result } = open();
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(result.current).toEqual({ court: court('S1', '예약마감') });
+  now.mockRestore();
+});

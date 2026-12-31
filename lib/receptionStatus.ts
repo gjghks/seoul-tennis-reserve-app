@@ -15,9 +15,15 @@ const READ_BUDGET_MS = 40_000;
 // 이만큼 연속으로 한 페이지도 읽지 못하면, 마지막으로 페이지를 읽은 뒤에 바뀐 서울시 자료는 확인 없이 믿는다.
 const GIVE_UP_AFTER_RUNS = 6;
 
+export interface OfficialReading {
+  status: string;
+  /** 읽은 시각(ms) */
+  at: number;
+}
+
 // 라우트마다 모듈이 따로 실릴 수 있어 프로세스 전체에서 함께 쓴다. 서버는 한 대다.
-const store = globalThis as typeof globalThis & { __officialStatuses?: { byId: Map<string, string>; attemptedAt: Map<string, number>; feedWhenRead: Map<string, string>; failedRuns: number } };
-const state = (store.__officialStatuses ??= { byId: new Map(), attemptedAt: new Map(), feedWhenRead: new Map(), failedRuns: 0 });
+const store = globalThis as typeof globalThis & { __officialStatuses?: { byId: Map<string, string>; attemptedAt: Map<string, number>; feedWhenRead: Map<string, string>; readings: Map<string, OfficialReading>; failedRuns: number } };
+const state = (store.__officialStatuses ??= { byId: new Map(), attemptedAt: new Map(), feedWhenRead: new Map(), readings: new Map(), failedRuns: 0 });
 const official = state.byId;
 
 const toMs = (value: string | undefined) => (value ? parseKST(value).getTime() : NaN);
@@ -60,12 +66,16 @@ const PAGE_STATUSES: Record<string, string> = {
   안내중: '안내중', 접수중: '접수중', 예약마감: '예약마감', 접수종료: '접수종료', '예약 일시정지': '예약일시중지',
 };
 
+/** 공식 페이지에서 마지막으로 실제로 읽은 상태. byId와 달리 이전 상태로 채운 값은 들어 있지 않다. */
+export const lastOfficialReading = (svcId: string): OfficialReading | undefined => state.readings.get(svcId);
+
 export async function readOfficialStatus(svcId: string): Promise<string> {
   const res = await fetch(PAGE_URL + encodeURIComponent(svcId), { cache: 'no-store', signal: AbortSignal.timeout(PAGE_TIMEOUT_MS) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const badge = (await res.text()).match(/class="common-badge common-badge--\w+ common-badge--md"\s*>\s*([^<]+?)\s*</)?.[1];
   const status = badge && PAGE_STATUSES[badge];
   if (!status) throw new Error('status badge not found');
+  state.readings.set(svcId, { status, at: Date.now() });
   return status;
 }
 
