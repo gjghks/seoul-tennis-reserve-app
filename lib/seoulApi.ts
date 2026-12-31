@@ -78,8 +78,8 @@ export interface ServedDataMeta {
     /** True when the served data is a fallback / older than the cache TTL. */
     isStale: boolean;
     /**
-     * True when the served data came from a Seoul API response where some pages
-     * failed (Promise.allSettled), so valid SVCIDs may be missing from it.
+     * True when valid SVCIDs may be missing: some Seoul API pages failed, the
+     * response had almost no courts, or only independent courts could be served.
      */
     isPartial?: boolean;
 }
@@ -391,7 +391,7 @@ export async function fetchTennisAvailability(maxAgeMs: number = CACHE_TTL_MS): 
 
     if (!API_KEY) {
         console.error('SEOUL_OPEN_DATA_KEY is missing');
-        setServedMeta(Date.now(), true);
+        setServedMeta(Date.now(), true, true);
         return INCLUDE_INDEPENDENT_COURTS ? normalizeCourts(getIndependentCourts()) : [];
     }
 
@@ -470,14 +470,14 @@ export async function fetchTennisAvailability(maxAgeMs: number = CACHE_TTL_MS): 
             tennisDataCache = {
                 data: allCourts,
                 timestamp: Date.now(),
-                isPartial,
+                isPartial: isDegraded,
             };
-            setServedMeta(tennisDataCache.timestamp, false, isPartial);
+            setServedMeta(tennisDataCache.timestamp, false, isDegraded);
 
             // Persist a durable cross-instance snapshot — ONLY when the Seoul API
             // returned a healthy set, so a degraded response never overwrites a good one.
             // A partial response (some pages failed) is also never persisted.
-            if (!isPartial && tennisServices.length >= SNAPSHOT_MIN_SEOUL_COURTS) {
+            if (!isDegraded) {
                 await persistSnapshot(allCourts);
             }
 
@@ -512,7 +512,7 @@ export async function fetchTennisAvailability(maxAgeMs: number = CACHE_TTL_MS): 
     }
 
     console.error('Seoul API failed with no durable fallback. Returning independent courts only:', lastError);
-    setServedMeta(Date.now(), true);
+    setServedMeta(Date.now(), true, true);
     return INCLUDE_INDEPENDENT_COURTS ? normalizeCourts(getIndependentCourts()) : [];
 }
 
@@ -580,5 +580,9 @@ export async function applyScrapedStatuses(services: SeoulService[]): Promise<Se
  */
 export async function fetchTennisDataWithStatuses(): Promise<SeoulService[]> {
     const services = await fetchTennisAvailability();
-    return applyScrapedStatuses(services);
+    const meta = lastServedMeta;
+    const courts = await applyScrapedStatuses(services);
+    // 상태를 읽는 동안 다른 요청이 새 목록을 받았을 수 있다. 돌려주는 목록의 시각으로 되돌린다.
+    lastServedMeta = meta;
+    return courts;
 }

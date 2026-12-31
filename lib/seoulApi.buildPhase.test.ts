@@ -1,10 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EventEmitter } from 'node:events';
 
+let statusQuery: Promise<unknown> | null = null;
 const upsert = vi.fn(async () => ({ error: null }));
 vi.mock('@supabase/supabase-js', () => {
   const query: Record<string, unknown> = { upsert, then: (ok: (v: unknown) => unknown) => ok({ data: [], error: null }) };
   for (const m of ['select', 'eq', 'in', 'maybeSingle']) query[m] = () => query;
+  // court_status_cache 조회만 .like()를 쓴다.
+  query.like = () => ({ gte: () => statusQuery ?? Promise.resolve({ data: [], error: null }) });
   return { createClient: () => ({ from: () => query }) };
 });
 
@@ -92,4 +95,32 @@ describe('durable snapshot writes', () => {
     await (await import('./seoulApi')).fetchTennisAvailability();
     expect(upsert).not.toHaveBeenCalled();
   });
+});
+
+it('describes the list it returned even when another request fetches a newer one meanwhile', async () => {
+  vi.useFakeTimers({ now: Date.now(), toFake: ['Date'] });
+  vi.resetModules();
+  body = respond(12);
+  pageError = false;
+  vi.stubEnv('SEOUL_OPEN_DATA_KEY', 'k');
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://x.supabase.co');
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'k');
+  try {
+    const api = await import('./seoulApi');
+    await api.fetchTennisAvailability();
+    const servedAt = api.getServedDataMeta().lastUpdatedAt;
+    let release = (_: unknown) => {};
+    statusQuery = new Promise((resolve) => { release = resolve; });
+    const page = api.fetchTennisDataWithStatuses();
+    vi.setSystemTime(Date.now() + 10 * 60_000);
+    await api.fetchTennisAvailability(5 * 60_000);
+    expect(api.getServedDataMeta().lastUpdatedAt).not.toBe(servedAt);
+    release({ data: [], error: null });
+    await page;
+    expect(api.getServedDataMeta().lastUpdatedAt).toBe(servedAt);
+  } finally {
+    statusQuery = null;
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+  }
 });

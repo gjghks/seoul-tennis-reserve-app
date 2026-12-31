@@ -80,6 +80,7 @@ export async function GET(request: NextRequest) {
       return buildTennisResponse(enhancedCachedServices, district, {
         lastUpdatedAt: new Date(cached.timestamp ?? Date.now()).toISOString(),
         isStale: true,
+        isPartial: cached.isPartial,
       }, svcId);
     }
 

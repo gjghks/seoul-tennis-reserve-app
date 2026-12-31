@@ -128,7 +128,7 @@ describe('seoulApi', () => {
       const result = await fetchTennisAvailability();
 
       expect(result).toEqual([]);
-      expect(getCachedTennisData()).toEqual({ data: [], timestamp: expect.any(Number), isPartial: false });
+      expect(getCachedTennisData()).toEqual({ data: [], timestamp: expect.any(Number), isPartial: true });
     });
 
     it('should retry failures and succeed on a later attempt', async () => {
@@ -244,9 +244,30 @@ describe('seoulApi', () => {
       expect(getServedDataMeta().isPartial).toBe(true);
     });
 
+    it.each([
+      ['a nearly empty response', () => mockSuccess(TENNIS_RESPONSE)],
+      ['no data at all', () => [1, 2, 3].forEach(() => mockError(new Error('down')))],
+    ])('should flag %s as partial so a fuller saved list is kept', async (_, respond) => {
+      vi.useFakeTimers();
+      vi.stubEnv('SEOUL_OPEN_DATA_KEY', 'test-api-key');
+      respond();
+
+      const { fetchTennisAvailability, getServedDataMeta } = await import('./seoulApi');
+      const pending = fetchTennisAvailability();
+      await vi.advanceTimersByTimeAsync(60_000);
+      await pending;
+
+      expect(getServedDataMeta().isPartial).toBe(true);
+    });
+
     it('should report complete (not partial) data when every page succeeds', async () => {
       vi.stubEnv('SEOUL_OPEN_DATA_KEY', 'test-api-key');
-      mockSuccess(TENNIS_RESPONSE);
+      mockSuccess({
+        ListPublicReservationSport: {
+          ...TENNIS_RESPONSE.ListPublicReservationSport,
+          row: Array.from({ length: 10 }, (_, i) => ({ SVCID: `S${i}`, MINCLASSNM: '테니스장', SVCNM: `테니스장 ${i}`, AREANM: '강남구' })),
+        },
+      });
 
       const { fetchTennisAvailability, getServedDataMeta } = await import('./seoulApi');
       await fetchTennisAvailability();

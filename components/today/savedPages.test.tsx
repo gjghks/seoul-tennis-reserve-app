@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { SeoulService } from '@/lib/seoulApi';
 
@@ -67,6 +68,27 @@ it.each([
   render(<TodayContent courts={[court('A', '접수중')]} updatedAt={SAVED_AT} />);
   expect(text()).toContain('코트 A');
   expect(text()).toContain('23:00 기준');
+});
+
+it('새 목록을 보여준 뒤 일부가 빠진 응답이 와도 옛 목록으로 돌아가지 않는다', () => {
+  const page = () => <TodayContent courts={[court('A', '접수중')]} updatedAt={SAVED_AT} />;
+  setLive([court('C', '접수중')], '2026-12-31T15:20:00.000Z');
+  const view = render(page());
+  setLive([], '2026-12-31T15:25:00.000Z', { partial: true });
+  view.rerender(page());
+  expect(text()).toContain('코트 C');
+  expect(text()).toContain('00:20 기준');
+});
+
+it('자정 전에 저장된 캘린더를 자정 뒤에 열면 오늘 칸이 바뀐다', async () => {
+  const page = <CalendarContent courts={[]} updatedAt={SAVED_AT} />;
+  vi.setSystemTime(new Date('2026-12-30T14:30:00Z')); // 12월 30일 23:30 KST
+  const container = document.body.appendChild(document.createElement('div'));
+  container.innerHTML = renderToString(page);
+  vi.setSystemTime(new Date('2026-12-30T15:30:00Z')); // 12월 31일 00:30 KST
+  render(page, { container, hydrate: true });
+  const today = Array.from(container.querySelectorAll('button.aspect-square.bg-green-50')).map((b) => b.textContent);
+  expect(today).toEqual(['31']);
 });
 
 it('지도에서 열어 둔 시설 정보도 최신 상태로 바뀐다', () => {

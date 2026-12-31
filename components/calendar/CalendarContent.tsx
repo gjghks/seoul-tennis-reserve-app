@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useSyncExternalStore } from 'react';
 import PullToRefresh from 'react-simple-pull-to-refresh';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useThemeClass } from '@/lib/cn';
@@ -34,9 +34,7 @@ function getFirstDayOfWeek(year: number, month: number): number {
   return new Date(year, month, 1).getDay();
 }
 
-function isToday(year: number, month: number, day: number): boolean {
-  return getKSTDateString() === toDateKey(new Date(year, month, day));
-}
+const noSubscription = () => () => {};
 
 function isReceiptOpenOn(court: SeoulService, dateKey: string): boolean {
   const begin = toKSTDateKey(court.RCPTBGNDT);
@@ -158,6 +156,8 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
   }, [courts]);
 
   const todayKey = getKSTDateString();
+  // 저장된 HTML에는 오늘 표시를 넣지 않는다. 자정 전에 저장된 화면이 어제를 오늘로 표시하게 된다.
+  const highlightedKey = useSyncExternalStore(noSubscription, getKSTDateString, () => '');
   const todayCount = dateCourtMap.get(todayKey) ?? 0;
   const totalThisMonth = Array.from(dateCourtMap.values()).reduce((a, b) => a + b, 0);
   const peakDay = Array.from(dateCourtMap.entries()).reduce(
@@ -304,7 +304,7 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
                 const day = i + 1;
                 const dateKey = toDateKey(new Date(viewYear, viewMonth, day));
                 const count = dateCourtMap.get(dateKey) ?? 0;
-                const today = isToday(viewYear, viewMonth, day);
+                const today = dateKey === highlightedKey;
                 const isSelected = selectedDate === dateKey;
                 const dayOfWeek = (firstDay + i) % 7;
                 const isSunday = dayOfWeek === 0;
