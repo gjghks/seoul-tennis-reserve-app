@@ -97,7 +97,9 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
     const days = getDaysInMonth(viewYear, viewMonth);
     for (let day = 1; day <= days; day++) {
       const dateKey = toDateKey(new Date(viewYear, viewMonth, day));
-      const inPeriod = filteredCourts.filter((court) => isReceiptOpenOn(court, dateKey));
+      const isFuture = todayKey !== '' && dateKey > todayKey;
+      const inPeriod = filteredCourts.filter((court) =>
+        isReceiptOpenOn(court, dateKey) && !(isFuture && court.SVCSTATNM === '접수종료'));
       for (const court of inPeriod) inMonth.add(court.SVCID);
       // 오늘 칸만 세는 기준이 다르므로 날짜끼리는 접수 기간으로 비교한다.
       if (inPeriod.length > peak.count) peak = { day, count: inPeriod.length };

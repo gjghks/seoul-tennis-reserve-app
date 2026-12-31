@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { SeoulService } from '@/lib/seoulApi';
@@ -8,6 +8,8 @@ vi.mock('@/contexts/ThemeContext', () => ({ useTheme: () => ({ isNeoBrutalism: f
 vi.mock('@/lib/cn', () => ({ useThemeClass: () => (_: string, minimal: string) => minimal }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock('react-simple-pull-to-refresh', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
+// 합계만 확인한다. jsdom은 requestAnimationFrame과 performance.now의 기준이 달라 움직이는 시간이 일정하지 않다.
+vi.mock('@/lib/hooks/useCountUp', () => ({ useCountUp: (target: number) => target }));
 
 import CalendarContent from './CalendarContent';
 
@@ -57,11 +59,19 @@ it('이번 달 접수는 같은 회차를 한 번만 센다', () => {
   expect(summary('1월 접수')).toBe('4개');
 });
 
-it('다른 달을 봐도 오늘 접수중인 수는 그대로다', async () => {
+it('일찍 끝난 회차는 앞으로의 달 합계와 최다 접수일에도 넣지 않는다', () => {
+  const ended = ['E1', 'E2'].map((id) => court(id, '접수종료', '2027-02-01', '2027-02-10'));
+  render(<CalendarContent courts={[...ended, court('SOON', '안내중', '2027-02-20', '2027-02-25')]} updatedAt="2027-01-15T02:50:00.000Z" />);
+  fireEvent.click(screen.getByLabelText('다음 달'));
+  expect(summary('최다 접수일')).toBe('20일');
+  expect(summary('2월 접수')).toBe('1개');
+});
+
+it('다른 달을 봐도 오늘 접수중인 수는 그대로다', () => {
   render(page);
   fireEvent.click(screen.getByLabelText('다음 달'));
   expect(summary('오늘 접수중')).toBe('1개');
-  await waitFor(() => expect(summary('2월 접수')).toBe('1개'), { timeout: 3000 }); // 숫자가 움직이는 시간
+  expect(summary('2월 접수')).toBe('1개');
 });
 
 it('저장되는 HTML에는 오늘 숫자 대신 -를 넣고 이번 달 숫자는 0으로 두지 않는다', () => {
