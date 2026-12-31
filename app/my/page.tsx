@@ -45,12 +45,13 @@ export default function MyPage() {
   const hiddenCount = recentCourts.length - RECENT_INITIAL_COUNT;
   const { courts } = useTennisData();
   const { favorites, loading, error: fetchError, refetch, removeLocal } = useFavorites();
+  const loadFailed = !!fetchError;
   const { total: myMatchingTotal } = useMatchingPosts({ my: user ? true : undefined, limit: 1 });
   const { total: myTransfersTotal } = useTransfers({ my: user ? true : undefined, limit: 1 });
 
   useEffect(() => {
-    if (fetchError) showToast('즐겨찾기를 불러오는데 실패했습니다.', 'error');
-  }, [fetchError, showToast]);
+    if (loadFailed) showToast('즐겨찾기를 불러오는데 실패했습니다.', 'error');
+  }, [loadFailed, showToast]);
 
   // 여러 회차에서 저장한 같은 코트는 한 줄로 보여주고, 삭제할 때 함께 지운다.
   const favoriteCourts = useMemo(() => {
@@ -289,7 +290,7 @@ export default function MyPage() {
               <div key={`skeleton-${value}`} className={`h-20 ${themeClass('skeleton-neo', 'skeleton !rounded-xl')} `} />
             ))}
           </div>
-        ) : fetchError ? (
+        ) : loadFailed ? (
           <div className={`p-8 text-center ${themeClass('bg-white dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] rounded-[5px]', 'bg-white dark:bg-slate-800 rounded-2xl border border-gray-100 dark:border-slate-700')} `}>
             <p className={`mb-4 ${themeClass('text-red-600 font-bold', 'text-red-500')} `}>
               데이터를 불러오는데 실패했습니다.

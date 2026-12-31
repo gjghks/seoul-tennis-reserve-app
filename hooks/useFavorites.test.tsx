@@ -1,15 +1,19 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { SWRConfig } from 'swr';
 import { beforeEach, expect, it, vi } from 'vitest';
+import FavoriteCourtSection from '@/components/favorite/FavoriteCourtSection';
 import FavoriteButton from '@/components/favorite/FavoriteButton';
 import { useFavorites } from './useFavorites';
 
 type Row = { id: string; user_id: string; svc_id: string; svc_name: string; district: string; place_name: string; created_at: string };
-const db = vi.hoisted(() => ({ rows: [] as unknown[], reads: 0, fail: false, hold: null as Promise<void> | null, user: { id: 'u1' } as { id: string } | null }));
+const db = vi.hoisted(() => ({ toast: vi.fn(), rows: [] as unknown[], reads: 0, fail: false, hold: null as Promise<void> | null, user: { id: 'u1' } as { id: string } | null }));
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: db.user, loading: false }) }));
-vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: () => {} }) }));
-vi.mock('@/lib/cn', () => ({ useThemeClass: () => (neo: string) => neo }));
+vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: db.toast }) }));
+vi.mock('@/lib/cn', () => ({ useThemeClass: () => (neo: string) => neo, cn: (...names: unknown[]) => names.filter(Boolean).join(' ') }));
+vi.mock('@/contexts/ThemeContext', () => ({ useTheme: () => ({ isNeoBrutalism: true }) }));
+vi.mock('@/contexts/TennisDataContext', () => ({ useTennisData: () => ({ courts: [], isLoading: false }) }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
 vi.mock('@/components/auth/LoginPrompt', () => ({ default: () => null }));
 vi.mock('@/lib/supabase', () => ({
   supabase: { from: () => ({
@@ -38,8 +42,8 @@ const List = () => {
   seen.push(text);
   return <p data-testid="list">{text}</p>;
 };
-const page = (children: React.ReactNode, focusThrottleInterval = 0) => (
-  <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0, focusThrottleInterval }}>{children}</SWRConfig>
+const page = (children: React.ReactNode, errorRetryInterval = 60_000) => (
+  <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0, focusThrottleInterval: 0, errorRetryInterval }}>{children}</SWRConfig>
 );
 const list = () => screen.getByTestId('list').textContent;
 const returnToTab = () => act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
@@ -47,6 +51,7 @@ const returnToTab = () => act(async () => { document.dispatchEvent(new Event('vi
 beforeEach(() => {
   Object.assign(db, { rows: [row('1', '장충')], reads: 0, fail: false, hold: null, user: { id: 'u1' } });
   seen.length = 0;
+  db.toast.mockClear();
 });
 
 it('refreshes quietly when the tab returns, without going back to the loading state', async () => {
@@ -112,4 +117,41 @@ it('does not accept a click before it knows whether the court is saved', async (
   await act(async () => release());
   await waitFor(() => expect(screen.getByRole('button')).toHaveProperty('disabled', false));
   expect(db.rows).toHaveLength(1);
+});
+
+it('recovers by itself after a failed first load, also on the next page, without flashing', async () => {
+  db.fail = true;
+  const view = render(page(<List key="home" />, 20));
+  await waitFor(() => expect(list()).toBe('error'));
+  view.rerender(page(<List key="my" />, 20)); // 화면 이동
+  seen.length = 0;
+  db.fail = false;
+  await waitFor(() => expect(list()).toBe('장충'));
+  expect(seen).not.toContain('loading');
+});
+
+it('does not try to save a court again when it could not tell that it was saved', async () => {
+  db.fail = true;
+  render(page(<FavoriteButton svcId="S1" svcName="장충" district="중구" placeName="장충" />));
+  const button = () => screen.getByRole('button');
+  await waitFor(() => expect(button()).toHaveProperty('disabled', false));
+  fireEvent.click(button());
+  await waitFor(() => expect(db.toast).toHaveBeenCalledWith(expect.stringContaining('오류'), 'error'));
+  expect(db.rows).toHaveLength(1);
+  db.fail = false;
+  await waitFor(() => expect(button()).toHaveProperty('disabled', false));
+  fireEvent.click(button());
+  await waitFor(() => expect(button().getAttribute('aria-pressed')).toBe('true'));
+  expect(db.toast).toHaveBeenLastCalledWith('이미 즐겨찾기에 있는 테니스장입니다', 'info');
+  expect(db.rows).toHaveLength(1);
+});
+
+it('says the list failed to load instead of claiming there are no favorites', async () => {
+  db.fail = true;
+  render(page(<FavoriteCourtSection />));
+  const retry = await screen.findByRole('button', { name: '다시 시도' });
+  expect(screen.queryByText(/아직 즐겨찾기한/)).toBeNull();
+  db.fail = false;
+  fireEvent.click(retry);
+  expect((await screen.findAllByText('장충')).length).toBeGreaterThan(0);
 });

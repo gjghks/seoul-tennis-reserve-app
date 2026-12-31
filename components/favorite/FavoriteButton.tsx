@@ -1,10 +1,10 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
 import { supabase } from '@/lib/supabase';
-import { toSavedCourt, useFavorites } from '@/hooks/useFavorites';
+import { toSavedCourt, useFavorites, type Favorite } from '@/hooks/useFavorites';
 import { sameCourt } from '@/lib/utils/savedCourt';
 import LoginPrompt from '@/components/auth/LoginPrompt';
 import { useThemeClass } from '@/lib/cn';
@@ -31,13 +31,14 @@ export default function FavoriteButton({
   const themeClass = useThemeClass();
   const { showToast } = useToast();
   // 지난 회차에 저장한 행도 같은 코트면 즐겨찾기로 본다. 해제하면 그 행을 모두 지운다.
-  const { favorites, loading: favoritesLoading, addLocal, removeLocal } = useFavorites();
-  const savedIds = useMemo(() => {
+  const { favorites, loading: favoritesLoading, error: favoritesError, refetch, addLocal, removeLocal } = useFavorites();
+  const findSaved = useCallback((list: Favorite[]) => {
     const court = { SVCID: svcId, SVCNM: svcName, AREANM: district, PLACENM: placeName ?? '', SVCSTATNM: '', RCPTBGNDT: '', RCPTENDDT: '' };
-    return favorites
+    return list
       .filter((fav) => fav.district === district && sameCourt(toSavedCourt(fav), court))
       .map((fav) => fav.id);
-  }, [favorites, svcId, svcName, district, placeName]);
+  }, [svcId, svcName, district, placeName]);
+  const savedIds = useMemo(() => findSaved(favorites), [findSaved, favorites]);
   const isFavorite = savedIds.length > 0;
   const [loading, setLoading] = useState(false);
   const [showLoginPrompt, setShowLoginPrompt] = useState(false);
@@ -54,6 +55,16 @@ export default function FavoriteButton({
     setLoading(true);
 
     try {
+      if (favoritesError) {
+        // 목록을 못 불러와 저장 여부를 모른다. 먼저 확인해야 같은 코트를 두 번 저장하지 않는다.
+        const latest = await refetch();
+        if (!latest) throw new Error('favorites unavailable');
+        if (findSaved(latest).length > 0) {
+          showToast('이미 즐겨찾기에 있는 테니스장입니다', 'info');
+          return;
+        }
+      }
+
       if (isFavorite) {
         // 즐겨찾기 삭제
         const { error } = await supabase
@@ -85,6 +96,7 @@ export default function FavoriteButton({
      } catch (error) {
        console.error('Failed to toggle favorite:', error);
        showToast('오류가 발생했습니다. 다시 시도해주세요.', 'error');
+       void refetch();
     } finally {
       setLoading(false);
     }

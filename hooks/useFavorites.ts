@@ -40,12 +40,13 @@ export function useFavorites() {
   const { data, error, isLoading, mutate } = useSWR(
     user ? (['favorites', user.id] as const) : null,
     fetchFavorites,
-    { revalidateOnFocus: true, shouldRetryOnError: false }
+    { revalidateOnFocus: true }
   );
 
   return {
     favorites: data ?? NONE,
-    loading: isLoading,
+    // 실패한 뒤 자동으로 다시 시도하는 동안에는 로딩 화면으로 돌아가지 않는다.
+    loading: isLoading && !error,
     /** 보여줄 목록이 없는 실패만 알린다. 뒤에서 하는 재확인이 실패하면 기존 목록을 유지한다. */
     error: data ? undefined : error,
     refetch: () => mutate(),

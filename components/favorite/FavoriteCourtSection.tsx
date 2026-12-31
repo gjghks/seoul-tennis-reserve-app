@@ -27,7 +27,7 @@ export default function FavoriteCourtSection() {
   const { user, loading: authLoading } = useAuth();
   const { isNeoBrutalism } = useTheme();
   const themeClass = useThemeClass();
-  const { favorites, loading: favLoading } = useFavorites();
+  const { favorites, loading: favLoading, error: favError, refetch } = useFavorites();
   const { courts, isLoading: courtsLoading } = useTennisData();
   const pathname = usePathname();
   const loginUrl = pathname === '/' ? '/login' : `/login?redirect=${encodeURIComponent(pathname)}`;
@@ -141,7 +141,10 @@ export default function FavoriteCourtSection() {
           <EmptyState
             icon="💚"
             title="내 즐겨찾기"
-            description="아직 즐겨찾기한 테니스장이 없습니다. 지역을 선택하고 ♡ 버튼을 눌러 추가해보세요!"
+            description={favError
+              ? '즐겨찾기를 불러오지 못했습니다. 저장한 테니스장은 그대로 남아 있어요.'
+              : '아직 즐겨찾기한 테니스장이 없습니다. 지역을 선택하고 ♡ 버튼을 눌러 추가해보세요!'}
+            action={favError ? { label: '다시 시도', onClick: () => void refetch() } : undefined}
             size="sm"
           />
         </div>
