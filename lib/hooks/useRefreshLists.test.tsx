@@ -1,6 +1,6 @@
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import type { User } from '@supabase/supabase-js';
-import { SWRConfig } from 'swr';
+import useSWR, { SWRConfig } from 'swr';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import RecordDetailPage from '@/app/records/[id]/page';
 import MatchingPostDetail from '@/components/matching/MatchingPostDetail';
@@ -121,6 +121,29 @@ it.each(['기록 삭제', '매칭 글 삭제'])('%s 중에 지운 글을 다시 
   await waitFor(() => expect(router.push).toHaveBeenCalled());
   expect(reads).toHaveLength(1);
   expect(screen.queryByText(/찾을 수 없습니다/)).toBeNull();
+});
+
+it('기록을 고친 직후 상세 화면에 옛 기록이 남지 않는다', async () => {
+  const cache = new Map();
+  const load = async (url: string) => (await fetch(url)).json();
+  const Detail = () => {
+    const { data } = useSWR<{ record: GameRecord }>('/api/records/x1', load);
+    return <p data-testid="notes">{data ? data.record.notes ?? '예전' : 'loading'}</p>;
+  };
+  const app = (children: React.ReactNode) => <SWRConfig value={{ provider: () => cache }}>{children}</SWRConfig>;
+  const realFetch = fetch;
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    if (init?.method !== 'PUT') return realFetch(url, init);
+    version++;
+    return Response.json({ record: { ...record, notes: '고침' } });
+  });
+  const view = render(app(<><Detail /><RecordSaver /></>)); // 수정 화면: 방금 불러온 기록 위에 폼이 있다
+  await waitFor(() => expect(screen.getByTestId('notes').textContent).toBe('예전'));
+  await click('기록 저장');
+  await waitFor(() => expect(version).toBe(2));
+  await act(async () => {});
+  view.rerender(app(<div><Detail /></div>)); // 2초 안에 상세 화면으로 이동
+  expect(screen.getByTestId('notes').textContent).toBe('고침');
 });
 
 it('조회하지 않는 상태를 로딩으로 알리지 않는다', () => {

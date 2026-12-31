@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useReducer, useState } from 'react';
+import { useSWRConfig } from 'swr';
 import type { User } from '@supabase/supabase-js';
 import type { ToastType } from '@/contexts/ToastContext';
 import type {
@@ -179,6 +180,7 @@ export default function useRecordForm({
   prefillDistrict,
 }: UseRecordFormArgs) {
   const refreshLists = useRefreshLists();
+  const { mutate } = useSWRConfig();
   const [state, dispatch] = useReducer(recordFormReducer, initialData, createInitialState);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -280,6 +282,8 @@ export default function useRecordForm({
           throw new Error(data.error || '기록 저장에 실패했습니다.');
         }
 
+        // 이어서 열리는 상세 화면과 다시 여는 수정 폼이 고치기 전 기록을 쓰지 않게 한다.
+        void mutate(`/api/records/${data.record.id}`, { record: data.record }, { revalidate: false });
         void refreshLists('records');
         showToast(
           mode === 'create' ? '경기 기록이 저장되었습니다.' : '경기 기록이 수정되었습니다.',
@@ -320,6 +324,7 @@ export default function useRecordForm({
       showToast,
       onSuccess,
       refreshLists,
+      mutate,
     ]
   );
 
