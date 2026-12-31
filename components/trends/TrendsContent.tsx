@@ -62,6 +62,11 @@ const fetcher = async (url: string) => {
   }
 };
 
+const BASIS_NOTE: Record<RateBasis, string> = {
+  full: '예약 기간인 회차 가운데 마감된 비율입니다. 서울시 자료가 하루 두 번만 바뀌어 시간대별 차이는 실제보다 작게 나올 수 있습니다.',
+  notOpen: '접수 중이 아닌 회차의 비율입니다. 마감된 회차뿐 아니라 접수 전이거나 이미 끝난 회차도 포함하므로 경쟁률과는 다릅니다.',
+};
+
 const PERIOD_OPTIONS = [7, 14, 30] as const;
 
 export default function TrendsContent() {
@@ -114,9 +119,7 @@ export default function TrendsContent() {
             {isNeoBrutalism ? '📊 예약 현황 추이' : '예약 현황 추이'}
           </h1>
           <p className={themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')}>
-            {data?.basis === 'full'
-              ? '예약 기간인 회차 가운데 마감된 비율입니다. 서울시 자료가 하루 두 번만 바뀌어 시간대별 차이는 실제보다 작게 나올 수 있습니다.'
-              : '접수 중이 아닌 회차의 비율입니다. 마감된 회차뿐 아니라 접수 전이거나 이미 끝난 회차도 포함하므로 경쟁률과는 다릅니다.'}
+            접수 현황이 요일별·날짜별로 어떻게 달라지는지 확인하세요
           </p>
         </div>
 
@@ -185,6 +188,7 @@ export default function TrendsContent() {
                   </h2>
                 </div>
                 <div className="p-5">
+                  <p className={`mb-4 text-xs ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')}`}>{BASIS_NOTE[heatmapData.basis ?? 'notOpen']}</p>
                   <HeatmapChart data={heatmapData.heatmap} rateLabel={heatmapData.basis === 'full' ? '마감률' : '접수 중이 아닌 회차'} />
                 </div>
 
@@ -253,6 +257,7 @@ export default function TrendsContent() {
                   </h2>
                 </div>
                 <div className="p-5">
+                  <p className={`mb-4 text-xs ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')}`}>{BASIS_NOTE[data.basis ?? 'notOpen']}</p>
                   <TrendTimeline trends={data.dailyTrends} isNeoBrutalism={isNeoBrutalism} />
                 </div>
               </div>

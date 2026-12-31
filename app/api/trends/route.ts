@@ -23,15 +23,19 @@ interface HeatmapRow {
   sample_count: number;
 }
 
-/** 접수 중이거나 마감된 회차 가운데 마감된 비율. 기록이 모자라면 null. */
+/**
+ * 접수 중이거나 마감된 회차 가운데 마감된 비율. 기록이 모자라면 null.
+ * 고른 기간이나 지역에 따라 계산 방식이 달라지지 않도록, 충분한지는 서울 전체의 최근 기록으로 정한다.
+ */
 async function fetchFullRates(supabase: ReturnType<typeof createAnonSupabaseClient>, since: Date, district: string | null): Promise<FullRateRow[] | null> {
-  const { data, error } = await supabase.rpc('get_full_rates', { p_since: since.toISOString(), ...(district ? { p_district: district } : {}) });
-  if (error) {
-    console.error('Full rates query error:', error);
-    return null;
-  }
-  const rows = ((data ?? []) as FullRateRow[]).filter((row) => row.open_courts + row.full_courts > 0);
-  return new Set(rows.map((row) => row.day)).size >= MIN_FULL_RATE_DAYS ? rows : null;
+  const query = async (from: Date, area: string | null) => {
+    const { data, error } = await supabase.rpc('get_full_rates', { p_since: from.toISOString(), ...(area ? { p_district: area } : {}) });
+    if (error) throw new Error(`Full rates query error: ${error.message}`);
+    return (data ?? []) as FullRateRow[];
+  };
+  const recorded = await query(new Date(Date.now() - 60 * 24 * 60 * 60 * 1000), null);
+  if (new Set(recorded.map((row) => row.day)).size < MIN_FULL_RATE_DAYS) return null;
+  return (await query(since, district)).filter((row) => row.open_courts + row.full_courts > 0);
 }
 
 function sumRates(rows: FullRateRow[], keyOf: (row: FullRateRow) => string) {
@@ -56,6 +60,15 @@ interface HeatmapInsights {
 }
 
 export async function GET(request: NextRequest) {
+  try {
+    return await getTrends(request);
+  } catch (error) {
+    console.error('Trends error:', error);
+    return NextResponse.json({ error: 'Failed to fetch trends' }, { status: 500 });
+  }
+}
+
+async function getTrends(request: NextRequest) {
   const { searchParams } = request.nextUrl;
   const district = searchParams.get('district');
   const days = Math.min(Number(searchParams.get('days')) || 7, 30);
