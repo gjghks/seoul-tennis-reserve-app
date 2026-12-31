@@ -122,6 +122,15 @@ it('캘린더도 더 새 목록의 접수 일정을 쓴다', () => {
   expect(text()).not.toContain('코트 OLD');
 });
 
+it('캘린더는 0시에 끝난 접수를 그날 접수 가능으로 세지 않는다', () => {
+  const ending = (id: string, end: string) => ({ ...court(id, '접수중'), RCPTENDDT: end });
+  render(<CalendarContent courts={[ending('S-MIDNIGHT', '2027-01-01 00:00:00.0'), ending('S-NOON', '2027-01-01 12:00:00.0'), ending('XML-DATE', '2027-01-01 00:00:00.0')]} updatedAt={SAVED_AT} />);
+  fireEvent.click(screen.getAllByText('1')[0]);
+  expect(text()).toContain('코트 S-NOON');
+  expect(text()).toContain('코트 XML-DATE');
+  expect(text()).not.toContain('코트 S-MIDNIGHT');
+});
+
 it('당겨서 새로고침하면 목록을 다시 받는다', async () => {
   render(<TodayContent courts={[]} updatedAt={SAVED_AT} />);
   await act(() => pull.refresh());

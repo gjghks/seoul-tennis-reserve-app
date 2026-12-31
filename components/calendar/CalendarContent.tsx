@@ -13,6 +13,7 @@ import type { SeoulService } from '@/lib/seoulApi';
 import { isCourtAccepting, getStatusLabel } from '@/lib/utils/courtStatus';
 import Link from 'next/link';
 import { getKSTComponents, getKSTDateString, parseKST } from '@/lib/date';
+import { receptionEndMs } from '@/lib/receptionStatus';
 
 const DAY_LABELS = ['일', '월', '화', '수', '목', '금', '토'] as const;
 
@@ -38,9 +39,10 @@ const noSubscription = () => () => {};
 
 function isReceiptOpenOn(court: SeoulService, dateKey: string): boolean {
   const begin = toKSTDateKey(court.RCPTBGNDT);
-  const end = toKSTDateKey(court.RCPTENDDT);
-  if (!begin || !end) return false;
-  return dateKey >= begin && dateKey <= end;
+  const end = receptionEndMs(court);
+  if (!begin || Number.isNaN(end)) return false;
+  // 0시에 끝나는 접수는 그날 열려 있지 않다.
+  return dateKey >= begin && end > parseKST(dateKey).getTime();
 }
 
 function getDotClass(count: number, isNeo: boolean): string {

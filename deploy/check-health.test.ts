@@ -11,7 +11,7 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'health-test-'));
   const fakes = {
     curl: 'case "$*" in *api/trends*) [ -n "$TRENDS" ] || exit 22; echo "$TRENDS";; *api/popular-courts*) [ -n "$POPULAR" ] || exit 22; echo "$POPULAR";; *) exit 22;; esac',
-    docker: 'exit 1', systemctl: 'exit 1', journalctl: 'exit 1', sleep: 'exit 0',
+    docker: '[ "$1" = logs ] || exit 1; echo -e "$LOGS"', systemctl: 'exit 1', journalctl: 'exit 1', sleep: 'exit 0',
   };
   for (const [name, body] of Object.entries(fakes)) {
     writeFileSync(join(dir, name), `#!/bin/bash\n${body}\n`);
@@ -24,13 +24,13 @@ const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toI
 const trends = (at: string | null) => JSON.stringify({ dailyTrends: [{ day: '2026-12-31' }], period: { from: hoursAgo(168), to: hoursAgo(0) }, lastSnapshotAt: at });
 const popular = (at: string | null) => JSON.stringify({ courts: at ? [{ name: '시설' }] : [], updatedAt: at });
 
-function health(TRENDS: string, POPULAR: string) {
+function health(TRENDS: string, POPULAR: string, LOGS = '') {
   const { stdout, status } = spawnSync('bash', [resolve('deploy/check-health.sh')], {
     encoding: 'utf8', timeout: 10_000,
-    env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, HOME: dir, TRENDS, POPULAR },
+    env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, HOME: dir, TRENDS, POPULAR, LOGS },
   });
   const result = (name: string) => stdout.split('\n').find((line) => line.slice(6).trim() === name)?.slice(0, 4).trim();
-  return { snapshots: result('snapshots'), popular: result('popular'), status };
+  return { snapshots: result('snapshots'), popular: result('popular'), official: result('official'), status };
 }
 
 it.each([
@@ -41,5 +41,14 @@ it.each([
   ['시각이 깨짐', trends('어제'), popular('어제'), 'FAIL', 'FAIL'],
   ['앱이 응답하지 않음', '', '', 'FAIL', 'FAIL'],
 ])('통계 작업: %s', (_, trendsBody, popularBody, snapshots, popularResult) => {
-  expect(health(trendsBody, popularBody)).toEqual({ snapshots, popular: popularResult, status: 1 });
+  expect(health(trendsBody, popularBody)).toMatchObject({ snapshots, popular: popularResult, status: 1 });
+});
+
+const bad = '[official-status] 0/20 failed (Error: status badge not found)';
+it.each([
+  ['확인할 코트가 없음', '', 'OK'],
+  ['가끔 실패', [bad, bad, '[official-status] 20/20 ok'].join('\\n'), 'OK'],
+  ['계속 실패', [bad, bad, bad].join('\\n'), 'FAIL'],
+])('공식 페이지 확인: %s', (_, logs, expected) => {
+  expect(health('', '', logs).official).toBe(expected);
 });

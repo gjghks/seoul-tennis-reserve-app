@@ -84,7 +84,7 @@ describe('durable snapshot writes', () => {
       const statuses = (courts: { SVCID: string; SVCSTATNM: string }[]) => ['S-ended', 'S-opened'].map((id) => courts.find((c) => c.SVCID === id)?.SVCSTATNM);
       expect(statuses(await fetchTennisAvailability())).toEqual(['접수종료', '접수중']);
       expect(page).not.toHaveBeenCalled();
-      expect(statuses(await fetchTennisAvailability(undefined, true))).toEqual(['접수종료', '예약마감']);
+      expect(statuses(await fetchTennisAvailability(undefined, new Map()))).toEqual(['접수종료', '예약마감']);
       expect(page).toHaveBeenCalledTimes(1);
       expect(statuses(getCachedTennisData()!.data)).toEqual(['접수종료', '예약마감']);
       expect(statuses((upsert.mock.calls as unknown as [{ snapshot: never[] }][])[0][0].snapshot)).toEqual(['접수중', '안내중']);
@@ -107,6 +107,15 @@ describe('durable snapshot writes', () => {
       await fetchTennisAvailability(5 * 60_000);
       expect(getServedDataMeta().isPartial).toBe(true);
       expect(getCachedTennisData()).toEqual(complete);
+      // 일부만 받은 목록으로는 공식 페이지를 확인하지 않는다.
+      const page = vi.fn();
+      vi.stubGlobal('fetch', page);
+      row.push({ SVCID: 'S-opened', MINCLASSNM: '테니스장', SVCNM: '테니스', AREANM: '중구', SVCSTATNM: '안내중', RCPTBGNDT: '2020-01-01 09:00:00.0', RCPTENDDT: '2099-01-01 09:00:00.0' } as never);
+      body = respond(1500);
+      row.splice(12);
+      await fetchTennisAvailability(5 * 60_000, new Map());
+      expect(page).not.toHaveBeenCalled();
+      vi.unstubAllGlobals();
       await fetchTennisAvailability();
       expect(getServedDataMeta().isPartial).toBe(false);
     } finally {

@@ -45,6 +45,14 @@ scrape_ok() {
   [ "$(grep -c . <<<"$log")" -lt 3 ] || grep -q ' ok$' <<<"$log"
 }
 
+# Official booking pages read by check-alerts (lib/receptionStatus.ts): fail when the last three attempts all failed,
+# e.g. after a page redesign. No line means that no court needed checking.
+official_ok() {
+  local log
+  log=$(docker logs --since 24h "${APP_CONTAINER:-deploy-app-1}" 2>&1 | grep '^\[official-status\]' | tail -3)
+  [ "$(grep -c . <<<"$log")" -lt 3 ] || grep -q ' ok' <<<"$log"
+}
+
 # KMA retires old API versions; the app then answers null without an error. The district is 강남구.
 weather_index_ok() {
   for _ in 1 2 3; do
@@ -73,6 +81,7 @@ check "daily timer"  systemctl is-active seoul-tennis-daily.timer
 check "disk"         disk_free
 check "reboot"       reboot_done
 check "ext. courts"  scrape_ok
+check "official"     official_ok
 check "weather idx"  weather_index_ok
 # Every 6 hours: one missed run is tolerated, two in a row are not.
 check "snapshots"    updated_within /api/trends lastSnapshotAt 13

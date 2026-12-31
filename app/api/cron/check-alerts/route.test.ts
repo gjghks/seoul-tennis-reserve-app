@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const m = vi.hoisted(() => ({ services: [] as unknown[], tables: {} as Record<string, unknown[]>, send: vi.fn(), upsert: vi.fn(), fetch: vi.fn(), stale: false, partial: false, upsertError: null as unknown }));
 vi.mock('@/lib/seoulApi', () => ({
-  fetchTennisAvailability: async (maxAge: number, confirmOpened: boolean) => { m.fetch(maxAge, confirmOpened); return m.services; },
+  fetchTennisAvailability: async (maxAge: number, previous: Map<string, string>) => { m.fetch(maxAge, previous); return m.services; },
   getServedDataMeta: () => ({ isStale: m.stale, isPartial: m.partial }),
 }));
 vi.mock('@/lib/cronAuth', () => ({ verifyCronSecret: () => true }));
@@ -84,7 +84,8 @@ it('asks for data newer than the shared 30-minute cache', async () => {
   reopened();
   await run();
   expect(m.fetch.mock.lastCall?.[0]).toBeLessThanOrEqual(5 * 60_000);
-  expect(m.fetch.mock.lastCall?.[1]).toBe(true); // 막 시작된 접수는 공식 페이지로 확인한다
+  // 새로 열린 코트를 공식 페이지로 확인할 때 이전 상태가 필요하다.
+  expect(m.fetch.mock.lastCall?.[1]).toEqual(new Map([['OLD', '예약마감']]));
 });
 
 it.each(['stale', 'partial'] as const)('neither compares nor records %s data', async (kind) => {

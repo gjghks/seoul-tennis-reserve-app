@@ -66,19 +66,6 @@ export async function GET(request: Request) {
   }
 
   try {
-    const services = await fetchTennisAvailability(MAX_DATA_AGE_MS, true);
-    if (services.length === 0) {
-      return NextResponse.json({ error: 'No data from Seoul API' }, { status: 502 });
-    }
-    // 서울시 API 장애로 옛 데이터를 받았다. 비교하면 이미 마감된 코트를 열렸다고 알리게 된다.
-    // 일부 페이지가 빠진 목록도 비교하지 않는다. 저장한 코트가 없어진 것으로 보고 다른 코트를 알리게 된다.
-    // 상태를 저장하지 않으므로 다음 실행이 이어서 비교한다.
-    const { isStale, isPartial } = getServedDataMeta();
-    if (isStale || isPartial) {
-      console.warn('Check alerts skipped: incomplete Seoul API data', { isStale, isPartial });
-      return NextResponse.json({ ok: true, skipped: 'incomplete-data' });
-    }
-
     const supabase = createServiceRoleClient();
 
     const { data: cacheRows, error: cacheError } = await supabase
@@ -93,6 +80,19 @@ export async function GET(request: Request) {
     const previousStatusMap = new Map<string, string>();
     for (const row of (cacheRows ?? []) as CachedStatusRow[]) {
       previousStatusMap.set(row.svc_id, row.status);
+    }
+
+    const services = await fetchTennisAvailability(MAX_DATA_AGE_MS, previousStatusMap);
+    if (services.length === 0) {
+      return NextResponse.json({ error: 'No data from Seoul API' }, { status: 502 });
+    }
+    // 서울시 API 장애로 옛 데이터를 받았다. 비교하면 이미 마감된 코트를 열렸다고 알리게 된다.
+    // 일부 페이지가 빠진 목록도 비교하지 않는다. 저장한 코트가 없어진 것으로 보고 다른 코트를 알리게 된다.
+    // 상태를 저장하지 않으므로 다음 실행이 이어서 비교한다.
+    const { isStale, isPartial } = getServedDataMeta();
+    if (isStale || isPartial) {
+      console.warn('Check alerts skipped: incomplete Seoul API data', { isStale, isPartial });
+      return NextResponse.json({ ok: true, skipped: 'incomplete-data' });
     }
 
     const now = new Date();
