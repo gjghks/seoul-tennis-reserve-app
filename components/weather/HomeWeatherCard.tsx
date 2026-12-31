@@ -1,5 +1,6 @@
 'use client';
 
+import { resolveUvLabel } from '@/lib/utils/uv';
 import useSWR from 'swr';
 import { useThemeClass } from '@/lib/cn';
 import { precipitationKind, resolveCurrentSky } from '@/lib/utils/sky';
@@ -43,8 +44,7 @@ interface CityWeatherData {
   area: string;
   weather: {
     sensibleTemp: number | null;
-    uvIndex: string;
-    uvIndexLevel: string;
+    uvIndex: number | null;
     sunrise: string;
     sunset: string;
     pcpMsg: string;
@@ -247,16 +247,16 @@ export default function HomeWeatherCard({ nx, ny }: HomeWeatherCardProps) {
           );
         })()}
       </div>
-      {cw && (cw.sunrise || cw.uvIndex) && (
+      {cw && (cw.sunrise || cw.uvIndex !== null) && (
         <div className="flex items-center gap-2 mt-1.5 flex-wrap">
           {cw.sunrise && cw.sunset && (
             <span className="text-[11px] text-white/50">
               🌅 {cw.sunrise} · 🌇 {cw.sunset}
             </span>
           )}
-          {cw.uvIndex && Number.parseInt(cw.uvIndexLevel, 10) >= 3 && (
+          {cw.uvIndex !== null && cw.uvIndex >= 3 && (
             <span className="text-[11px] text-white/50">
-              ☀️ 자외선 {cw.uvIndex}
+              {`☀️ 자외선 ${resolveUvLabel(cw.uvIndex)} (${cw.uvIndex})`}
             </span>
           )}
           {!isRainOrSnow && cw.pcpMsg && (

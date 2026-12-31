@@ -4,6 +4,7 @@ import { Fragment, useState } from 'react';
 import useSWR from 'swr';
 import { useThemeClass } from '@/lib/cn';
 import { forecastIcon, precipitationKind, resolveCurrentSky } from '@/lib/utils/sky';
+import { resolveUvLabel } from '@/lib/utils/uv';
 import { useScrollFade } from '@/lib/hooks/useScrollFade';
 import { AnimatedWeatherIcon } from '@/components/icons/weather';
 import type { AirQualityData } from '@/lib/airQualityApi';
@@ -38,8 +39,7 @@ interface CityDataWeatherResponse {
     windSpeed: number | null;
     weatherTime?: string;
     precipType: string;
-    uvIndex: string;
-    uvIndexLevel: string;
+    uvIndex: number | null;
     uvMsg: string;
     sunrise: string;
     sunset: string;
@@ -93,14 +93,6 @@ function resolveWarning(
   if (dustAlertLevel === '주의보') return `미세먼지 주의보${suffix} 실내 코트를 추천합니다`;
   if (airGrade && isAirQualityBad(airGrade)) return '미세먼지 주의! 실내 코트를 추천합니다';
   return null;
-}
-
-function resolveUvLabel(value: number): string {
-  if (value >= 11) return '위험';
-  if (value >= 8) return '매우높음';
-  if (value >= 6) return '높음';
-  if (value >= 3) return '보통';
-  return '낮음';
 }
 
 /** 자외선 지수(0~11+)를 resolveUvColor가 쓰는 1~5단계로 바꾼다. */
@@ -217,12 +209,9 @@ export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, dis
   const showAirQuality = airData && airData.grade !== '정보없음' && airGradeColor;
 
   const uvData = cityWeather?.weather;
-  // 서울시 자료의 uvIndex는 숫자(0~11+), uvIndexLevel은 '낮음' 같은 단계 이름이다.
-  const uvIndex = Number.parseInt(uvData?.uvIndex ?? '', 10);
-  const showUv = isOutdoor && uvData && Number.isFinite(uvIndex);
-  const uvLevel = uvIndexToLevel(uvIndex);
-  const uvColor = resolveUvColor(uvLevel);
-  const showUvWarning = showUv && uvLevel >= 3 && uvData.uvMsg;
+  const uvIndex = uvData?.uvIndex ?? null;
+  const showUv = isOutdoor && uvIndex !== null;
+  const uvColor = resolveUvColor(uvIndexToLevel(uvIndex ?? 0));
 
   const forecast = uvData?.forecast24h ?? [];
   const hasForecast = forecast.length > 0;
@@ -328,7 +317,7 @@ export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, dis
           )}>
             {`자외선 ${resolveUvLabel(uvIndex)} (${uvIndex})`}
           </span>
-          {showUvWarning && (
+          {uvIndex >= 3 && uvData?.uvMsg && (
             <p className={themeClass(
               'text-[11px] font-bold text-black/60 dark:text-slate-400 flex-1 min-w-0 truncate',
               'text-[11px] text-gray-400 dark:text-slate-500 flex-1 min-w-0 truncate'

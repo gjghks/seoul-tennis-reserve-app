@@ -19,3 +19,14 @@ it('passes on the hourly precipitation type as well as the amount', () => {
   const forecast = [{ TEMP: '-1', SKY_STTS: '흐림', PRECPT_TYPE: '눈', PRECIPITATION: '1.0' }];
   expect(extract({ FCST24HOURS: forecast })?.forecast24h[0]).toMatchObject({ sky: '흐림', precipType: '눈', precipitation: '1.0' });
 });
+
+// 서울시가 2026년 7~8월 사이에 두 값의 자리를 예고 없이 바꿨다.
+it.each([
+  ['now', { UV_INDEX: '3', UV_INDEX_LVL: '보통' }, 3],
+  ['before 2026-08', { UV_INDEX: '보통', UV_INDEX_LVL: '3' }, 3],
+  ['at night', { UV_INDEX: '0', UV_INDEX_LVL: '낮음' }, 0],
+  ['missing', { UV_INDEX: '', UV_INDEX_LVL: '' }, null],
+  ['under maintenance', { UV_INDEX: '점검중', UV_INDEX_LVL: '점검중' }, null],
+])('finds the UV index whichever field holds it: %s', (_, uv, expected) => {
+  expect(extract(uv)?.uvIndex).toBe(expected);
+});

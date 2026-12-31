@@ -557,8 +557,7 @@ export interface CityWeatherInfo {
   pcpMsg: string;
   sunrise: string;
   sunset: string;
-  uvIndex: string;
-  uvIndexLevel: string;
+  uvIndex: number | null;
   uvMsg: string;
   pm25: number | null;
   pm25Index: string;
@@ -596,6 +595,11 @@ export interface CityCongestionInfo {
   forecast: { time: string; level: string; min: number; max: number }[];
 }
 
+/** 자외선 지수(0~11+). 서울시가 숫자와 단계 이름('낮음')의 자리를 바꾼 적이 있어 숫자인 쪽을 쓴다. */
+function readUvIndex({ UV_INDEX, UV_INDEX_LVL }: { UV_INDEX?: string; UV_INDEX_LVL?: string }): number | null {
+  return [UV_INDEX, UV_INDEX_LVL].map((v) => Number.parseInt(v ?? '', 10)).find(Number.isFinite) ?? null;
+}
+
 export function extractWeather(cityData: CityData): CityWeatherInfo | null {
   const weather = cityData.WEATHER_STTS?.[0];
   if (!weather) return null;
@@ -611,8 +615,7 @@ export function extractWeather(cityData: CityData): CityWeatherInfo | null {
     pcpMsg: weather.PCP_MSG,
     sunrise: weather.SUNRISE,
     sunset: weather.SUNSET,
-    uvIndex: weather.UV_INDEX,
-    uvIndexLevel: weather.UV_INDEX_LVL,
+    uvIndex: readUvIndex(weather),
     uvMsg: weather.UV_MSG,
     pm25: parseNumber(weather.PM25),
     pm25Index: weather.PM25_INDEX,

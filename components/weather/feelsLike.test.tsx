@@ -27,7 +27,7 @@ const at = (hours: number) => {
 
 beforeEach(() => {
   kma = { temperature: -10, humidity: 40, rainfall: 0, windSpeed: 2, sky: '맑음' };
-  city = { temp: -10, sensibleTemp: null, humidity: null, windSpeed: null, uvIndex: '', uvIndexLevel: '', uvMsg: '', pcpMsg: '', sunrise: '', sunset: '', precipType: '', forecast24h: [], weatherTime: at(0).weatherTime };
+  city = { temp: -10, sensibleTemp: null, humidity: null, windSpeed: null, uvIndex: null, uvMsg: '', pcpMsg: '', sunrise: '', sunset: '', precipType: '', forecast24h: [], weatherTime: at(0).weatherTime };
 });
 
 it.each(['home', 'detail'] as const)('%s card hides the feels-like temperature when there is none', (card) => {
@@ -101,15 +101,20 @@ it('shows all 24 hours, so snow later in the day is visible', () => {
 });
 
 it.each([
-  ['7', '높음', '모자를 쓰세요'],
-  ['11', '위험', '모자를 쓰세요'],
-  ['4', '보통', null],
-  ['0', '낮음', null],
-])('reads the UV index %s, not the text level, to colour the badge and to warn', (uvIndex, uvIndexLevel, warning) => {
-  city = { ...city, uvIndex, uvIndexLevel, uvMsg: '모자를 쓰세요. 그늘에 머무르세요.' };
-  const { container } = cards.detail();
-  const badge = screen.getByText(`자외선 ${uvIndexLevel} (${uvIndex})`);
-  expect(badge.className.includes('#a3e635')).toBe(Number(uvIndex) < 6);
-  if (warning) expect(container.textContent).toContain(warning);
-  else expect(container.textContent).not.toContain('모자를');
+  [11, '위험'],
+  [7, '높음'],
+  [3, '보통'],
+  [0, '낮음'],
+])('names, colours and warns by the UV index %s', (uvIndex, label) => {
+  city = { ...city, uvIndex, uvMsg: '모자를 쓰세요. 그늘에 머무르세요.' };
+  const { container, unmount } = cards.detail();
+  const badge = screen.getByText(`자외선 ${label} (${uvIndex})`);
+  expect(badge.className.includes('#a3e635')).toBe(uvIndex < 6);
+  expect(container.textContent?.includes('모자를 쓰세요')).toBe(uvIndex >= 3);
+  unmount();
+  expect(cards.home().container.textContent?.includes(`자외선 ${label} (${uvIndex})`)).toBe(uvIndex >= 3);
+});
+
+it('shows no UV line when there is no UV value', () => {
+  expect(cards.detail().container.textContent).not.toContain('자외선');
 });
