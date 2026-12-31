@@ -29,6 +29,8 @@ export function ModeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const stored = localStorage.getItem(MODE_KEY);
     const initial = isValidMode(stored) ? stored : DEFAULT_MODE;
+    // notFound() 페이지에서는 인라인 스크립트가 실행되지 않으므로 여기서도 적용한다.
+    applyMode(resolveDark(initial), initial);
     // Defer state to next frame: the inline script already applied the .dark class
     // pre-paint, so this only settles React state (and avoids sync-setState-in-effect).
     requestAnimationFrame(() => {

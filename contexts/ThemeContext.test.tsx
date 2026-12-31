@@ -70,3 +70,29 @@ it('still switches when the browser blocks storage', async () => {
   fireEvent.click(screen.getByRole('button'));
   expect(box()).toBe('neo');
 });
+
+it.each(['default', 'neo-brutalism'])('sets the page attribute itself when the inline script did not run (%s)', async (stored) => {
+  // notFound() 페이지는 문서를 브라우저에서 새로 만들어 <head>의 인라인 스크립트가 실행되지 않는다.
+  localStorage.setItem('tennis-theme', stored);
+  document.documentElement.removeAttribute('data-theme');
+  await load();
+  expect(document.documentElement.getAttribute('data-theme')).toBe(stored);
+});
+
+it('never puts the default theme on the page while a stored theme is being restored', async () => {
+  localStorage.setItem('tennis-theme', 'default');
+  document.documentElement.setAttribute('data-theme', 'default');
+  const setAttribute = vi.spyOn(document.documentElement, 'setAttribute');
+  await load();
+  expect(setAttribute).not.toHaveBeenCalledWith('data-theme', 'neo-brutalism');
+});
+
+it('follows a theme change made in another tab', async () => {
+  await load();
+  localStorage.setItem('tennis-theme', 'default');
+  act(() => { window.dispatchEvent(new StorageEvent('storage', { key: 'tennis-theme', newValue: 'default' })); });
+  expect(box()).toBe('minimal');
+  expect(document.documentElement.getAttribute('data-theme')).toBe('default');
+  fireEvent.click(screen.getByRole('button'));
+  expect(box()).toBe('neo');
+});

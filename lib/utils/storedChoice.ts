@@ -29,11 +29,21 @@ export function createStoredChoice<T extends string>(key: string, values: readon
     listeners.forEach((listener) => listener());
   };
 
+  // 다른 탭에서 바꾼 값을 따라간다. key가 null이면 저장소 전체를 비운 것이다.
+  const onStorage = (event: StorageEvent) => {
+    if (event.key !== key && event.key !== null) return;
+    current = null;
+    listeners.forEach((listener) => listener());
+  };
+
   const subscribe = (listener: () => void) => {
+    if (listeners.size === 0) window.addEventListener('storage', onStorage);
     listeners.add(listener);
     return () => {
       listeners.delete(listener);
-      if (listeners.size === 0) current = null;
+      if (listeners.size > 0) return;
+      window.removeEventListener('storage', onStorage);
+      current = null;
     };
   };
 
