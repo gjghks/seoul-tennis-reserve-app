@@ -138,13 +138,31 @@ pg_restore --data-only --schema=public --table=reviews -d "<DB URL>" db.dump   #
 `extensions` 스키마(`uuid-ossp`, `pgcrypto`)를 만들고 기본 `public` 스키마를 지운다. 2026-12-30에 이 방식으로 63개 표의 행 수가 운영과 일치함을 확인했다.
 새 Supabase 프로젝트로의 전체 복원은 시험하지 않았다.
 
+## 서버 비밀값 사본
+
+운영자 PC의 `~/.oci/seoul-tennis-secrets-<날짜>.tar.age`. DB 백업과 같은 키로 암호화하며, 평문은 디스크에 남기지 않는다.
+**`.env.production`, `.env.tunnel`, `db.env` 중 하나라도 바꾸면 다시 만든다**(자동으로 갱신되지 않는다).
+운영자 PC에 `age`가 필요하다(`sudo apt-get install age`).
+
+```bash
+set -o pipefail
+KEY=~/.oci/seoul-tennis-backup-age.key
+OUT=~/.oci/seoul-tennis-secrets-$(TZ=Asia/Seoul date +%Y%m%d).tar.age
+# 만들기: 서버에서 암호화한 것만 내려받는다
+ssh ubuntu@<ORACLE_HOST> 'set -o pipefail; tar -C / -cf - opt/seoul-tennis/.env.production opt/seoul-tennis/.env.tunnel home/ubuntu/.config/seoul-tennis-backup | age -R ~/.config/seoul-tennis-backup/age-recipient.txt' > "$OUT.part" && mv "$OUT.part" "$OUT" && chmod 600 "$OUT"
+# 확인: 값 없이 파일 이름만 표시 (파일 5개)
+age -d -i "$KEY" "$OUT" | tar -tvf -
+# 새 서버에 풀기: 기존 파일을 덮어쓴다
+age -d -i "$KEY" "$OUT" | ssh ubuntu@<새 서버> 'tar -C / -xpf -'
+```
+
 ## 서버 새로 만들기 (재해 복구)
 
 1. Oracle Cloud(ap-osaka-1)에서 Ubuntu 24.04 aarch64 A1 인스턴스 생성, 인바운드 22만 허용
 2. `scp deploy/bootstrap.sh` 후 실행 → Docker·fail2ban·자동 보안 업데이트·SSH 하드닝·4GB swap·clone
-3. 재로그인(docker 그룹 반영) 후 `.env.production`(`vercel env pull`/백업에서), `.env.tunnel`(Cloudflare Tunnel 토큰) 배치, `chmod 600`
+3. 재로그인(docker 그룹 반영) 후 운영자 PC에서 비밀값 사본을 푼다([서버 비밀값 사본](#서버-비밀값-사본)). `.env.production`, `.env.tunnel`, `~/.config/seoul-tennis-backup/`이 권한 그대로 놓인다
 4. `deploy/deploy.sh master`
-   - 백업: `sudo apt-get install -y age`, `~/.config/seoul-tennis-backup/` 배치 후
+   - 백업: `sudo apt-get install -y age`, 3번의 `~/.config/seoul-tennis-backup/`이 있는지 확인 후
      `sudo cp deploy/seoul-tennis-backup.{service,timer} /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now seoul-tennis-backup.timer`
    - 알림 확인: `sudo cp deploy/seoul-tennis-alerts.{service,timer} /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now seoul-tennis-alerts.timer`
    - 매일 정리: `sudo cp deploy/seoul-tennis-daily.{service,timer} /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now seoul-tennis-daily.timer`
