@@ -56,4 +56,22 @@ describe('curated court facts', () => {
     expect(court?.DTLCONT).toContain('예약자는 송파구민만 가능');
     expect(court?.DTLCONT).not.toMatch(/송파구민 우선|songpagongdan/);
   });
+
+  it.each(['INDEP_GN001', 'INDEP_GN002', 'INDEP_GN003'])('does not promise a fixed first day for the 강남 application window: %s', (id) => {
+    const text = getIndependentCourts().find(c => c.SVCID === id)?.DTLCONT ?? '';
+    expect(text).toContain('매월 중순~25일 신청 (시작일은 달마다 다르니 공지 확인)');
+    expect(text).not.toContain('19~25일');
+  });
+
+  it('tells who may book 우장산 when, and that the early hours are open to residents for free', () => {
+    const text = getIndependentCourts().find(c => c.SVCID === 'INDEP_GS001')?.DTLCONT ?? '';
+    expect(text).toContain('전월 3번째 금요일 선착순 (강서구민 13:00부터, 그 외 13:20부터)');
+    expect(text).toContain('07:00~09:00 주민 무료 개방 (매일)');
+  });
+
+  it('shows 아차산 open until 23:00', () => {
+    const court = getIndependentCourts().find(c => c.SVCNM.startsWith('아차산'));
+    expect(court?.V_MAX).toBe('23:00');
+    expect(court?.DTLCONT).toContain('06:00~23:00');
+  });
 });
