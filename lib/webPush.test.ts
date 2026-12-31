@@ -1,0 +1,32 @@
+// @vitest-environment node
+import { expect, it } from 'vitest';
+import { getWebPush, isPushEndpoint } from './webPush';
+
+it.each([
+  'https://fcm.googleapis.com/fcm/send/abc',
+  'https://updates.push.services.mozilla.com/wpush/v2/abc',
+  'https://web.push.apple.com/abc',
+  'https://wns2-pn1p.notify.windows.com/w/?token=abc',
+])('accepts the push service %s', (endpoint) => expect(isPushEndpoint(endpoint)).toBe(true));
+
+it.each([
+  'http://fcm.googleapis.com/fcm/send/abc',
+  'https://127.0.0.1/x',
+  'https://169.254.169.254/opc/v2/instance/',
+  'https://fcm.googleapis.com.evil.example/x',
+  'https://evilpush.apple.com.example/x',
+  'https://xpush.apple.com/x',
+  'https://fcm.googleapis.com:8443/x',
+  'https://fcm.googleapis.com@127.0.0.1/x',
+  'not a url',
+])('refuses %s', (endpoint) => expect(isPushEndpoint(endpoint)).toBe(false));
+
+it('never sends to a stored address that is not a push service', async () => {
+  process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY = 'BHc7ZHs8VNPb0nQzEYNQnVbQ7hBQFVsXYDXBPyqGVZ_7n6JZ0q3o5rGp0r2m7g8L0R6vJ9yq2N0uB1c8zv5kq3E';
+  process.env.VAPID_PRIVATE_KEY = 'x';
+  const webpush = (await import('web-push')).default;
+  webpush.setVapidDetails = () => {};
+  await expect(
+    getWebPush().sendNotification({ endpoint: 'https://127.0.0.1/x', keys: { p256dh: 'p', auth: 'a' } }, '{}')
+  ).rejects.toThrow('Unknown push service');
+});

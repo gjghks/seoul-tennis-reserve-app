@@ -4,6 +4,7 @@ import { createRateLimiter } from '@/lib/rateLimit';
 import { requireNickname } from '@/lib/nickname';
 import { TRANSFER_COLUMNS, TRANSFER_PAGE_SIZE, VALID_TRANSFER_STATUSES } from '@/lib/constants/transfers';
 import { parseContact, writeContact } from '@/lib/postContacts';
+import { getKSTDateString } from '@/lib/date';
 import type { TransferStatus } from '@/lib/constants/transfers';
 
 const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 15 });
@@ -124,6 +125,10 @@ export async function POST(request: NextRequest) {
 
     if (!court_name || !district || !play_date || !play_time_start || !title) {
       return NextResponse.json({ error: '필수 정보가 누락되었습니다.' }, { status: 400 });
+    }
+
+    if (String(play_date) < getKSTDateString()) {
+      return NextResponse.json({ error: '지난 날짜로는 글을 올릴 수 없습니다.' }, { status: 400 });
     }
 
     if (typeof title !== 'string' || title.length < 2 || title.length > 100) {

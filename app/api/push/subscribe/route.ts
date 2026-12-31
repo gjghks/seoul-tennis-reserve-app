@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createServerSupabaseClient } from '@/lib/supabaseServer';
+import { createServerSupabaseClient, createServiceRoleClient } from '@/lib/supabaseServer';
+import { isPushEndpoint } from '@/lib/webPush';
 import { createRateLimiter } from '@/lib/rateLimit';
 
 const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 30 });
@@ -89,11 +90,13 @@ export async function POST(request: NextRequest) {
   }
 
   const parsed = parseSubscribeBody(body);
-  if (!parsed) {
+  if (!parsed || !isPushEndpoint(parsed.endpoint)) {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
   }
 
-  const { error } = await supabase
+  // 같은 기기에서 다른 계정이 먼저 등록했으면 그 행은 RLS 때문에 회원 권한으로 바꿀 수 없다.
+  // 주소는 그 브라우저만 아는 값이므로, 지금 로그인한 회원의 것으로 옮긴다.
+  const { error } = await createServiceRoleClient()
     .from('push_subscriptions')
     .upsert(
       {

@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
 const gte = vi.fn();
+const getUser = vi.fn(async (): Promise<unknown> => ({ data: { user: null } }));
 vi.mock('@/lib/rateLimit', () => ({ createRateLimiter: () => async () => ({ success: true, resetTime: 0 }) }));
 vi.mock('@/lib/supabaseServer', () => {
   const query: Record<string, unknown> = {};
@@ -12,7 +13,7 @@ vi.mock('@/lib/supabaseServer', () => {
     return query;
   };
   query.range = async () => ({ data: [], count: 0, error: null });
-  const client = { from: () => query, auth: { getUser: async () => ({ data: { user: null } }) } };
+  const client = { from: () => query, auth: { getUser: () => getUser() } };
   return { createServerSupabaseClient: async () => client, createAnonSupabaseClient: () => client };
 });
 
@@ -24,4 +25,16 @@ it('lists posts from today in KST, not UTC', async () => {
   const res = await GET(new NextRequest('http://localhost/api/matching'));
   expect(res.status).toBe(200);
   expect(gte).toHaveBeenCalledWith('play_date', '2027-01-01');
+});
+
+it('refuses a new post for a day that has already passed in KST', async () => {
+  vi.useFakeTimers({ now: new Date('2026-12-31T15:30:00Z'), toFake: ['Date'] }); // 2027-01-01 00:30 KST
+  getUser.mockResolvedValueOnce({ data: { user: { id: 'me' } }, error: null });
+  const { POST } = await import('./route');
+  const res = await POST(new NextRequest('http://localhost/api/matching', {
+    method: 'POST',
+    body: JSON.stringify({ play_date: '2026-12-31', play_time_start: '10:00', court_name: '코트', district: '중구', match_type: 'singles', title: '한 게임' }),
+  }));
+  expect(res.status).toBe(400);
+  expect(await res.json()).toEqual({ error: '지난 날짜로는 글을 올릴 수 없습니다.' });
 });

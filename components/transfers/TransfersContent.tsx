@@ -7,7 +7,7 @@ import { useThemeClass, cn } from '@/lib/cn';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTransfers } from '@/lib/hooks/useTransfers';
 import { DISTRICTS } from '@/lib/constants/districts';
-import type { TransferStatus } from '@/lib/constants/transfers';
+import { TRANSFER_PAGE_SIZE, type TransferStatus } from '@/lib/constants/transfers';
 import TransferCard from './TransferCard';
 import Skeleton from '@/components/ui/Skeleton';
 import ProfileGate from '@/components/profile/ProfileGate';
@@ -19,12 +19,28 @@ export default function TransfersContent() {
   const [status, setStatus] = useState<TransferStatus>('available');
   const [myMode, setMyMode] = useState(false);
   const [exampleOpen, setExampleOpen] = useState(false);
+  const [offset, setOffset] = useState(0);
 
-  const { transfers, isLoading, mutate } = useTransfers({
+  const { transfers, total, isLoading, error, mutate } = useTransfers({
+    limit: TRANSFER_PAGE_SIZE,
+    offset,
     district: myMode ? undefined : district,
     status: myMode ? undefined : status,
     my: myMode || undefined,
   });
+
+  // 마지막 글이 지워져 지금 쪽이 비면 첫 쪽으로 돌아간다.
+  if (!isLoading && !error && offset > 0 && transfers.length === 0) setOffset(0);
+
+  const currentPage = offset / TRANSFER_PAGE_SIZE + 1;
+  const totalPages = Math.ceil(total / TRANSFER_PAGE_SIZE);
+  const pageButtonClass = cn(
+    'px-3 py-2 text-sm transition-all',
+    themeClass(
+      'border-2 border-black dark:border-[#f1f3f8] rounded-[5px] font-bold disabled:opacity-40 hover:bg-white dark:hover:bg-slate-700 dark:text-slate-100',
+      'border border-gray-300 dark:border-slate-700 rounded-lg disabled:opacity-40 hover:bg-gray-50 dark:hover:bg-slate-700 bg-white dark:bg-slate-800 font-medium text-gray-700 dark:text-slate-200'
+    )
+  );
 
   const handleRefresh = async () => {
     await mutate();
@@ -62,7 +78,7 @@ export default function TransfersContent() {
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => setMyMode(false)}
+                onClick={() => { setMyMode(false); setOffset(0); }}
                 className={cn(
                   'px-4 py-2 rounded-full text-sm font-bold transition-colors',
                   !myMode
@@ -74,7 +90,7 @@ export default function TransfersContent() {
               </button>
               <button
                 type="button"
-                onClick={() => setMyMode(true)}
+                onClick={() => { setMyMode(true); setOffset(0); }}
                 className={cn(
                   'px-4 py-2 rounded-full text-sm font-bold transition-colors',
                   myMode
@@ -91,7 +107,7 @@ export default function TransfersContent() {
           <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
             <button
               type="button"
-              onClick={() => setDistrict('')}
+              onClick={() => { setDistrict(''); setOffset(0); }}
               className={cn(
                 'whitespace-nowrap px-4 py-2 rounded-full text-sm font-bold transition-colors',
                 district === ''
@@ -108,7 +124,7 @@ export default function TransfersContent() {
               <button
                 key={d.slug}
                 type="button"
-                onClick={() => setDistrict(d.nameKo)}
+                onClick={() => { setDistrict(d.nameKo); setOffset(0); }}
                 className={cn(
                   'whitespace-nowrap px-4 py-2 rounded-full text-sm font-bold transition-colors',
                   district === d.nameKo
@@ -127,7 +143,7 @@ export default function TransfersContent() {
           <div className="flex gap-2">
             <button
               type="button"
-              onClick={() => setStatus('available')}
+              onClick={() => { setStatus('available'); setOffset(0); }}
               className={cn(
                 'px-4 py-2 rounded-lg text-sm font-bold flex-1 transition-colors',
                 status === 'available'
@@ -145,7 +161,7 @@ export default function TransfersContent() {
             </button>
             <button
               type="button"
-              onClick={() => setStatus('completed')}
+              onClick={() => { setStatus('completed'); setOffset(0); }}
               className={cn(
                 'px-4 py-2 rounded-lg text-sm font-bold flex-1 transition-colors',
                 status === 'completed'
@@ -163,7 +179,7 @@ export default function TransfersContent() {
             </button>
             <button
               type="button"
-              onClick={() => setStatus('expired')}
+              onClick={() => { setStatus('expired'); setOffset(0); }}
               className={cn(
                 'px-4 py-2 rounded-lg text-sm font-bold flex-1 transition-colors',
                 status === 'expired'
@@ -276,6 +292,13 @@ export default function TransfersContent() {
                   <Skeleton key={i} className="h-40 rounded-xl" />
                 ))}
               </div>
+            ) : error ? (
+              <div className="py-20 text-center" role="alert">
+                <h3 className={cn('text-lg font-bold mb-2', themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100'))}>
+                  {error.message}
+                </h3>
+                <button type="button" onClick={handleRefresh} className={pageButtonClass}>다시 시도</button>
+              </div>
             ) : transfers.length === 0 ? (
               <div className="py-20 text-center">
                 <div className="text-4xl mb-4">🎾</div>
@@ -291,6 +314,20 @@ export default function TransfersContent() {
                 {transfers.map((transfer) => (
                   <TransferCard key={transfer.id} transfer={transfer} />
                 ))}
+              </div>
+            )}
+
+            {!error && totalPages > 1 && (
+              <div className="flex justify-center items-center gap-4 py-8">
+                <button type="button" onClick={() => setOffset(offset - TRANSFER_PAGE_SIZE)} disabled={currentPage === 1} className={pageButtonClass}>
+                  이전
+                </button>
+                <span className={cn('text-sm', themeClass('font-bold dark:text-slate-100', 'text-gray-600 dark:text-slate-400'))}>
+                  {currentPage} / {totalPages}
+                </span>
+                <button type="button" onClick={() => setOffset(offset + TRANSFER_PAGE_SIZE)} disabled={currentPage >= totalPages} className={pageButtonClass}>
+                  다음
+                </button>
               </div>
             )}
           </div>

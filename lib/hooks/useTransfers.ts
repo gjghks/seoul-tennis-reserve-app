@@ -1,7 +1,11 @@
 import useSWR from 'swr';
 import type { CourtTransfer, TransferStatus } from '@/lib/constants/transfers';
 
-const fetcher = (url: string) => fetch(url).then(res => res.json());
+const fetcher = async (url: string) => {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('양도글을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.');
+  return res.json();
+};
 
 interface UseTransfersOptions {
   limit?: number;

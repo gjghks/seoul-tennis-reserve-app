@@ -1,15 +1,16 @@
 // @vitest-environment node
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
 const rpc = vi.fn();
 const push = vi.fn();
 const getUser = vi.fn();
+const from = vi.fn();
 vi.mock('@/lib/rateLimit', () => ({ createRateLimiter: () => async () => ({ success: true, resetTime: 0 }) }));
 vi.mock('@/lib/pushNotification', () => ({ sendPushToUser: (...args: unknown[]) => push(...args) }));
-vi.mock('@/lib/supabaseServer', () => ({ createServerSupabaseClient: async () => ({ rpc, auth: { getUser } }) }));
+vi.mock('@/lib/supabaseServer', () => ({ createServerSupabaseClient: async () => ({ rpc, from, auth: { getUser } }) }));
 
-import { DELETE, PATCH } from './route';
+import { DELETE, PATCH, POST } from './route';
 
 const context = { params: Promise.resolve({ id: 'post-1' }) };
 const patch = (body: unknown) =>
@@ -55,4 +56,16 @@ it('withdraws in one step', async () => {
   expect(rpc).toHaveBeenCalledWith('match_withdraw_application', { p_post: 'post-1' });
   rpc.mockResolvedValue({ data: null, error: { message: 'not_found' } });
   expect((await withdraw()).status).toBe(404);
+});
+
+afterEach(() => vi.useRealTimers());
+
+it('refuses an application once the play date has passed in KST', async () => {
+  vi.useFakeTimers({ now: new Date('2026-12-31T15:30:00Z'), toFake: ['Date'] }); // 2027-01-01 00:30 KST
+  const query = { select: () => query, eq: () => query, single: async () => ({ data: { author_id: 'author', status: 'open', play_date: '2026-12-31' } }) };
+  from.mockReturnValue(query);
+  const res = await POST(new NextRequest('http://localhost/api/matching/post-1/apply', { method: 'POST', body: '{}' }), context);
+  expect(res.status).toBe(400);
+  expect(await res.json()).toEqual({ error: '모집이 마감된 매칭 글입니다.' });
+  expect(from).toHaveBeenCalledTimes(1);
 });

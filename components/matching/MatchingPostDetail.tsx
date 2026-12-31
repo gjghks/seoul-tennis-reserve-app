@@ -16,7 +16,7 @@ import {
 } from '@/lib/constants/matching';
 import { MATCH_TYPE_LABELS } from '@/lib/constants/tennis';
 import { CONTACT_TYPE_LABELS } from '@/lib/constants/transfers';
-import { getKSTComponents } from '@/lib/date';
+import { getKSTComponents, getKSTDateString } from '@/lib/date';
 
 async function errorMessage(res: Response, fallback: string): Promise<string> {
   const body = await res.json().catch(() => null);
@@ -65,6 +65,7 @@ export default function MatchingPostDetail({ id }: { id: string }) {
 
   const isAuthor = user?.id === post.author_id;
   const isFull = post.accepted_count >= post.max_participants;
+  const isPast = post.play_date < getKSTDateString();
 
   const { month, day, weekday } = getKSTComponents(post.play_date);
   const formattedDate = `${month}.${day}(${'일월화수목금토'[weekday]})`;
@@ -343,7 +344,7 @@ export default function MatchingPostDetail({ id }: { id: string }) {
             {post.status === 'open' && (
               <button type="button" onClick={() => handleUpdateStatus('closed')} disabled={isUpdatingStatus} className={cn('px-4 py-2 text-sm', themeClass('bg-[#ffc400] font-black border-2 border-black rounded-[5px]', 'bg-yellow-100 text-yellow-800 font-bold rounded-lg'))}>모집 마감</button>
             )}
-            {post.status === 'closed' && !isFull && (
+            {post.status === 'closed' && !isFull && !isPast && (
               <button type="button" onClick={() => handleUpdateStatus('open')} disabled={isUpdatingStatus} className={cn('px-4 py-2 text-sm', themeClass('bg-[#22c55e] font-black border-2 border-black rounded-[5px]', 'bg-green-100 text-green-800 font-bold rounded-lg'))}>모집 재개</button>
             )}
             {(post.status === 'open' || post.status === 'closed') && (
@@ -447,7 +448,7 @@ export default function MatchingPostDetail({ id }: { id: string }) {
                   신청 취소
                 </button>
               </div>
-            ) : post.status !== 'open' || isFull ? (
+            ) : post.status !== 'open' || isFull || isPast ? (
               <div className="text-center py-4">
                 <div className={cn('text-xl', themeClass('font-black text-black dark:text-slate-100', 'font-bold text-gray-900 dark:text-slate-100'))}>
                   모집이 마감되었습니다

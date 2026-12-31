@@ -3,6 +3,7 @@ import { createServerSupabaseClient } from '@/lib/supabaseServer';
 import { createRateLimiter } from '@/lib/rateLimit';
 import { requireNickname } from '@/lib/nickname';
 import { sendPushToUser } from '@/lib/pushNotification';
+import { getKSTDateString } from '@/lib/date';
 
 const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 10 });
 
@@ -58,7 +59,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
   const { data: post } = await supabase
     .from('match_posts')
-    .select('author_id, status, accepted_count, max_participants')
+    .select('author_id, status, play_date')
     .eq('id', postId)
     .single();
 
@@ -76,7 +77,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     );
   }
 
-  if (post.status !== 'open') {
+  if (post.status !== 'open' || post.play_date < getKSTDateString()) {
     return NextResponse.json(
       { error: '모집이 마감된 매칭 글입니다.' },
       { status: 400 }

@@ -3,6 +3,7 @@ import { createServerSupabaseClient } from '@/lib/supabaseServer';
 import { createRateLimiter } from '@/lib/rateLimit';
 import { VALID_MATCH_TYPES } from '@/lib/constants/tennis';
 import { MATCH_POST_COLUMNS, VALID_MATCH_SKILL_FILTERS } from '@/lib/constants/matching';
+import { getKSTDateString } from '@/lib/date';
 import { parseContact, readContact, writeContact, type PostContact } from '@/lib/postContacts';
 
 const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 10 });
@@ -147,6 +148,10 @@ export async function PUT(request: NextRequest, context: RouteContext) {
         { error: '필수 정보가 누락되었습니다.' },
         { status: 400 }
       );
+    }
+
+    if (status === 'open' && String(play_date) < getKSTDateString()) {
+      return NextResponse.json({ error: '경기 날짜가 지나 모집을 열 수 없습니다.' }, { status: 400 });
     }
 
     if (!VALID_MATCH_TYPES.includes(match_type)) {

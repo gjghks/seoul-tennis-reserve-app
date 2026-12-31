@@ -168,6 +168,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (String(play_date) < getKSTDateString()) {
+      return NextResponse.json({ error: '지난 날짜로는 글을 올릴 수 없습니다.' }, { status: 400 });
+    }
+
     if (!VALID_MATCH_TYPES.includes(match_type)) {
       return NextResponse.json(
         { error: '올바르지 않은 경기 유형입니다.' },
