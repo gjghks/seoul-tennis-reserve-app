@@ -88,14 +88,29 @@ it('이미 접수중이던 코트와 외부 행은 확인하지 않는다', asyn
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
-it('서버가 다시 시작된 뒤 페이지를 읽지 못하면 이전 상태를 지키고, 한 시간 넘게 못 읽으면 자료를 따른다', async () => {
+it('서버가 다시 시작된 뒤 페이지를 읽지 못하면 이전 상태를 지킨다. 계속 못 읽으면 자료가 접수중인 코트만 자료를 따른다', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('timeout'); }));
-  for (const court of [opened(), reopened()]) {
-    await confirmOpenedCourts([court], FULL);
-    expect(statusOf(court)).toBe('예약마감');
-  }
-  await confirmOpenedCourts([opened()], new Map([['S1', '안내중']]));
-  vi.setSystemTime(Date.now() + 61 * 60_000);
-  await confirmOpenedCourts([reopened()], FULL);
-  expect(statusOf(reopened())).toBe('접수중');
+  const courts = [reopened('S1'), opened('S2')];
+  const full = new Map([['S1', '예약마감'], ['S2', '예약마감']]);
+  vi.setSystemTime(Date.now() + 8 * 60 * 60_000); // 밤새 쉰 시간은 실패로 세지 않는다
+  for (let run = 0; run < 6; run++) await confirmOpenedCourts(courts, full);
+  expect(resolveStatuses(courts).map((c) => c.SVCSTATNM)).toEqual(['예약마감', '예약마감']);
+  await confirmOpenedCourts(courts, full);
+  expect(resolveStatuses(courts).map((c) => c.SVCSTATNM)).toEqual(['접수중', '예약마감']);
+});
+
+it('시간 안에 다 읽지 못하면 남은 코트는 열렸다고 하지 않고 다음 실행에서 먼저 읽는다', async () => {
+  const seen: string[] = [];
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    seen.push(url.split('=')[1]);
+    vi.setSystemTime(Date.now() + 4_000);
+    return new Response(page('예약마감'));
+  }));
+  const courts = Array.from({ length: 20 }, (_, i) => opened(`S${i}`));
+  await confirmOpenedCourts(courts, new Map());
+  const first = seen.splice(0);
+  expect(first.length).toBeLessThan(20);
+  expect(resolveStatuses(courts).some((c) => c.SVCSTATNM === '접수중')).toBe(false);
+  await confirmOpenedCourts(courts, new Map());
+  expect(seen.slice(0, 20 - first.length).some((id) => first.includes(id))).toBe(false);
 });

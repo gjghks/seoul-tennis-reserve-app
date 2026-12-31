@@ -10,13 +10,14 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const PAGE_URL = 'https://yeyak.seoul.go.kr/web/reservation/selectReservView.do?rsv_svc_id=';
 const PAGE_TIMEOUT_MS = 5_000;
 const PAGES_AT_ONCE = 4;
-const MAX_PAGES = 60;
-// 페이지를 이만큼 계속 읽지 못하면 확인을 포기하고 서울시 자료를 그대로 쓴다.
-const GIVE_UP_MS = 60 * 60 * 1000;
+// 한 번 실행에서 페이지를 읽는 시간. check-alerts는 90초 안에 끝나야 한다.
+const READ_BUDGET_MS = 40_000;
+// 이만큼 연속으로 한 페이지도 읽지 못하면 새로 열렸다는 서울시 자료를 확인 없이 믿는다.
+const GIVE_UP_AFTER_RUNS = 6;
 
 // 라우트마다 모듈이 따로 실릴 수 있어 프로세스 전체에서 함께 쓴다. 서버는 한 대다.
-const store = globalThis as typeof globalThis & { __officialStatuses?: { byId: Map<string, string>; failingSince: number | null } };
-const state = (store.__officialStatuses ??= { byId: new Map(), failingSince: null });
+const store = globalThis as typeof globalThis & { __officialStatuses?: { byId: Map<string, string>; readAt: Map<string, number>; failedRuns: number } };
+const state = (store.__officialStatuses ??= { byId: new Map(), readAt: new Map(), failedRuns: 0 });
 const official = state.byId;
 
 const toMs = (value: string | undefined) => (value ? parseKST(value).getTime() : NaN);
@@ -75,38 +76,46 @@ export async function confirmOpenedCourts(courts: SeoulService[], previous: Read
   const targets = courts.filter((court) => court.SVCID.startsWith('S') && !hasEnded(court, now) && (
     isOpenedSinceUpdate(court, now) ||
     (court.SVCSTATNM === '접수중' && previous.size > 0 && previous.get(court.SVCID) !== '접수중')
-  )).map((court) => court.SVCID);
-  for (const id of official.keys()) if (!targets.includes(id)) official.delete(id);
+  ));
+  const ids = new Set(targets.map((court) => court.SVCID));
+  for (const id of official.keys()) if (!ids.has(id)) official.delete(id);
+  for (const id of state.readAt.keys()) if (!ids.has(id)) state.readAt.delete(id);
   if (targets.length === 0) {
-    state.failingSince = null;
+    state.failedRuns = 0;
     return;
   }
 
   // 먼저 이전 상태로 채운다. 서버가 다시 시작된 뒤 페이지를 읽지 못해도 마감된 코트를 열렸다고 알리지 않는다.
-  const gaveUp = state.failingSince !== null && now - state.failingSince >= GIVE_UP_MS;
-  for (const id of targets) {
-    const known = previous.get(id);
-    if (gaveUp) official.delete(id);
-    else if (!official.has(id) && known && known !== '안내중') official.set(id, known);
+  const gaveUp = state.failedRuns >= GIVE_UP_AFTER_RUNS;
+  for (const { SVCID, SVCSTATNM } of targets) {
+    const known = previous.get(SVCID);
+    if (gaveUp && SVCSTATNM === '접수중') official.delete(SVCID);
+    else if (!official.has(SVCID) && known && known !== '안내중') official.set(SVCID, known);
   }
 
-  const ids = targets.slice(0, MAX_PAGES);
+  // 오래 확인하지 않은 코트부터 읽는다.
+  const queue = [...ids].sort((a, b) => (state.readAt.get(a) ?? 0) - (state.readAt.get(b) ?? 0));
   let read = 0;
+  let next = 0;
   let reason = '';
-  for (let i = 0; i < ids.length; i += PAGES_AT_ONCE) {
-    const batch = ids.slice(i, i + PAGES_AT_ONCE);
+  while (next < queue.length && Date.now() - now < READ_BUDGET_MS) {
+    const batch = queue.slice(next, next + PAGES_AT_ONCE);
     const results = await Promise.allSettled(batch.map(readOfficialStatus));
     let batchRead = 0;
     results.forEach((result, j) => {
       if (result.status === 'fulfilled') {
         official.set(batch[j], result.value);
+        state.readAt.set(batch[j], Date.now());
         batchRead++;
       } else reason = String(result.reason);
     });
     read += batchRead;
     if (batchRead === 0) break; // 사이트 장애로 보고 다음 실행에서 다시 시도한다.
+    next += PAGES_AT_ONCE;
   }
-  state.failingSince = read > 0 ? null : (state.failingSince ?? now);
+  // 페이지는 읽히는데 차례가 오지 않은 코트는 확인할 때까지 열렸다고 하지 않는다.
+  if (read > 0) for (const id of queue.slice(next)) if (!official.has(id)) official.set(id, '안내중');
+  state.failedRuns = read > 0 ? 0 : state.failedRuns + 1;
   // deploy/check-health.sh가 이 줄을 읽는다.
-  console.log(`[official-status] ${read}/${targets.length} ${read > 0 ? 'ok' : 'failed'}${reason && ` (${reason})`}`);
+  console.log(`[official-status] ${read}/${queue.length} ${read > 0 ? 'ok' : 'failed'}${reason && ` (${reason})`}`);
 }
