@@ -445,14 +445,6 @@ describe('getDistrictRank', () => {
     expect(getDistrictRank(stats, '없는구', 'totalCourts')).toBe(0);
   });
 
-  it('does not reorder for non-numeric keys (stable order, returns original index)', () => {
-    const stats = buildStats();
-    // 'nameKo' is a string key -> comparator returns 0 -> original order preserved
-    expect(getDistrictRank(stats, '강남구', 'nameKo')).toBe(1);
-    expect(getDistrictRank(stats, '송파구', 'nameKo')).toBe(2);
-    expect(getDistrictRank(stats, '강동구', 'nameKo')).toBe(3);
-  });
-
   it('does not mutate the input districts array', () => {
     const stats = buildStats();
     const before = stats.districts.map(d => d.nameKo);

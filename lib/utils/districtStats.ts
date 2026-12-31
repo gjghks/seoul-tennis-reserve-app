@@ -14,8 +14,9 @@ export interface DistrictGuideStats {
   /**
    * 예약할 수 있는 시설이 없는 이유. 있거나 현황을 모르면 null.
    * full: 자리가 다 참, preparing: '안내중'(접수 기간 안이어도 아직 받지 않을 수 있음), closed: 그 밖(접수종료 등)
+   * noneToday: 현황을 아는 곳이 외부 시설뿐. 외부 시설의 '예약마감'은 오늘 자리가 없다는 뜻일 뿐이다.
    */
-  unavailableReason: 'full' | 'preparing' | 'closed' | null;
+  unavailableReason: 'full' | 'fullAndPreparing' | 'preparing' | 'closed' | 'noneToday' | null;
   /** 예약 현황을 아는 시설 수 (예약 가능률의 분모) */
   ratedCourts: number;
   freeCourts: number;
@@ -115,10 +116,14 @@ export function computeDistrictStats(services: SeoulService[]): DistrictGuideSta
     }
   }
 
-  const hasStatus = (status: string) => services.some(s => s.SVCSTATNM === status);
+  const seoulStatuses = services.filter(s => !isIndependentCourt(s.SVCID)).map(s => s.SVCSTATNM);
+  const isFull = seoulStatuses.includes('예약마감');
+  const isPreparing = seoulStatuses.includes('안내중');
   const unavailableReason = available > 0 || rated === 0 ? null
-    : hasStatus('예약마감') ? 'full'
-    : hasStatus('안내중') ? 'preparing'
+    : seoulStatuses.length === 0 ? 'noneToday'
+    : isFull && isPreparing ? 'fullAndPreparing'
+    : isFull ? 'full'
+    : isPreparing ? 'preparing'
     : 'closed';
 
   const district = services[0]?.AREANM || '';
@@ -191,16 +196,12 @@ export function computeAllDistrictStats(allServices: SeoulService[], updatedAt: 
   };
 }
 
-export function getDistrictRank(stats: AllDistrictStats, districtNameKo: string, key: keyof DistrictGuideStats): number {
-  const sorted = [...stats.districts].sort((a, b) => {
-    const aVal = a[key];
-    const bVal = b[key];
-    if (typeof aVal === 'number' && typeof bVal === 'number') {
-      return bVal - aVal;
-    }
-    return 0;
-  });
-  return sorted.findIndex(d => d.nameKo === districtNameKo) + 1;
+/** 값이 큰 순서의 순위. 값이 같으면 순위도 같다. 없는 구는 0. */
+export function getDistrictRank(stats: AllDistrictStats, districtNameKo: string, key: 'totalCourts' | 'availableCourts' | 'freeCourts' | 'competitionRate'): number {
+  const target = stats.districts.find(d => d.nameKo === districtNameKo);
+  if (!target) return 0;
+  const value = target[key] ?? -1;
+  return stats.districts.filter(d => (d[key] ?? -1) > value).length + 1;
 }
 
 export function getCompetitionLabel(rate: number | null): string {

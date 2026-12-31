@@ -12,10 +12,13 @@ import {
   getDistrictRank,
 } from '@/lib/utils/districtStats';
 
+const CHECK_OPENING = '접수 시작 시각은 예약 사이트에서 확인해 주세요.';
 const UNAVAILABLE_REASONS = {
-  full: '접수한 회차는 모두 마감되었습니다.',
-  preparing: '아직 예약을 받지 않는 회차가 있습니다. 접수 시작 시각은 예약 사이트에서 확인해 주세요.',
-  closed: '지금 접수 중인 회차가 없습니다. 다음 접수를 기다려 주세요.',
+  full: '접수 중이던 회차는 모두 마감되었습니다.',
+  fullAndPreparing: `접수 중이던 회차는 모두 마감되었고, 아직 예약을 받지 않는 회차가 있습니다. ${CHECK_OPENING}`,
+  preparing: `아직 예약을 받지 않는 회차가 있습니다. ${CHECK_OPENING}`,
+  closed: '서울시 공공서비스예약에는 지금 접수 중인 회차가 없습니다.',
+  noneToday: '오늘 예약할 수 있는 자리가 없습니다.',
 } as const;
 
 interface GuideContentProps {
@@ -114,23 +117,27 @@ export default function GuideContent({ district, savedStats }: GuideContentProps
           </h2>
           <div className={`space-y-3 text-sm leading-relaxed ${themeClass('text-black/80 dark:text-slate-300', 'text-gray-700 dark:text-slate-200')}`}>
             <p>
-              <strong>{stat.nameKo}</strong>에는 총 <strong>{stat.totalCourts}곳</strong>의 공공 테니스장이 운영되고 있으며,
-              서울 {totalDistricts}개 구 중 <strong>{facilityRank}번째</strong>로 시설이{' '}
-              {facilityRank <= Math.ceil(totalDistricts / 3) ? '많습니다' :
-               facilityRank <= Math.ceil(totalDistricts * 2 / 3) ? '있습니다' : '적은 편입니다'}.
+              <strong>{stat.nameKo}</strong>에는 총 <strong>{stat.totalCourts}곳</strong>의 공공 테니스장이 운영되고 있습니다.{' '}
+              시설이 많은 순서로 서울 {totalDistricts}개 구 중 <strong>{facilityRank}번째</strong>이며, 서울 평균({avg.totalCourts}곳)
+              {stat.totalCourts > avg.totalCourts ? '보다 많습니다.' :
+               stat.totalCourts < avg.totalCourts ? '보다 적습니다.' :
+               '과 비슷합니다.'}
             </p>
 
             {stat.availableRate === null ? (
               <p>이 지역 시설의 예약 현황은 각 시설의 예약 사이트에서 확인해 주세요.</p>
             ) : (
             <p>
-              {updatedAt} 기준 예약 가능한 시설은 <strong>{stat.availableCourts}곳</strong>으로
+              {updatedAt} 기준 예약 가능한 시설은{' '}
+              {stat.ratedCourts < stat.totalCourts && `현황을 알 수 있는 ${stat.ratedCourts}곳 중 `}
+              <strong>{stat.availableCourts}곳</strong>으로
               예약 가능률은 <strong>{stat.availableRate}%</strong>입니다.
               서울 평균({avg.availableRate}%)
               {stat.availableRate > avg.availableRate ? '보다 높습니다.' :
                stat.availableRate < avg.availableRate ? '보다 낮습니다.' :
                '와 비슷한 수준입니다.'}
               {stat.unavailableReason && ` ${UNAVAILABLE_REASONS[stat.unavailableReason]}`}
+              {stat.externalCourts > 0 && ` 외부 예약 시설 ${stat.externalCourts}곳의 다른 날짜나 현황은 각 시설의 예약 사이트에서 확인해 주세요.`}
             </p>
             )}
 
@@ -195,6 +202,8 @@ export default function GuideContent({ district, savedStats }: GuideContentProps
               <span className="shrink-0">💡</span>
               {stat.hasExternalOnly ? (
                 <span>각 자치구 시설관리공단 예약 시스템에서 직접 예약해야 합니다. 서울 테니스에서 해당 예약 사이트로 바로 이동할 수 있습니다.</span>
+              ) : stat.externalCourts > 0 ? (
+                <span>시설에 따라 서울시 공공서비스예약 시스템 또는 각 시설의 예약 사이트에서 직접 예약해야 합니다. 서울 테니스에서 예약 페이지로 바로 이동할 수 있습니다.</span>
               ) : (
                 <span>서울시 공공서비스예약 시스템에서 직접 예약해야 합니다. 서울 테니스에서 예약 페이지로 바로 이동할 수 있습니다.</span>
               )}

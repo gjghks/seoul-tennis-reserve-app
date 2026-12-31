@@ -61,7 +61,7 @@ it('예약 현황을 아는 외부 시설만 예약 가능률에 넣는다', () 
   const external = (id: string, status: string) => court(id, status, '은평구');
   const stats = computeAllDistrictStats([external('INDEP_1', '접수중'), external('INDEP_2', '예약마감'), external('INDEP_3', '외부예약')], SAVED_AT);
   render(<GuideContent district="eunpyeong-gu" savedStats={stats} />);
-  expect(text()).toContain('예약 가능한 시설은 1곳으로 예약 가능률은 50%');
+  expect(text()).toContain('예약 가능한 시설은 현황을 알 수 있는 2곳 중 1곳으로 예약 가능률은 50%');
 });
 
 it('예약 현황을 모르는 시설뿐이면 0%나 경쟁이 치열하다고 하지 않는다', () => {
@@ -77,7 +77,8 @@ it('예약 현황을 모르는 시설뿐이면 0%나 경쟁이 치열하다고 �
 it.each([
   ['접수가 끝난 회차뿐이면', ['접수종료', '접수종료'], '지금 접수 중인 회차가 없습니다'],
   ['안내중인 회차가 있으면', ['접수종료', '안내중'], '아직 예약을 받지 않는 회차가 있습니다'],
-  ['자리가 다 찼으면', ['접수종료', '안내중', '예약마감'], '접수한 회차는 모두 마감되었습니다'],
+  ['자리가 다 찼으면', ['접수종료', '예약마감'], '접수 중이던 회차는 모두 마감되었습니다.'],
+  ['마감된 회차와 안내중인 회차가 함께 있으면', ['예약마감', '안내중'], '모두 마감되었고, 아직 예약을 받지 않는 회차가 있습니다'],
 ])('예약 가능한 곳이 없을 때 %s 그 이유를 말하고, 마감된 적이 없으면 치열하다고 하지 않는다', (_, statuses, reason) => {
   const stats = computeAllDistrictStats([...statuses.map((s, i) => court(`S${i}`, s)), court('G', '접수중', '강남구')], SAVED_AT);
   render(<GuideContent district="jung-gu" savedStats={stats} />);
@@ -86,10 +87,30 @@ it.each([
   expect(text().includes('치열')).toBe(statuses.includes('예약마감'));
 });
 
-it('외부 시설이 모두 마감이면 마감되었다고 말한다', () => {
+// 외부 시설의 '예약마감'은 오늘 자리가 없다는 뜻이다. 다른 날짜는 비어 있을 수 있다.
+it('외부 시설의 마감은 오늘 자리로만 말하고 예약 사이트를 안내한다', () => {
   const stats = computeAllDistrictStats([court('INDEP_1', '예약마감', '동대문구'), court('G', '접수중', '강남구')], SAVED_AT);
   render(<GuideContent district="dongdaemun-gu" savedStats={stats} />);
-  expect(text()).toContain('접수한 회차는 모두 마감되었습니다');
+  expect(text()).toContain('오늘 예약할 수 있는 자리가 없습니다');
+  expect(text()).toContain('외부 예약 시설 1곳의 다른 날짜나 현황은 각 시설의 예약 사이트에서');
+  expect(text()).not.toContain('마감');
+});
+
+it('현황을 모르는 시설이 섞여 있으면 몇 곳 중 몇 곳인지와 두 가지 예약 방법을 알려준다', () => {
+  const stats = computeAllDistrictStats([court('S1', '접수중'), court('INDEP_1', '외부예약'), court('INDEP_2', '외부예약')], SAVED_AT);
+  render(<GuideContent district="jung-gu" savedStats={stats} />);
+  expect(text()).toContain('예약 가능한 시설은 현황을 알 수 있는 1곳 중 1곳으로');
+  expect(text()).toContain('외부 예약 시설 2곳의');
+  expect(text()).toContain('시설에 따라 서울시 공공서비스예약 시스템 또는 각 시설의 예약 사이트');
+});
+
+it('시설 수가 같은 구는 순위와 설명이 같다', () => {
+  const stats = computeAllDistrictStats([court('A', '접수중'), court('G', '접수중', '강남구')], SAVED_AT);
+  for (const district of ['jung-gu', 'gangnam-gu']) {
+    const view = render(<GuideContent district={district} savedStats={stats} />);
+    expect(text()).toContain('서울 2개 구 중 1번째이며, 서울 평균(1곳)과 비슷합니다');
+    view.unmount();
+  }
 });
 
 it('예약 가능률이 평균보다 높아도 마감된 회차가 많으면 여유롭다고 하지 않는다', () => {
