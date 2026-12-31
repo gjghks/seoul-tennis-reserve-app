@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily jobs: close past posts, delete old data and unused images
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+ExecStart=/opt/seoul-tennis/deploy/daily-jobs.sh
+TimeoutStartSec=15min

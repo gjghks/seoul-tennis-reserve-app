@@ -21,6 +21,12 @@ alerts_recent() {
   log=$(journalctl -u seoul-tennis-alerts.service --since "$hours hours ago" -o cat --no-pager) && grep -q '"totalCourts"' <<<"$log"
 }
 
+# Runs at 00:07 KST. A run counts only when every job in it succeeded.
+daily_recent() {
+  local log
+  log=$(journalctl -u seoul-tennis-daily.service --since '26 hours ago' -o cat --no-pager) && grep -qx 'daily jobs OK' <<<"$log"
+}
+
 disk_free() { [ "$(df --output=pcent / | tail -1 | tr -dc 0-9)" -lt 85 ]; }
 
 # Updates that need a reboot are applied at 05:00 KST (52seoul-tennis-reboot); days of waiting mean that stopped working.
@@ -54,6 +60,8 @@ check "backup"       backup_recent
 check "backup timer" systemctl is-active seoul-tennis-backup.timer
 check "alerts"       alerts_recent
 check "alerts timer" systemctl is-active seoul-tennis-alerts.timer
+check "daily jobs"   daily_recent
+check "daily timer"  systemctl is-active seoul-tennis-daily.timer
 check "disk"         disk_free
 check "reboot"       reboot_done
 check "ext. courts"  scrape_ok

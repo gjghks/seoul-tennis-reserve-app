@@ -19,7 +19,8 @@
 | 도메인 | 등록: Vercel registrar / 네임서버: Cloudflare |
 | 크론 | cron-job.org → `https://seoul-tennis.com/api/cron/*` (`Authorization: Bearer $CRON_SECRET`) |
 | 알림 확인 | 서버 `seoul-tennis-alerts.timer` → `deploy/check-alerts.sh` (06:02~22:52 KST, 10분마다). 정각의 cron-job.org 실행과 겹치지 않게 2분부터 돈다. 결과: `journalctl -u seoul-tennis-alerts.service -n 20` |
-| 상태 확인 | GitHub Actions `Server health`(매일 10:17 KST) → `deploy/check-health.sh`: 사이트, DB 연결, 백업, 알림 확인, 디스크, 3일 넘게 밀린 재부팅, 외부 코트 수집(연속 3회 실패), 날씨 지수. 실패하면 GitHub이 메일을 보낸다. 메일 시험: `gh workflow run server-health.yml -f test_failure=true`. 전용 키(`ORACLE_HEALTH_SSH_KEY`)는 이 스크립트만 실행할 수 있다. 저장소에 60일간 활동이 없으면 GitHub이 예약 실행을 끈다 |
+| 매일 정리 | 서버 `seoul-tennis-daily.timer` → `deploy/daily-jobs.sh` (00:07 KST): 날짜가 지난 매칭·양도 글 마감, 90일 지난 예약 현황과 쓰이지 않는 사진 삭제. 실패하면 1분 간격으로 3번까지 시도한다. cron-job.org가 같은 작업을 또 불러도 문제없다. 결과: `journalctl -u seoul-tennis-daily.service -n 20` |
+| 상태 확인 | GitHub Actions `Server health`(매일 10:17 KST) → `deploy/check-health.sh`: 사이트, DB 연결, 백업, 알림 확인, 매일 정리, 디스크, 3일 넘게 밀린 재부팅, 외부 코트 수집(연속 3회 실패), 날씨 지수. 실패하면 GitHub이 메일을 보낸다. 메일 시험: `gh workflow run server-health.yml -f test_failure=true`. 전용 키(`ORACLE_HEALTH_SSH_KEY`)는 이 스크립트만 실행할 수 있다. 저장소에 60일간 활동이 없으면 GitHub이 예약 실행을 끈다 |
 
 ### Cloudflare 캐시 규칙 (zone `seoul-tennis.com`)
 
@@ -142,6 +143,7 @@ pg_restore --data-only --schema=public --table=reviews -d "<DB URL>" db.dump   #
    - 백업: `sudo apt-get install -y age`, `~/.config/seoul-tennis-backup/` 배치 후
      `sudo cp deploy/seoul-tennis-backup.{service,timer} /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now seoul-tennis-backup.timer`
    - 알림 확인: `sudo cp deploy/seoul-tennis-alerts.{service,timer} /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now seoul-tennis-alerts.timer`
+   - 매일 정리: `sudo cp deploy/seoul-tennis-daily.{service,timer} /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now seoul-tennis-daily.timer`
 5. GitHub 배포 키 공개키를 `authorized_keys`에 forced command로 등록하고 secrets(`ORACLE_HOST`, `ORACLE_HOST_FINGERPRINT`) 갱신
 
 ## 비용 가드

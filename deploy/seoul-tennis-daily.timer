@@ -1,0 +1,9 @@
+[Unit]
+Description=Daily jobs (00:07 KST)
+
+[Timer]
+OnCalendar=*-*-* 00:07:00 Asia/Seoul
+Persistent=true
+
+[Install]
+WantedBy=timers.target
