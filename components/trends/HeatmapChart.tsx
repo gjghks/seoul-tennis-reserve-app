@@ -19,6 +19,7 @@ const TIME_SLOT_ORDER = ['morning', 'afternoon', 'evening', 'night'] as const;
 
 interface HeatmapChartProps {
   data: Record<number, Record<string, { avgBookingRate: number; sampleCount: number }>>;
+  rateLabel: string;
 }
 
 function getCellColorNeo(rate: number): string {
@@ -50,7 +51,7 @@ function getTimeSlotKorean(slot: string): string {
   return names[slot] ?? slot;
 }
 
-export default function HeatmapChart({ data }: HeatmapChartProps) {
+export default function HeatmapChart({ data, rateLabel }: HeatmapChartProps) {
   const { isNeoBrutalism } = useTheme();
   const themeClass = useThemeClass();
   const [selected, setSelected] = useState<{ day: number; slot: string } | null>(null);
@@ -143,7 +144,7 @@ export default function HeatmapChart({ data }: HeatmapChartProps) {
             'bg-green-50 dark:bg-green-950/40 text-gray-700 dark:text-green-200'
           )}`}
         >
-          {getDayFullName(selectedDayLabel)} {getTimeSlotKorean(selected.slot)}: 접수 중이 아닌 회차{' '}
+          {getDayFullName(selectedDayLabel)} {getTimeSlotKorean(selected.slot)}: {rateLabel}{' '}
           <span className={themeClass('text-black dark:text-amber-100', 'text-green-700 dark:text-green-300 font-semibold')}>
             {selectedCell.avgBookingRate}%
           </span>

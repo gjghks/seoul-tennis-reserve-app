@@ -16,7 +16,11 @@ interface DailyTrend {
   booking_rate: number;
 }
 
+/** full: 마감 ÷ (접수 중 + 마감), notOpen: 접수 중이 아닌 회차 ÷ 전체(정확한 기록이 쌓이기 전) */
+type RateBasis = 'full' | 'notOpen';
+
 interface TrendsData {
+  basis?: RateBasis;
   dailyTrends: DailyTrend[];
   period: { from: string; to: string; days: number };
   hasHistory: boolean;
@@ -28,6 +32,7 @@ interface HeatmapCell {
 }
 
 interface HeatmapData {
+  basis?: RateBasis;
   heatmap: Record<number, Record<string, HeatmapCell>>;
   insights: {
     bestTimeToBook: { day: string; timeSlot: string; avgRate: number };
@@ -109,7 +114,9 @@ export default function TrendsContent() {
             {isNeoBrutalism ? '📊 예약 현황 추이' : '예약 현황 추이'}
           </h1>
           <p className={themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')}>
-            접수 중이 아닌 회차의 비율입니다. 마감된 회차뿐 아니라 접수 전이거나 이미 끝난 회차도 포함하므로 경쟁률과는 다릅니다.
+            {data?.basis === 'full'
+              ? '예약 기간인 회차 가운데 마감된 비율입니다. 서울시 자료가 하루 두 번만 바뀌어 시간대별 차이는 실제보다 작게 나올 수 있습니다.'
+              : '접수 중이 아닌 회차의 비율입니다. 마감된 회차뿐 아니라 접수 전이거나 이미 끝난 회차도 포함하므로 경쟁률과는 다릅니다.'}
           </p>
         </div>
 
@@ -178,7 +185,7 @@ export default function TrendsContent() {
                   </h2>
                 </div>
                 <div className="p-5">
-                  <HeatmapChart data={heatmapData.heatmap} />
+                  <HeatmapChart data={heatmapData.heatmap} rateLabel={heatmapData.basis === 'full' ? '마감률' : '접수 중이 아닌 회차'} />
                 </div>
 
                 <div className={`px-5 pb-5 space-y-2 ${themeClass('border-t-2 border-black dark:border-[#f1f3f8] pt-4', 'border-t border-gray-100 dark:border-slate-800 pt-4')}`}>

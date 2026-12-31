@@ -6,6 +6,43 @@ const TIME_SLOTS = ['morning', 'afternoon', 'evening', 'night'] as const;
 
 type TimeSlot = (typeof TIME_SLOTS)[number];
 
+// 실제 마감 수(full_courts)는 2026-12-31 18시부터 기록한다. 이만큼 쌓이기 전에는 예전 비율(접수 중이 아닌 회차)을 쓴다.
+const MIN_FULL_RATE_DAYS = 7;
+
+interface FullRateRow {
+  day: string;
+  time_slot: string;
+  open_courts: number;
+  full_courts: number;
+}
+
+interface HeatmapRow {
+  day_of_week: number;
+  time_slot: string;
+  avg_booking_rate: number;
+  sample_count: number;
+}
+
+/** 접수 중이거나 마감된 회차 가운데 마감된 비율. 기록이 모자라면 null. */
+async function fetchFullRates(supabase: ReturnType<typeof createAnonSupabaseClient>, since: Date, district: string | null): Promise<FullRateRow[] | null> {
+  const { data, error } = await supabase.rpc('get_full_rates', { p_since: since.toISOString(), ...(district ? { p_district: district } : {}) });
+  if (error) {
+    console.error('Full rates query error:', error);
+    return null;
+  }
+  const rows = ((data ?? []) as FullRateRow[]).filter((row) => row.open_courts + row.full_courts > 0);
+  return new Set(rows.map((row) => row.day)).size >= MIN_FULL_RATE_DAYS ? rows : null;
+}
+
+function sumRates(rows: FullRateRow[], keyOf: (row: FullRateRow) => string) {
+  const groups = new Map<string, { open: number; full: number; count: number }>();
+  for (const row of rows) {
+    const group = groups.get(keyOf(row)) ?? { open: 0, full: 0, count: 0 };
+    groups.set(keyOf(row), { open: group.open + row.open_courts, full: group.full + row.full_courts, count: group.count + 1 });
+  }
+  return Array.from(groups, ([key, { open, full, count }]) => ({ key, open, full, count, rate: Math.round((full / (open + full)) * 100) }));
+}
+
 interface HeatmapCell {
   avgBookingRate: number;
   sampleCount: number;
@@ -40,9 +77,10 @@ export async function GET(request: NextRequest) {
     rpcParams.p_district = district;
   }
 
-  const [{ data: trendsData, error: trendsError }, { data: lastSnapshot }] = await Promise.all([
+  const [{ data: trendsData, error: trendsError }, { data: lastSnapshot }, fullRates] = await Promise.all([
     supabase.rpc('get_daily_trends', rpcParams),
     supabase.from('reservation_snapshots').select('snapshot_at').order('snapshot_at', { ascending: false }).limit(1).maybeSingle(),
+    fetchFullRates(supabase, since, district),
   ]);
 
   if (trendsError) {
@@ -50,7 +88,13 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to fetch trends' }, { status: 500 });
   }
 
-  const dailyTrends = (trendsData ?? []) as Array<{
+  const dailyTrends = fullRates ? sumRates(fullRates, (row) => row.day).map(({ key, open, full, rate }) => ({
+    day: key,
+    total_courts: open + full,
+    available_courts: open,
+    booked_courts: full,
+    booking_rate: rate,
+  })) : (trendsData ?? []) as Array<{
     day: string;
     total_courts: number;
     available_courts: number;
@@ -59,6 +103,7 @@ export async function GET(request: NextRequest) {
   }>;
 
   return NextResponse.json({
+    basis: fullRates ? 'full' : 'notOpen',
     dailyTrends,
     period: { from: since.toISOString(), to: new Date().toISOString(), days },
     hasHistory: dailyTrends.length >= 2,
@@ -81,19 +126,24 @@ async function handleHeatmapAnalysis(
     rpcParams.p_district = district;
   }
 
-  const { data, error } = await supabase.rpc('get_heatmap_data', rpcParams);
+  const [{ data, error }, fullRates] = await Promise.all([
+    supabase.rpc('get_heatmap_data', rpcParams),
+    fetchFullRates(supabase, since, district),
+  ]);
 
   if (error) {
     console.error('Heatmap query error:', error);
     return NextResponse.json({ error: 'Failed to fetch heatmap data' }, { status: 500 });
   }
 
-  const rows = (data ?? []) as Array<{
-    day_of_week: number;
-    time_slot: string;
-    avg_booking_rate: number;
-    sample_count: number;
-  }>;
+  const rows: HeatmapRow[] = fullRates
+    ? sumRates(fullRates, (row) => `${new Date(`${row.day}T00:00:00Z`).getUTCDay()}|${row.time_slot}`).map(({ key, rate, count }) => ({
+        day_of_week: Number(key.split('|')[0]),
+        time_slot: key.split('|')[1],
+        avg_booking_rate: rate,
+        sample_count: count,
+      }))
+    : (data ?? []) as HeatmapRow[];
 
   if (rows.length === 0) {
     return NextResponse.json({ heatmap: {}, insights: null, hasData: false }, {
@@ -119,8 +169,8 @@ async function handleHeatmapAnalysis(
     }
   }
 
-  let bestCell = { day: 0, slot: 'morning' as TimeSlot, rate: 100 };
-  let worstCell = { day: 0, slot: 'morning' as TimeSlot, rate: 0 };
+  let bestCell = { day: 0, slot: 'morning' as TimeSlot, rate: 101 };
+  let worstCell = { day: 0, slot: 'morning' as TimeSlot, rate: -1 };
   let weekdayTotal = 0;
   let weekdayCount = 0;
   let weekendTotal = 0;
@@ -164,7 +214,7 @@ async function handleHeatmapAnalysis(
     weekendAvg: weekendCount > 0 ? Math.round(weekendTotal / weekendCount) : 0,
   };
 
-  return NextResponse.json({ heatmap, insights, hasData: true }, {
+  return NextResponse.json({ basis: fullRates ? 'full' : 'notOpen', heatmap, insights, hasData: true }, {
     headers: { 'Cache-Control': 'public, s-maxage=1800, stale-while-revalidate=3600' },
   });
 }
