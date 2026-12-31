@@ -5,12 +5,14 @@ import CourtAlertButton from './CourtAlertButton';
 
 let alerts: unknown[] = [];
 const showToast = vi.fn();
+const subscribe = vi.fn(async () => true);
+let push = { isSubscribed: true, permission: 'granted', subscribe };
 vi.mock('swr', () => ({ default: () => ({ data: alerts, isLoading: false, mutate: vi.fn() }) }));
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'u1' }, loading: false }) }));
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }) }));
 vi.mock('@/lib/cn', () => ({ useThemeClass: () => (_n: string, m: string) => m }));
-vi.mock('@/lib/hooks/usePushSubscription', () => ({ usePushSubscription: () => ({ isSubscribed: true, permission: 'granted', subscribe: vi.fn() }) }));
+vi.mock('@/lib/hooks/usePushSubscription', () => ({ usePushSubscription: () => push }));
 vi.mock('@/components/auth/LoginPrompt', () => ({ default: () => null }));
 
 const court = { SVCID: 'JAN', SVCNM: '1월 정릉테니스장 A코트', AREANM: '성북구', PLACENM: '정릉테니스장' } as SeoulService;
@@ -19,6 +21,8 @@ const row = (target_id: string, target_name: string, enabled = true) =>
 const fetchMock = vi.fn();
 const sent = () => fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body));
 beforeEach(() => {
+  subscribe.mockClear();
+  push = { isSubscribed: true, permission: 'granted', subscribe };
   fetchMock.mockReset().mockResolvedValue({ ok: true });
   vi.stubGlobal('fetch', fetchMock);
 });
@@ -35,4 +39,22 @@ it('shows alerts from earlier rounds as on and turns all of them off', async () 
   render(<CourtAlertButton court={court} districtSlug="seongbuk-gu" />);
   fireEvent.click(screen.getByRole('button', { name: '접수 알림 해제' }));
   await waitFor(() => expect(sent().map((b) => b.targetId)).toEqual(['NOV', 'DEC']));
+});
+
+it.each(['granted', 'denied', 'unsupported'])('turns an alert off without touching push on this device (permission %s)', async (permission) => {
+  push = { isSubscribed: false, permission, subscribe };
+  alerts = [row('JAN', court.SVCNM)];
+  render(<CourtAlertButton court={court} districtSlug="seongbuk-gu" />);
+  fireEvent.click(screen.getByRole('button', { name: '접수 알림 해제' }));
+  await waitFor(() => expect(sent().map((b) => b.targetId)).toEqual(['JAN']));
+  expect(subscribe).not.toHaveBeenCalled();
+});
+
+it('registers this device before turning an alert on', async () => {
+  push = { isSubscribed: false, permission: 'granted', subscribe };
+  alerts = [];
+  render(<CourtAlertButton court={court} districtSlug="seongbuk-gu" />);
+  fireEvent.click(screen.getByRole('button', { name: '접수 시작 알림 받기' }));
+  await waitFor(() => expect(sent()).toHaveLength(1));
+  expect(subscribe).toHaveBeenCalledTimes(1);
 });

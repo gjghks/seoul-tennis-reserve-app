@@ -45,19 +45,20 @@ export default function CourtAlertButton({ court, districtSlug, className = '' }
       return;
     }
 
-    if (permission === 'unsupported') {
+    // 끌 때는 이 기기의 푸시 구독이 필요 없다.
+    if (!alertOn && permission === 'unsupported') {
       showToast('이 브라우저는 알림을 지원하지 않습니다', 'error');
       return;
     }
 
-    if (permission === 'denied') {
+    if (!alertOn && permission === 'denied') {
       showToast('알림이 차단되어 있습니다. 브라우저 설정에서 허용해주세요', 'error');
       return;
     }
 
     setLoading(true);
     try {
-      if (!isSubscribed) {
+      if (!alertOn && !isSubscribed) {
         const subscribed = await subscribePush();
         if (!subscribed) {
           showToast('알림 권한을 허용해주세요', 'error');

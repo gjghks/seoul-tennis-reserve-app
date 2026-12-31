@@ -36,7 +36,7 @@ export function useTransfers(options: UseTransfersOptions = {}) {
     transfers: data?.transfers ?? [],
     total: data?.total ?? 0,
     // 캐시를 비운 목록은 SWR이 isLoading=false로 알려 주므로 데이터 유무로 판단한다.
-    isLoading: !data && !error,
+    isLoading: !data && (!error || isValidating),
     isValidating,
     error,
     mutate,

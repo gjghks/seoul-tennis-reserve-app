@@ -68,3 +68,11 @@ it('goes back to the first page when the current page no longer exists', async (
   await waitFor(() => expect(screen.getByText('1 / 3')).toBeTruthy());
   expect(screen.getByText('글0')).toBeTruthy();
 });
+
+it('shows that a retry is running', async () => {
+  fetchMock.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) }).mockReturnValueOnce(new Promise(() => {}));
+  show();
+  await screen.findByRole('alert');
+  fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+});
