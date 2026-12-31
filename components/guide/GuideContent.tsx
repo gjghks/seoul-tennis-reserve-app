@@ -12,6 +12,12 @@ import {
   getDistrictRank,
 } from '@/lib/utils/districtStats';
 
+const UNAVAILABLE_REASONS = {
+  full: '접수한 회차는 모두 마감되었습니다.',
+  preparing: '아직 예약을 받지 않는 회차가 있습니다. 접수 시작 시각은 예약 사이트에서 확인해 주세요.',
+  closed: '지금 접수 중인 회차가 없습니다. 다음 접수를 기다려 주세요.',
+} as const;
+
 interface GuideContentProps {
   district: string;
   /** 이 구가 반드시 들어 있는 통계 */
@@ -121,9 +127,10 @@ export default function GuideContent({ district, savedStats }: GuideContentProps
               {updatedAt} 기준 예약 가능한 시설은 <strong>{stat.availableCourts}곳</strong>으로
               예약 가능률은 <strong>{stat.availableRate}%</strong>입니다.
               서울 평균({avg.availableRate}%)
-              {stat.availableRate > avg.availableRate ? '보다 높아 비교적 여유롭게 예약할 수 있습니다.' :
-               stat.availableRate < avg.availableRate ? '보다 낮아 예약 경쟁이 치열한 편입니다.' :
+              {stat.availableRate > avg.availableRate ? '보다 높습니다.' :
+               stat.availableRate < avg.availableRate ? '보다 낮습니다.' :
                '와 비슷한 수준입니다.'}
+              {stat.unavailableReason && ` ${UNAVAILABLE_REASONS[stat.unavailableReason]}`}
             </p>
             )}
 
@@ -142,7 +149,9 @@ export default function GuideContent({ district, savedStats }: GuideContentProps
                 수준입니다.
                 {stat.competitionRate >= 50
                   ? ' 인기 시간대는 빠르게 마감되므로 예약 오픈 시간에 맞춰 신청하는 것을 추천합니다.'
-                  : ' 비교적 여유롭게 원하는 시간을 선택할 수 있습니다.'}
+                  : stat.competitionRate < 30
+                    ? ' 비교적 여유롭게 원하는 시간을 선택할 수 있습니다.'
+                    : ''}
               </p>
             )}
 

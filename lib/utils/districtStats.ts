@@ -11,6 +11,11 @@ export interface DistrictGuideStats {
   externalCourts: number;
   availableCourts: number;
   availableRate: number | null; // 0~100, 예약 현황을 아는 시설 기준. 아는 시설이 없으면 null
+  /**
+   * 예약할 수 있는 시설이 없는 이유. 있거나 현황을 모르면 null.
+   * full: 자리가 다 참, preparing: '안내중'(접수 기간 안이어도 아직 받지 않을 수 있음), closed: 그 밖(접수종료 등)
+   */
+  unavailableReason: 'full' | 'preparing' | 'closed' | null;
   /** 예약 현황을 아는 시설 수 (예약 가능률의 분모) */
   ratedCourts: number;
   freeCourts: number;
@@ -110,6 +115,12 @@ export function computeDistrictStats(services: SeoulService[]): DistrictGuideSta
     }
   }
 
+  const hasStatus = (status: string) => services.some(s => s.SVCSTATNM === status);
+  const unavailableReason = available > 0 || rated === 0 ? null
+    : hasStatus('예약마감') ? 'full'
+    : hasStatus('안내중') ? 'preparing'
+    : 'closed';
+
   const district = services[0]?.AREANM || '';
   const slug = KOREAN_TO_SLUG[district] || '';
 
@@ -120,6 +131,7 @@ export function computeDistrictStats(services: SeoulService[]): DistrictGuideSta
     externalCourts: externalCount,
     availableCourts: available,
     availableRate: rated > 0 ? Math.round((available / rated) * 100) : null,
+    unavailableReason,
     ratedCourts: rated,
     freeCourts: free,
     freeRate: total > 0 ? Math.round((free / total) * 100) : 0,

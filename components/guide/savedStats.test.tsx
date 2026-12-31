@@ -74,6 +74,32 @@ it('예약 현황을 모르는 시설뿐이면 0%나 경쟁이 치열하다고 �
   expect(text()).not.toContain('null');
 });
 
+it.each([
+  ['접수가 끝난 회차뿐이면', ['접수종료', '접수종료'], '지금 접수 중인 회차가 없습니다'],
+  ['안내중인 회차가 있으면', ['접수종료', '안내중'], '아직 예약을 받지 않는 회차가 있습니다'],
+  ['자리가 다 찼으면', ['접수종료', '안내중', '예약마감'], '접수한 회차는 모두 마감되었습니다'],
+])('예약 가능한 곳이 없을 때 %s 그 이유를 말하고, 마감된 적이 없으면 치열하다고 하지 않는다', (_, statuses, reason) => {
+  const stats = computeAllDistrictStats([...statuses.map((s, i) => court(`S${i}`, s)), court('G', '접수중', '강남구')], SAVED_AT);
+  render(<GuideContent district="jung-gu" savedStats={stats} />);
+  expect(text()).toContain('보다 낮습니다');
+  expect(text()).toContain(reason);
+  expect(text().includes('치열')).toBe(statuses.includes('예약마감'));
+});
+
+it('외부 시설이 모두 마감이면 마감되었다고 말한다', () => {
+  const stats = computeAllDistrictStats([court('INDEP_1', '예약마감', '동대문구'), court('G', '접수중', '강남구')], SAVED_AT);
+  render(<GuideContent district="dongdaemun-gu" savedStats={stats} />);
+  expect(text()).toContain('접수한 회차는 모두 마감되었습니다');
+});
+
+it('예약 가능률이 평균보다 높아도 마감된 회차가 많으면 여유롭다고 하지 않는다', () => {
+  const rows = ['접수중', '예약마감', '예약마감'].map((s, i) => ({ ...court(`S${i}`, s), PLACENM: '같은 시설' }));
+  const stats = computeAllDistrictStats([...rows, court('G', '예약마감', '강남구')], SAVED_AT);
+  render(<GuideContent district="jung-gu" savedStats={stats} />);
+  expect(text()).toContain('보다 높습니다');
+  expect(text()).not.toContain('여유롭게');
+});
+
 it('구별 비교도 가이드와 같은 최신 숫자와 시각을 쓰고, 당겨서 새로고침하면 목록을 다시 받는다', async () => {
   setLive([court('A', '접수중'), court('B', '예약마감'), court('G', '예약마감', '강남구')], NEWER);
   render(<CompareContent savedStats={saved} />);
