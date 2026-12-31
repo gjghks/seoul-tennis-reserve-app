@@ -23,7 +23,7 @@ const SECONDARY_NAV = [
   { href: '/map', label: '지도' },
   { href: '/today', label: '오늘 예약' },
   { href: '/compare', label: '구별 비교' },
-  { href: '/trends', label: '타이밍' },
+  { href: '/trends', label: '추이' },
   { href: '/calendar', label: '캘린더' },
 ] as const;
 

@@ -106,10 +106,10 @@ export default function TrendsContent() {
       <div className="container mx-auto px-4 py-6 max-w-4xl">
         <div className="mb-6">
           <h1 className={`text-2xl mb-2 ${themeClass('font-black text-black dark:text-slate-100 uppercase tracking-tight', 'font-bold text-gray-900 dark:text-slate-100')}`}>
-            {isNeoBrutalism ? '📊 예약 타이밍 가이드' : '예약 타이밍 가이드'}
+            {isNeoBrutalism ? '📊 예약 현황 추이' : '예약 현황 추이'}
           </h1>
           <p className={themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')}>
-            언제 예약하면 경쟁이 적을지 확인하세요
+            접수 중이 아닌 회차의 비율입니다. 마감된 회차뿐 아니라 접수 전이거나 이미 끝난 회차도 포함하므로 경쟁률과는 다릅니다.
           </p>
         </div>
 
@@ -174,7 +174,7 @@ export default function TrendsContent() {
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
                       </svg>
                     )}
-                    요일별 예약 패턴
+                    요일별 접수 현황
                   </h2>
                 </div>
                 <div className="p-5">
@@ -187,11 +187,11 @@ export default function TrendsContent() {
                       {isNeoBrutalism ? '✓' : '✓'}
                     </span>
                     <span>
-                      예약하기 가장 좋은 시간:{' '}
+                      비율이 가장 낮은 때:{' '}
                       <strong className={themeClass('font-black', 'font-semibold text-green-700')}>
                         {heatmapData.insights.bestTimeToBook.day}요일 {TIME_SLOT_KOREAN[heatmapData.insights.bestTimeToBook.timeSlot]}
                       </strong>
-                      {' '}(평균 마감률 {heatmapData.insights.bestTimeToBook.avgRate}%)
+                      {' '}(평균 {heatmapData.insights.bestTimeToBook.avgRate}%)
                     </span>
                   </div>
 
@@ -200,11 +200,11 @@ export default function TrendsContent() {
                       !
                     </span>
                     <span>
-                      가장 경쟁이 치열한 시간:{' '}
+                      비율이 가장 높은 때:{' '}
                       <strong className={themeClass('font-black', 'font-semibold text-red-600')}>
                         {heatmapData.insights.worstTimeToBook.day}요일 {TIME_SLOT_KOREAN[heatmapData.insights.worstTimeToBook.timeSlot]}
                       </strong>
-                      {' '}(평균 마감률 {heatmapData.insights.worstTimeToBook.avgRate}%)
+                      {' '}(평균 {heatmapData.insights.worstTimeToBook.avgRate}%)
                     </span>
                   </div>
 
@@ -242,7 +242,7 @@ export default function TrendsContent() {
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
                       </svg>
                     )}
-                    일별 마감률 추이
+                    일별 추이
                   </h2>
                 </div>
                 <div className="p-5">

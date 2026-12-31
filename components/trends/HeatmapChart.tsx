@@ -143,7 +143,7 @@ export default function HeatmapChart({ data }: HeatmapChartProps) {
             'bg-green-50 dark:bg-green-950/40 text-gray-700 dark:text-green-200'
           )}`}
         >
-          {getDayFullName(selectedDayLabel)} {getTimeSlotKorean(selected.slot)}: 평균 마감률{' '}
+          {getDayFullName(selectedDayLabel)} {getTimeSlotKorean(selected.slot)}: 접수 중이 아닌 회차{' '}
           <span className={themeClass('text-black dark:text-amber-100', 'text-green-700 dark:text-green-300 font-semibold')}>
             {selectedCell.avgBookingRate}%
           </span>
@@ -154,7 +154,7 @@ export default function HeatmapChart({ data }: HeatmapChartProps) {
       )}
 
       <div className="flex items-center gap-2 justify-center">
-        <span className={`text-[10px] ${themeClass('text-black/60 dark:text-slate-400 font-bold', 'text-gray-400 dark:text-slate-500')}`}>여유</span>
+        <span className={`text-[10px] ${themeClass('text-black/60 dark:text-slate-400 font-bold', 'text-gray-400 dark:text-slate-500')}`}>낮음</span>
         {[
           { neo: 'bg-[#a3e635]', min: 'bg-green-200' },
           { neo: 'bg-[#facc15]', min: 'bg-yellow-200' },
@@ -168,7 +168,7 @@ export default function HeatmapChart({ data }: HeatmapChartProps) {
             )}`}
           />
         ))}
-        <span className={`text-[10px] ${themeClass('text-black/60 dark:text-slate-400 font-bold', 'text-gray-400 dark:text-slate-500')}`}>치열</span>
+        <span className={`text-[10px] ${themeClass('text-black/60 dark:text-slate-400 font-bold', 'text-gray-400 dark:text-slate-500')}`}>높음</span>
       </div>
     </div>
   );

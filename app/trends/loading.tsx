@@ -1,7 +1,7 @@
 export default function TrendsLoading() {
   return (
     <div className="min-h-screen pb-20 bg-gray-50 dark:bg-slate-900 animate-pulse" aria-busy="true">
-      <span className="sr-only">예약 타이밍 데이터를 불러오는 중입니다</span>
+      <span className="sr-only">예약 현황 추이를 불러오는 중입니다</span>
 
       {/* Header */}
       <div className="bg-white dark:bg-slate-800 border-b border-gray-100 dark:border-slate-800">
