@@ -289,6 +289,8 @@ describe('computeDistrictStats — empty / single inputs', () => {
   });
 });
 
+const UPDATED_AT = '2026-06-21T00:00:00.000Z';
+
 describe('computeAllDistrictStats — grouping, sorting, seoul averages', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -310,7 +312,7 @@ describe('computeAllDistrictStats — grouping, sorting, seoul averages', () => 
       svc({ SVCID: 'D1', AREANM: '강동구', SVCSTATNM: '예약마감', PLACENM: 'DP1' }),
       svc({ SVCID: 'D2', AREANM: '강동구', SVCSTATNM: '접수중', PLACENM: 'DP2' }),
     ];
-    const all = computeAllDistrictStats(services);
+    const all = computeAllDistrictStats(services, UPDATED_AT);
 
     expect(all.districts.map(d => d.nameKo)).toEqual(['강남구', '강동구', '송파구']);
     expect(all.districts.map(d => d.totalCourts)).toEqual([3, 2, 1]);
@@ -326,7 +328,7 @@ describe('computeAllDistrictStats — grouping, sorting, seoul averages', () => 
       svc({ SVCID: 'D1', AREANM: '강동구', SVCSTATNM: '접수중', PAYATNM: '유료', PLACENM: 'DP1' }),
       svc({ SVCID: 'D2', AREANM: '강동구', SVCSTATNM: '예약마감', PAYATNM: '유료', PLACENM: 'DP2' }),
     ];
-    const all = computeAllDistrictStats(services);
+    const all = computeAllDistrictStats(services, UPDATED_AT);
 
     // totalCourts=4 over 2 districts -> avg 2
     expect(all.seoulAverage.totalCourts).toBe(2);
@@ -345,7 +347,7 @@ describe('computeAllDistrictStats — grouping, sorting, seoul averages', () => 
       svc({ SVCID: 'S1', AREANM: '강동구', SVCSTATNM: '예약마감', PAYATNM: '유료', PLACENM: 'DP1' }),
       svc({ SVCID: 'S2', AREANM: '강동구', SVCSTATNM: '접수중', PAYATNM: '무료', PLACENM: 'DP2' }),
     ];
-    const all = computeAllDistrictStats(services);
+    const all = computeAllDistrictStats(services, UPDATED_AT);
 
     // totalCourts=4, totalExternal=2 -> totalSeoulApi=2 facilities
     expect(all.totalCourtsSeoul).toBe(4);
@@ -366,7 +368,7 @@ describe('computeAllDistrictStats — grouping, sorting, seoul averages', () => 
       svc({ SVCID: 'D1', AREANM: '강동구', PLACENM: '강동코트', SVCSTATNM: '접수중' }),
       svc({ SVCID: 'D2', AREANM: '강동구', PLACENM: '강동코트', SVCSTATNM: '예약마감' }),
     ];
-    const all = computeAllDistrictStats(services);
+    const all = computeAllDistrictStats(services, UPDATED_AT);
 
     expect(all.totalCourtsSeoul).toBe(2); // 2 facilities, not 4 rows
     expect(all.totalAvailableSeoul).toBe(2); // both facilities have an opening
@@ -376,7 +378,7 @@ describe('computeAllDistrictStats — grouping, sorting, seoul averages', () => 
   });
 
   it('returns zeroed seoulAverage and empty districts for empty input', () => {
-    const all = computeAllDistrictStats([]);
+    const all = computeAllDistrictStats([], UPDATED_AT);
 
     expect(all.districts).toEqual([]);
     expect(all.totalCourtsSeoul).toBe(0);
@@ -394,7 +396,7 @@ describe('computeAllDistrictStats — grouping, sorting, seoul averages', () => 
       svc({ SVCID: 'G1', AREANM: '강남구', SVCSTATNM: '접수중' }),
       svc({ SVCID: 'X1', AREANM: '없는구', SVCSTATNM: '접수중' }),
     ];
-    const all = computeAllDistrictStats(services);
+    const all = computeAllDistrictStats(services, UPDATED_AT);
 
     expect(all.districts.map(d => d.nameKo)).toEqual(['강남구']);
     // Unknown-district courts do not appear in per-district stats, so the
@@ -402,11 +404,8 @@ describe('computeAllDistrictStats — grouping, sorting, seoul averages', () => 
     expect(all.totalCourtsSeoul).toBe(1);
   });
 
-  it('stamps lastUpdated with the current ISO time', () => {
-    const all = computeAllDistrictStats([
-      svc({ SVCID: 'G1', AREANM: '강남구', SVCSTATNM: '접수중' }),
-    ]);
-    expect(all.lastUpdated).toBe('2026-06-21T03:00:00.000Z');
+  it('keeps the time the list was received', () => {
+    expect(computeAllDistrictStats([], '2026-06-20T01:00:00.000Z').lastUpdated).toBe('2026-06-20T01:00:00.000Z');
   });
 });
 

@@ -2,26 +2,31 @@
 
 import Link from 'next/link';
 import { useThemeClass } from '@/lib/cn';
+import { SLUG_TO_KOREAN } from '@/lib/constants/districts';
+import { formatKSTStamp } from '@/lib/date';
+import { useFreshDistrictStats } from '@/lib/hooks/useFreshCourts';
 import {
-  AllDistrictStats,
-  DistrictGuideStats,
+  type AllDistrictStats,
   getCompetitionLabel,
   getCompetitionStars,
+  getDistrictRank,
 } from '@/lib/utils/districtStats';
 
 interface GuideContentProps {
   district: string;
-  stat: DistrictGuideStats;
-  allStats: AllDistrictStats;
-  facilityRank: number;
+  /** 이 구가 반드시 들어 있는 통계 */
+  savedStats: AllDistrictStats;
 }
 
-export default function GuideContent({
-  district,
-  stat,
-  allStats,
-  facilityRank,
-}: GuideContentProps) {
+export default function GuideContent({ district, savedStats }: GuideContentProps) {
+  const { stats: freshStats } = useFreshDistrictStats(savedStats);
+  const nameKo = SLUG_TO_KOREAN[district];
+  const findDistrict = (stats: AllDistrictStats) => stats.districts.find((d) => d.nameKo === nameKo);
+  // 새 목록에 이 구가 없으면 숫자와 평균, 시각을 모두 저장된 통계로 보여준다.
+  const allStats = findDistrict(freshStats) ? freshStats : savedStats;
+  const stat = findDistrict(allStats)!;
+  const facilityRank = getDistrictRank(allStats, nameKo, 'totalCourts');
+  const updatedAt = formatKSTStamp(allStats.lastUpdated);
   const themeClass = useThemeClass();
   const avg = allStats.seoulAverage;
   const totalDistricts = allStats.districts.length;
@@ -62,6 +67,9 @@ export default function GuideContent({
         )}`}>
           <h2 className={`text-lg font-bold mb-3 ${themeClass('text-black uppercase', 'text-gray-900 dark:text-slate-100')}`}>
             {stat.nameKo} 한눈에 보기
+            <span className={`ml-2 text-xs font-medium normal-case ${themeClass('text-black/70', 'text-gray-600 dark:text-slate-300')}`}>
+              {updatedAt} 기준
+            </span>
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <StatBox
@@ -107,7 +115,7 @@ export default function GuideContent({
             </p>
 
             <p>
-              현재 예약 가능한 시설은 <strong>{stat.availableCourts}곳</strong>으로
+              {updatedAt} 기준 예약 가능한 시설은 <strong>{stat.availableCourts}곳</strong>으로
               예약 가능률은 <strong>{stat.availableRate}%</strong>입니다.
               서울 평균({avg.availableRate}%)
               {stat.availableRate > avg.availableRate ? '보다 높아 비교적 여유롭게 예약할 수 있습니다.' :

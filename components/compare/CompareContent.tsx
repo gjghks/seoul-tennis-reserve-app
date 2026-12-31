@@ -1,26 +1,21 @@
 'use client';
 
-import { useCallback } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import PullToRefresh from 'react-simple-pull-to-refresh';
 import { useThemeClass } from '@/lib/cn';
 import { AllDistrictStats, DistrictGuideStats, getCompetitionStars } from '@/lib/utils/districtStats';
+import { formatKSTStamp } from '@/lib/date';
+import { useFreshDistrictStats } from '@/lib/hooks/useFreshCourts';
 import { useInView } from '@/lib/hooks/useInView';
 import { useCountUp } from '@/lib/hooks/useCountUp';
 
 interface CompareContentProps {
-  stats: AllDistrictStats;
+  savedStats: AllDistrictStats;
 }
 
-export default function CompareContent({ stats }: CompareContentProps) {
+export default function CompareContent({ savedStats }: CompareContentProps) {
   const themeClass = useThemeClass();
-  const router = useRouter();
-
-  const handleRefresh = useCallback(async () => {
-    router.refresh();
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-  }, [router]);
+  const { stats, refresh } = useFreshDistrictStats(savedStats);
   const { ref: heroRef, inView: heroInView } = useInView();
   const { ref: avgRef, inView: avgInView } = useInView();
   const { ref: topRef, inView: topInView } = useInView();
@@ -37,7 +32,7 @@ export default function CompareContent({ stats }: CompareContentProps) {
 
   return (
     <PullToRefresh
-      onRefresh={handleRefresh}
+      onRefresh={refresh}
       pullingContent={
         <div className={`flex items-center justify-center py-4 ${themeClass('text-black dark:text-slate-100 font-bold', 'text-green-700')}`}>
           <span>↓ 당겨서 새로고침</span>
@@ -95,6 +90,7 @@ export default function CompareContent({ stats }: CompareContentProps) {
               <div className="text-xs text-white/70">운영 지역</div>
             </div>
           </div>
+          <p className="mt-2 text-xs text-white/80">{formatKSTStamp(stats.lastUpdated)} 기준</p>
         </div>
       </section>
 

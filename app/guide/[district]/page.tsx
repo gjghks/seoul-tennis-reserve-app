@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { fetchTennisDataWithStatuses } from '@/lib/seoulApi';
+import { fetchTennisDataWithStatuses, getServedDataMeta } from '@/lib/seoulApi';
 import { SLUG_TO_KOREAN, getDistrictBySlug, DISTRICTS } from '@/lib/constants/districts';
-import { computeAllDistrictStats, getDistrictRank } from '@/lib/utils/districtStats';
+import { computeAllDistrictStats } from '@/lib/utils/districtStats';
 import { notFound } from 'next/navigation';
 import GuideContent from '@/components/guide/GuideContent';
 import { jsonLdHtml, OG_DEFAULTS } from '@/lib/seo';
 
-export const revalidate = 86400; // 24 hours — guide content is mostly static
+export const revalidate = 7200; // 예약 가능 수가 들어 있어 다른 목록 화면과 같게 둔다
 
 interface GuidePageProps {
   params: Promise<{ district: string }>;
@@ -112,20 +112,18 @@ export default async function GuidePage({ params }: GuidePageProps) {
   }
 
   const services = await fetchTennisDataWithStatuses();
-  const allStats = computeAllDistrictStats(services);
+  const allStats = computeAllDistrictStats(services, getServedDataMeta().lastUpdatedAt);
   const districtStat = allStats.districts.find((d) => d.nameKo === koreanName);
 
   if (!districtStat) {
     return <GuideUnavailable nameKo={koreanName} district={district} />;
   }
 
-  const facilityRank = getDistrictRank(allStats, koreanName, 'totalCourts');
-
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Article',
     headline: `${koreanName} 테니스장 완전 가이드`,
-    description: `${koreanName} 공공 테니스장 정보 - 시설 ${districtStat.totalCourts}곳, 예약 가능 ${districtStat.availableCourts}곳`,
+    description: `${koreanName} 공공 테니스장 정보 - 시설 ${districtStat.totalCourts}곳`,
     url: `https://seoul-tennis.com/guide/${district}`,
     publisher: {
       '@type': 'Organization',
@@ -164,12 +162,7 @@ export default async function GuidePage({ params }: GuidePageProps) {
         type="application/ld+json"
         dangerouslySetInnerHTML={jsonLdHtml(jsonLd)}
       />
-      <GuideContent
-        district={district}
-        stat={districtStat}
-        allStats={allStats}
-        facilityRank={facilityRank}
-      />
+      <GuideContent district={district} savedStats={allStats} />
     </>
   );
 }

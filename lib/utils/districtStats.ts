@@ -127,7 +127,8 @@ export function computeDistrictStats(services: SeoulService[]): DistrictGuideSta
   };
 }
 
-export function computeAllDistrictStats(allServices: SeoulService[]): AllDistrictStats {
+/** @param updatedAt 목록을 받은 시각 (계산한 시각이 아니다) */
+export function computeAllDistrictStats(allServices: SeoulService[], updatedAt: string): AllDistrictStats {
   const byDistrict: Record<string, SeoulService[]> = {};
   for (const svc of allServices) {
     if (!byDistrict[svc.AREANM]) {
@@ -169,7 +170,7 @@ export function computeAllDistrictStats(allServices: SeoulService[]): AllDistric
     },
     totalCourtsSeoul: totalCourts,
     totalAvailableSeoul: totalAvailable,
-    lastUpdated: new Date().toISOString(),
+    lastUpdated: updatedAt,
   };
 }
 

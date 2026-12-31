@@ -77,3 +77,9 @@ export function toKSTRangeBound(value: string, edge: 'start' | 'end'): string {
   if (Number.isNaN(start.getTime())) return value;
   return (edge === 'start' ? start : new Date(start.getTime() + 86_400_000 - 1)).toISOString();
 }
+
+/** 자료를 받은 때 표시용 "12월 31일 23:00". 서버와 브라우저가 항상 같은 글자를 만든다. */
+export function formatKSTStamp(date: Date | string): string {
+  const { month, day, hours, minutes } = getKSTComponents(date);
+  return `${month}월 ${day}일 ${pad(hours)}:${pad(minutes)}`;
+}
