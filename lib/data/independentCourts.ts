@@ -1589,8 +1589,8 @@ export const TEMPORARY_CLOSURE_STATUS = '휴장';
  * Scheduled full closures (KST dates, both ends inclusive). While active, the
  * court's SVCSTATNM becomes '휴장' so list cards/badges show it. The notice is put
  * on top of DTLCONT until `end` and then disappears by itself, so never write a
- * closure into DTLCONT directly. The court detail page is cached for a day: there the
- * status is live, but the notice can appear or disappear up to a day late.
+ * closure into DTLCONT directly. The court detail page is cached for a day, so both
+ * can change up to a day late there.
  */
 const TEMPORARY_CLOSURES: ReadonlyArray<{ svcId: string; start: string; end: string; notice: string }> = [
   // 강서구 공공체육시설 공지 (2026-09-09). 예정대로 11/9부터 운영, 12월·1월 예약 접수 확인 (2026-12-31)

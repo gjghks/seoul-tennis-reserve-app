@@ -6,7 +6,6 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { SeoulService } from '@/lib/seoulApi';
 import { District } from '@/lib/constants/districts';
-import { useTennisData } from '@/contexts/TennisDataContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { isCourtAvailable, getReservationButtonLabel } from '@/lib/utils/courtStatus';
 import { isIndependentCourt } from '@/lib/data/independentCourts';
@@ -60,26 +59,7 @@ interface CourtDetailClientProps {
   similarCourts: SimilarCourt[];
 }
 
-export default function CourtDetailClient({
-  court: savedCourt,
-  district,
-  districtSlug,
-  similarCourts: savedSimilarCourts,
-}: CourtDetailClientProps) {
-  // 이 페이지는 하루 동안 저장된 것을 보여주므로, 예약 상태는 앱이 이미 불러온 최신 목록의 것을 쓴다.
-  // 장애 때 받은 옛 목록(stale)은 저장된 페이지보다 오래됐을 수 있어 쓰지 않는다.
-  const { courts: liveCourts, stale } = useTennisData();
-  const liveStatus = useMemo(
-    () => new Map(stale ? [] : liveCourts.map((c) => [c.SVCID, c.SVCSTATNM])),
-    [liveCourts, stale],
-  );
-  const withLiveStatus = <T extends { SVCID: string; SVCSTATNM: string }>(c: T): T => ({
-    ...c,
-    SVCSTATNM: liveStatus.get(c.SVCID) ?? c.SVCSTATNM,
-  });
-  const court = withLiveStatus(savedCourt);
-  const similarCourts = savedSimilarCourts.map(withLiveStatus);
-
+export default function CourtDetailClient({ court, district, districtSlug, similarCourts }: CourtDetailClientProps) {
   const { isNeoBrutalism } = useTheme();
   const themeClass = useThemeClass();
   const { addRecentCourt } = useRecentCourts();
