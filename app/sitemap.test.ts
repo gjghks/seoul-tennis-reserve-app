@@ -54,7 +54,7 @@ describe('sitemap', () => {
 
   it('lists every guide page', async () => {
     expect(await urls()).toEqual(expect.arrayContaining([
-      'https://seoul-tennis.com/guide', 'https://seoul-tennis.com/guide/school-courts',
+      'https://seoul-tennis.com/tournaments', 'https://seoul-tennis.com/guide', 'https://seoul-tennis.com/guide/school-courts',
     ]));
   });
 

@@ -2,11 +2,12 @@ import type { Metadata } from 'next';
 import { fetchTennisDataWithStatuses } from '@/lib/seoulApi';
 import { computeAllDistrictStats } from '@/lib/utils/districtStats';
 import CompareContent from '@/components/compare/CompareContent';
+import { jsonLdHtml, OG_DEFAULTS } from '@/lib/seo';
 
 export const revalidate = 7200;
 
 export const metadata: Metadata = {
-  title: '서울시 구별 테니스장 비교 | 서울 테니스',
+  title: '서울시 구별 테니스장 비교',
   description:
     '서울시 25개 자치구 공공 테니스장을 한눈에 비교하세요. 시설 수, 예약 가능률, 무료 코트 비율, 경쟁률, 운영시간을 구별로 비교합니다.',
   keywords: [
@@ -20,11 +21,11 @@ export const metadata: Metadata = {
     canonical: '/compare',
   },
   openGraph: {
+    ...OG_DEFAULTS,
     title: '서울시 구별 테니스장 비교 | 서울 테니스',
     description:
       '서울시 25개 자치구 공공 테니스장을 한눈에 비교하세요.',
     url: 'https://seoul-tennis.com/compare',
-    type: 'website',
   },
 };
 
@@ -68,7 +69,7 @@ export default async function ComparePage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={jsonLdHtml(jsonLd)}
       />
       <CompareContent stats={stats} />
     </>

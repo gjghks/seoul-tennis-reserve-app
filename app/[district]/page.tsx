@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { sortByAvailability } from '@/lib/utils/courtStatus';
 import { toCourtList } from '@/lib/utils/courtListView';
+import { jsonLdHtml, OG_DEFAULTS } from '@/lib/seo';
 
 export const revalidate = 7200;
 
@@ -36,10 +37,10 @@ export async function generateMetadata({ params }: DistrictPageProps): Promise<M
       canonical: `/${district}`,
     },
     openGraph: {
+      ...OG_DEFAULTS,
       title: `${nameKo} 공공 테니스장 예약 | 서울 테니스`,
       description: `${nameKo} 공공 테니스장 예약 현황을 실시간으로 확인하세요.`,
       url: `https://seoul-tennis.com/${district}`,
-      type: 'website',
     },
   };
 }
@@ -124,7 +125,7 @@ export default async function DistrictPage({ params }: DistrictPageProps) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={jsonLdHtml(jsonLd)}
       />
       <DistrictContent 
         district={district}

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OG_DEFAULTS } from '@/lib/seo';
 
 export const metadata: Metadata = {
   title: '테니스 대회',
@@ -7,10 +8,10 @@ export const metadata: Metadata = {
     canonical: '/tournaments',
   },
   openGraph: {
+    ...OG_DEFAULTS,
     title: '테니스 대회 | 서울 테니스',
     description: '대진 추첨부터 결과 공유까지, 동호회 테니스 토너먼트를 손쉽게 운영하세요.',
     url: 'https://seoul-tennis.com/tournaments',
-    type: 'website',
   },
 };
 

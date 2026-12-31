@@ -1,17 +1,18 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { OG_DEFAULTS } from '@/lib/seo';
 
 export const metadata: Metadata = {
   alternates: {
     canonical: '/guide',
   },
-  title: '이용 가이드 | 서울 테니스',
+  title: '이용 가이드',
   description: '서울 테니스의 다양한 기능을 안내합니다. 예약 방법, 경기 기록, 매칭, 래더, 양도, 대진표, 학교 테니스장 이용 가이드.',
   openGraph: {
+    ...OG_DEFAULTS,
     title: '이용 가이드 | 서울 테니스',
     description: '서울 테니스의 다양한 기능을 안내합니다.',
     url: 'https://seoul-tennis.com/guide',
-    type: 'website',
   },
 };
 

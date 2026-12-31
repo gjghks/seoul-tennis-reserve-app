@@ -8,105 +8,92 @@ import { pickFacilityRepresentatives } from '@/lib/utils/sitemapCourts';
 // Regeneration needs a request; the popular-courts cron makes one.
 export const revalidate = 3600;
 
-const LAST_MODIFIED = new Date('2026-03-09T00:00:00Z');
-
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = 'https://seoul-tennis.com';
 
   const staticPages: MetadataRoute.Sitemap = [
     {
       url: baseUrl,
-      lastModified: LAST_MODIFIED,
       changeFrequency: 'daily',
       priority: 1,
     },
     {
       url: `${baseUrl}/today`,
-      lastModified: LAST_MODIFIED,
       changeFrequency: 'hourly',
       priority: 0.9,
     },
     {
       url: `${baseUrl}/compare`,
-      lastModified: LAST_MODIFIED,
       changeFrequency: 'daily',
       priority: 0.9,
     },
     {
       url: `${baseUrl}/trends`,
-      lastModified: LAST_MODIFIED,
       changeFrequency: 'hourly',
       priority: 0.8,
     },
     {
       url: `${baseUrl}/calendar`,
-      lastModified: LAST_MODIFIED,
       changeFrequency: 'daily',
       priority: 0.8,
     },
     {
       url: `${baseUrl}/login`,
-      lastModified: LAST_MODIFIED,
       changeFrequency: 'monthly',
       priority: 0.5,
     },
     {
       url: `${baseUrl}/privacy`,
-      lastModified: LAST_MODIFIED,
       changeFrequency: 'yearly',
       priority: 0.3,
     },
     {
       url: `${baseUrl}/terms`,
-      lastModified: LAST_MODIFIED,
       changeFrequency: 'yearly',
       priority: 0.3,
     },
     {
       url: `${baseUrl}/about`,
-      lastModified: LAST_MODIFIED,
       changeFrequency: 'monthly',
       priority: 0.5,
     },
     {
       url: `${baseUrl}/map`,
-      lastModified: LAST_MODIFIED,
       changeFrequency: 'daily',
       priority: 0.8,
     },
     {
       url: `${baseUrl}/records`,
-      lastModified: LAST_MODIFIED,
       changeFrequency: 'daily',
       priority: 0.7,
     },
     {
       url: `${baseUrl}/matching`,
-      lastModified: LAST_MODIFIED,
       changeFrequency: 'daily',
       priority: 0.8,
     },
     {
       url: `${baseUrl}/ladder`,
-      lastModified: LAST_MODIFIED,
       changeFrequency: 'daily',
       priority: 0.7,
     },
     {
       url: `${baseUrl}/transfers`,
-      lastModified: LAST_MODIFIED,
       changeFrequency: 'daily',
       priority: 0.8,
     },
     {
+      url: `${baseUrl}/tournaments`,
+      changeFrequency: 'monthly',
+      priority: 0.7,
+    },
+    {
       url: `${baseUrl}/contact`,
-      lastModified: LAST_MODIFIED,
       changeFrequency: 'monthly',
       priority: 0.5,
     },
     {
       url: `${baseUrl}/sitemap-page`,
-      lastModified: LAST_MODIFIED,
       changeFrequency: 'monthly',
       priority: 0.3,
     },
@@ -114,14 +101,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const districtPages: MetadataRoute.Sitemap = DISTRICTS.map((district) => ({
     url: `${baseUrl}/${district.slug}`,
-    lastModified: LAST_MODIFIED,
     changeFrequency: 'hourly' as const,
     priority: 0.8,
   }));
 
   const guidePages: MetadataRoute.Sitemap = DISTRICTS.map((district) => ({
     url: `${baseUrl}/guide/${district.slug}`,
-    lastModified: LAST_MODIFIED,
     changeFrequency: 'daily' as const,
     priority: 0.7,
   }));
@@ -129,49 +114,41 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const standaloneGuidePages: MetadataRoute.Sitemap = [
     {
       url: `${baseUrl}/guide`,
-      lastModified: LAST_MODIFIED,
       changeFrequency: 'monthly' as const,
       priority: 0.7,
     },
     {
       url: `${baseUrl}/guide/school-courts`,
-      lastModified: LAST_MODIFIED,
       changeFrequency: 'monthly' as const,
       priority: 0.7,
     },
     {
       url: `${baseUrl}/guide/reservation`,
-      lastModified: LAST_MODIFIED,
       changeFrequency: 'monthly' as const,
       priority: 0.7,
     },
     {
       url: `${baseUrl}/guide/records`,
-      lastModified: LAST_MODIFIED,
       changeFrequency: 'monthly' as const,
       priority: 0.6,
     },
     {
       url: `${baseUrl}/guide/matching`,
-      lastModified: LAST_MODIFIED,
       changeFrequency: 'monthly' as const,
       priority: 0.6,
     },
     {
       url: `${baseUrl}/guide/ladder`,
-      lastModified: LAST_MODIFIED,
       changeFrequency: 'monthly' as const,
       priority: 0.6,
     },
     {
       url: `${baseUrl}/guide/transfers`,
-      lastModified: LAST_MODIFIED,
       changeFrequency: 'monthly' as const,
       priority: 0.6,
     },
     {
       url: `${baseUrl}/guide/tournaments`,
-      lastModified: LAST_MODIFIED,
       changeFrequency: 'monthly' as const,
       priority: 0.6,
     },
@@ -190,7 +167,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         if (!slug) return null;
         return {
           url: `${baseUrl}/${slug}/${encodeURIComponent(court.SVCID)}`,
-          lastModified: LAST_MODIFIED,
           changeFrequency: 'daily' as const,
           priority: 0.6,
         };

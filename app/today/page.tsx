@@ -4,11 +4,12 @@ import { isIndependentCourt } from '@/lib/data/independentCourts';
 import { isCourtAvailable } from '@/lib/utils/courtStatus';
 import TodayContent from '@/components/today/TodayContent';
 import { toCourtList } from '@/lib/utils/courtListView';
+import { jsonLdHtml, OG_DEFAULTS } from '@/lib/seo';
 
 export const revalidate = 7200;
 
 export const metadata: Metadata = {
-  title: '오늘 예약 가능한 테니스장 | 서울 테니스',
+  title: '오늘 예약 가능한 테니스장',
   description:
     '서울시 공공 테니스장 중 오늘 예약 가능한 시설을 실시간으로 확인하세요. 지역별로 그룹화된 예약 가능한 테니스 코트를 한눈에 보고 바로 예약하세요.',
   keywords: [
@@ -23,11 +24,11 @@ export const metadata: Metadata = {
     canonical: '/today',
   },
   openGraph: {
+    ...OG_DEFAULTS,
     title: '오늘 예약 가능한 테니스장 | 서울 테니스',
     description:
       '서울시 공공 테니스장 중 오늘 예약 가능한 시설을 실시간으로 확인하세요.',
     url: 'https://seoul-tennis.com/today',
-    type: 'website',
   },
 };
 
@@ -80,7 +81,6 @@ export default async function TodayPage() {
       name: '서울 테니스',
       url: 'https://seoul-tennis.com',
     },
-    dateModified: '2026-03-01T00:00:00Z',
     breadcrumb: {
       '@type': 'BreadcrumbList',
       itemListElement: [
@@ -104,7 +104,7 @@ export default async function TodayPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={jsonLdHtml(jsonLd)}
       />
       <TodayContent
         courts={groupedByDistrict}

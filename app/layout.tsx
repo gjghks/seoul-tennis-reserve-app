@@ -8,6 +8,7 @@ import BottomNav from "@/components/layout/BottomNav";
 import NavigationProgress from "@/components/ui/NavigationProgress";
 import GoogleAnalytics from "@/components/GoogleAnalytics";
 import { APPEARANCE_INIT_SCRIPT } from "@/lib/utils/appearanceInitScript";
+import { jsonLdHtml } from '@/lib/seo';
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -43,15 +44,12 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "ko_KR",
-    url: "https://seoul-tennis.com",
     siteName: "서울 테니스",
-    title: "서울 테니스 | 공공 테니스장 예약",
-    description: "서울시 공공 테니스장 예약 현황을 실시간으로 확인하세요.",
   },
+  // 공유 제목·설명은 여기서 정하지 않는다. 정하면 모든 페이지가 홈 제목으로 공유된다.
+  // 비워 두면 Next.js가 각 페이지의 title·description·openGraph 값을 쓴다.
   twitter: {
     card: "summary_large_image",
-    title: "서울 테니스 | 공공 테니스장 예약",
-    description: "서울시 공공 테니스장 예약 현황을 실시간으로 확인하세요.",
   },
   robots: {
     index: true,
@@ -102,7 +100,7 @@ export default function RootLayout({
         <script
           type="application/ld+json"
           suppressHydrationWarning
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={jsonLdHtml(jsonLd)}
         />
         <script
           type="speculationrules"

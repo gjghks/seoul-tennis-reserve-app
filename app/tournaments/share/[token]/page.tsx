@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import SharedTournamentView from '@/components/tournament/SharedTournamentView';
 import { getSharedTournament } from '@/lib/tournament/server';
+import { OG_DEFAULTS } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +20,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     robots: { index: false, follow: false },
     referrer: 'no-referrer',
     alternates: { canonical: null },
-    openGraph: { title, description, type: 'website' },
+    openGraph: {
+      ...OG_DEFAULTS,
+      title,
+      description,
+    },
   };
 }
 

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OG_DEFAULTS } from '@/lib/seo';
 
 export const metadata: Metadata = {
   title: '오픈 매칭',
@@ -7,10 +8,10 @@ export const metadata: Metadata = {
     canonical: '/matching',
   },
   openGraph: {
+    ...OG_DEFAULTS,
     title: '오픈 매칭 | 서울 테니스',
     description: '날짜·지역·실력대별 테니스 파트너 모집글을 확인하고 신청하세요.',
     url: 'https://seoul-tennis.com/matching',
-    type: 'website',
   },
 };
 

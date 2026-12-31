@@ -1,11 +1,12 @@
 import { fetchTennisDataWithStatuses, getServedDataMeta, SeoulService } from '@/lib/seoulApi';
-import { getDistrictBySlug, District } from '@/lib/constants/districts';
+import { getDistrictBySlug, KOREAN_TO_SLUG, District } from '@/lib/constants/districts';
 import { resolveCourtLookup } from '@/lib/utils/courtLookup';
 import { notFound, permanentRedirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import CourtDetailClient from '@/components/court-detail/CourtDetailClient';
 import CourtDetailFallback from '@/components/court-detail/CourtDetailFallback';
 import { toCourtList } from '@/lib/utils/courtListView';
+import { jsonLdHtml, OG_DEFAULTS } from '@/lib/seo';
 
 export const revalidate = 86400;
 
@@ -21,6 +22,7 @@ export async function generateMetadata({ params }: CourtDetailPageProps): Promis
   const result = await getCourtData(districtSlug, courtId);
 
   if (result.type === 'not-found') exitForMissingCourt(districtSlug);
+  if (result.type === 'moved') permanentRedirect(result.path); // 다른 구 주소로 연 코트
   // 데이터 소스 장애 시 폴백 페이지: 색인 제외하되 대표 주소는 자기 자신(홈 상속 방지)
   if (result.type === 'api-error') {
     return {
@@ -41,10 +43,11 @@ export async function generateMetadata({ params }: CourtDetailPageProps): Promis
       canonical: `/${districtSlug}/${courtId}`,
     },
     openGraph: {
+      ...OG_DEFAULTS,
       title: `${court.SVCNM} | 서울 테니스`,
       description: `${koreanDistrict} ${court.PLACENM} 테니스장 예약 정보`,
       url: `https://seoul-tennis.com/${districtSlug}/${courtId}`,
-      images: court.IMGURL ? [{ url: court.IMGURL }] : undefined,
+      ...(court.IMGURL && { images: [{ url: court.IMGURL }] }),
     },
   };
 }
@@ -61,6 +64,7 @@ function exitForMissingCourt(districtSlug: string): never {
 
 type CourtDataResult =
   | { type: 'success'; court: SeoulService; district: District; allCourts: SeoulService[] }
+  | { type: 'moved'; path: string }
   | { type: 'not-found' }
   | { type: 'api-error'; district: District };
 
@@ -84,6 +88,11 @@ async function getCourtData(districtSlug: string, courtId: string): Promise<Cour
     }
     const { court } = lookup;
 
+    const courtSlug = KOREAN_TO_SLUG[court.AREANM];
+    if (courtSlug && courtSlug !== districtSlug) {
+      return { type: 'moved', path: `/${courtSlug}/${encodeURIComponent(court.SVCID)}` };
+    }
+
     return { type: 'success', court, district, allCourts: toCourtList(services) };
   } catch (error) {
     console.error('Failed to fetch court data:', error);
@@ -104,7 +113,7 @@ function CourtJsonLd({ court, districtSlug }: { court: SeoulService; districtSlu
       "addressCountry": "KR"
     },
     "telephone": court.TELNO || undefined,
-    "image": court.IMGURL || undefined,
+    "image": court.IMGURL ? new URL(court.IMGURL, 'https://seoul-tennis.com').href : undefined,
     "url": `https://seoul-tennis.com/${districtSlug}/${encodeURIComponent(court.SVCID)}`,
     "openingHours": court.V_MIN && court.V_MAX ? `Mo-Su ${court.V_MIN}-${court.V_MAX}` : undefined,
   };
@@ -112,7 +121,7 @@ function CourtJsonLd({ court, districtSlug }: { court: SeoulService; districtSlu
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      dangerouslySetInnerHTML={jsonLdHtml(jsonLd)}
     />
   );
 }
@@ -122,6 +131,7 @@ export default async function CourtDetailPage({ params }: CourtDetailPageProps) 
   const result = await getCourtData(districtSlug, courtId);
 
   if (result.type === 'not-found') exitForMissingCourt(districtSlug);
+  if (result.type === 'moved') permanentRedirect(result.path); // 다른 구 주소로 연 코트
 
   if (result.type === 'api-error') {
     return (

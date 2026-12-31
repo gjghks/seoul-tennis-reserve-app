@@ -106,6 +106,20 @@ describe('court detail metadata for ids that no longer exist', () => {
     await expect(CourtDetailPage(params('gangnam-gu', 'S200101000000000000'))).rejects.toThrow('REDIRECT:/gangnam-gu');
   });
 
+  it('sends a court opened under another district to its own district', async () => {
+    lookup.result = { type: 'found', court: { SVCID: 'INDEP_NW003', SVCNM: '코트', PLACENM: '공원', AREANM: '노원구' } };
+    const { generateMetadata, default: CourtDetailPage } = await import('./[district]/[courtId]/page');
+    await expect(generateMetadata(params('gangnam-gu', 'INDEP_NW003'))).rejects.toThrow('REDIRECT:/nowon-gu/INDEP_NW003');
+    await expect(CourtDetailPage(params('gangnam-gu', 'INDEP_NW003'))).rejects.toThrow('REDIRECT:/nowon-gu/INDEP_NW003');
+    expect((await generateMetadata(params('nowon-gu', 'INDEP_NW003'))).alternates?.canonical).toBe('/nowon-gu/INDEP_NW003');
+  });
+
+  it('shares a court without a photo with the default image', async () => {
+    lookup.result = { type: 'found', court: { SVCID: 'S9', SVCNM: '코트', PLACENM: '공원', AREANM: '강남구', IMGURL: '' } };
+    const { generateMetadata } = await import('./[district]/[courtId]/page');
+    expect((await generateMetadata(params('gangnam-gu', 'S9'))).openGraph?.images).toEqual(['/opengraph-image']);
+  });
+
   it('emits a self canonical for an existing court', async () => {
     lookup.result = { type: 'found', court: { SVCID: 'S9', SVCNM: '코트', PLACENM: '공원' } };
     const { generateMetadata } = await import('./[district]/[courtId]/page');

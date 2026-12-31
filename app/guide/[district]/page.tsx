@@ -5,6 +5,7 @@ import { SLUG_TO_KOREAN, getDistrictBySlug, DISTRICTS } from '@/lib/constants/di
 import { computeAllDistrictStats, getDistrictRank } from '@/lib/utils/districtStats';
 import { notFound } from 'next/navigation';
 import GuideContent from '@/components/guide/GuideContent';
+import { jsonLdHtml, OG_DEFAULTS } from '@/lib/seo';
 
 export const revalidate = 86400; // 24 hours — guide content is mostly static
 
@@ -23,7 +24,7 @@ export async function generateMetadata({ params }: GuidePageProps): Promise<Meta
   const { nameKo } = districtInfo;
 
   return {
-    title: `${nameKo} 테니스장 가이드 | 서울 테니스`,
+    title: `${nameKo} 테니스장 가이드`,
     description: `${nameKo} 공공 테니스장 완전 가이드. 시설 수, 무료 코트, 예약 경쟁률, 운영시간, 예약 팁까지 ${nameKo} 테니스장의 모든 것을 알려드립니다.`,
     keywords: [
       `${nameKo} 테니스장`,
@@ -36,6 +37,7 @@ export async function generateMetadata({ params }: GuidePageProps): Promise<Meta
       canonical: `/guide/${district}`,
     },
     openGraph: {
+      ...OG_DEFAULTS,
       title: `${nameKo} 테니스장 완전 가이드 | 서울 테니스`,
       description: `${nameKo} 공공 테니스장의 모든 정보를 한눈에 확인하세요.`,
       url: `https://seoul-tennis.com/guide/${district}`,
@@ -160,7 +162,7 @@ export default async function GuidePage({ params }: GuidePageProps) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={jsonLdHtml(jsonLd)}
       />
       <GuideContent
         district={district}
