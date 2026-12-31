@@ -121,6 +121,7 @@ To skip in emergencies: `git push --no-verify` (use with caution)
 | Route | Methods | Description |
 |-------|---------|-------------|
 | `/api/tennis` | GET | Core endpoint - fetches Seoul API, filters tennis courts |
+| `/api/court-status` | GET | Status of one court read from the official booking page (detail page; cached 5 min, at most 30 reads a minute) |
 | `/api/weather` | GET | Real-time weather by location (temp, precipitation) |
 | `/api/air-quality` | GET | Air quality by district (PM2.5, PM10) |
 | `/api/dust-alert` | GET | Dust alert status |

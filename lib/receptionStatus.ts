@@ -60,7 +60,7 @@ const PAGE_STATUSES: Record<string, string> = {
   안내중: '안내중', 접수중: '접수중', 예약마감: '예약마감', 접수종료: '접수종료', '예약 일시정지': '예약일시중지',
 };
 
-async function readOfficialStatus(svcId: string): Promise<string> {
+export async function readOfficialStatus(svcId: string): Promise<string> {
   const res = await fetch(PAGE_URL + encodeURIComponent(svcId), { cache: 'no-store', signal: AbortSignal.timeout(PAGE_TIMEOUT_MS) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const badge = (await res.text()).match(/class="common-badge common-badge--\w+ common-badge--md"\s*>\s*([^<]+?)\s*</)?.[1];

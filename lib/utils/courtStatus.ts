@@ -57,6 +57,10 @@ export const sortByAvailability = <T extends { SVCSTATNM: string }>(courts: T[])
 
 type StatusCourt = { SVCID: string; SVCSTATNM: string };
 
+/** 접수 기간인 서울시 코트. 남은 자리를 공식 예약 페이지에서 확인할 수 있다. */
+export const hasOfficialPage = (court: StatusCourt): boolean =>
+  court.SVCID.startsWith('S') && (court.SVCSTATNM === '접수중' || court.SVCSTATNM === '예약마감');
+
 /** 수집한 상태가 있는 외부 시설. 수집기는 예약 사이트의 오늘 칸만 본다. */
 export function hasTodayOnlyStatus(court: StatusCourt): boolean {
   return isIndependentCourt(court.SVCID) && (isCourtAvailable(court.SVCSTATNM) || court.SVCSTATNM === '예약마감');

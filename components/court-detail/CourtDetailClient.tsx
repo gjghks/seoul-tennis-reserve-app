@@ -27,6 +27,7 @@ import type { SimilarCourt } from '@/lib/utils/similarCourts';
 import { renderPhoneLinks } from '@/lib/utils/phoneLink';
 import CourtAlertButton from '@/components/alert/CourtAlertButton';
 import ReservationNotice from '@/components/reservation/ReservationNotice';
+import { useOfficialStatus } from '@/lib/hooks/useOfficialStatus';
 import { useReservationTip } from '@/lib/hooks/useReservationTip';
 import { formatKST, getKSTComponents } from '@/lib/date';
 
@@ -59,7 +60,8 @@ interface CourtDetailClientProps {
   similarCourts: SimilarCourt[];
 }
 
-export default function CourtDetailClient({ court, district, districtSlug, similarCourts }: CourtDetailClientProps) {
+export default function CourtDetailClient({ court: savedCourt, district, districtSlug, similarCourts }: CourtDetailClientProps) {
+  const { court, checkedAt } = useOfficialStatus(savedCourt);
   const { isNeoBrutalism } = useTheme();
   const themeClass = useThemeClass();
   const { addRecentCourt } = useRecentCourts();
@@ -303,7 +305,7 @@ export default function CourtDetailClient({ court, district, districtSlug, simil
                 </>
               )}
             </a>
-            {!isExternal && <ReservationNotice />}
+            {!isExternal && <ReservationNotice checkedAt={checkedAt} />}
             {hasTodayOnlyStatus(court) && (
               <p className={cn('mt-3 text-center text-sm', isNeoBrutalism ? 'font-bold text-black/70 dark:text-slate-300' : 'text-gray-600 dark:text-slate-300')}>
                 여기서는 오늘 자리만 확인됩니다. 다른 날짜는 예약 사이트에서 확인해 주세요.
