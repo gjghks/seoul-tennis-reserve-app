@@ -114,7 +114,9 @@ export default function AlertSettingsSection() {
         <p role="status" className={`p-3 mb-4 text-sm ${themeClass('bg-[#facc15] text-black font-bold border-2 border-black rounded-[5px]', 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 rounded-xl')}`}>
           {permission === 'unsupported'
             ? '이 브라우저는 알림을 받을 수 없습니다. 아이폰은 홈 화면에 추가한 앱에서 열어 주세요.'
-            : '아래 알림이 이 기기로는 오지 않습니다. 위에서 푸시 알림을 켜 주세요.'}
+            : permission === 'denied'
+              ? '아래 알림이 이 기기로는 오지 않습니다. 브라우저 설정에서 이 사이트의 알림을 허용해 주세요.'
+              : '아래 알림이 이 기기로는 오지 않습니다. 위에서 푸시 알림을 켜 주세요.'}
         </p>
       )}
 

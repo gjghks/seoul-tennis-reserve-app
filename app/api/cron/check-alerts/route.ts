@@ -52,6 +52,8 @@ const MAX_DATA_AGE_MS = 5 * 60 * 1000;
 // 서버가 한 대라 메모리에 두며, 다시 시작하면 초기화된다.
 const REOPEN_COOLDOWN_MS = 60 * 60 * 1000;
 const lastReopenPushAt = new Map<string, number>();
+// 한 시간 제한 때문에 보내지 못한 '회원|코트'. 제한이 끝났을 때도 자리가 있으면 그때 보낸다.
+const heldBack = new Set<string>();
 
 function inReopenCooldown(key: string, now: Date): boolean {
   for (const [k, sentAt] of lastReopenPushAt) {
@@ -71,17 +73,16 @@ const toSavedCourt = (alert: CourtAlertRow) => ({
 async function loadWatch(supabase: ReturnType<typeof createServiceRoleClient>): Promise<(courts: SeoulService[]) => Set<string>> {
   const { data: devices, error: devicesError } = await supabase.from('push_subscriptions').select('user_id');
   const userIds = Array.from(new Set(((devices ?? []) as { user_id: string }[]).map((row) => row.user_id)));
-  if (devicesError || userIds.length === 0) {
-    if (devicesError) console.error('Failed to load push devices:', devicesError);
-    return () => new Set();
-  }
+  // 읽지 못했는데 기다리는 회원이 없다고 보면 확인해 둔 상태를 버려 같은 알림을 또 보낸다. 이번 실행을 멈춘다.
+  if (devicesError) throw new Error(`Failed to load push devices: ${devicesError.message}`);
+  if (userIds.length === 0) return () => new Set();
   const { data: alerts, error } = await supabase
     .from('alert_settings')
     .select('user_id, target_id, target_name, district_slug, place_name')
     .eq('alert_type', 'favorite_available')
     .eq('enabled', true)
     .in('user_id', userIds);
-  if (error) console.error('Failed to load watched courts:', error);
+  if (error) throw new Error(`Failed to load watched courts: ${error.message}`);
   const saved = ((alerts ?? []) as CourtAlertRow[]).map(toSavedCourt);
   return (courts) => new Set(courts.filter((court) => saved.some((one) => sameCourt(one, court))).map((court) => court.SVCID));
 }
@@ -131,7 +132,13 @@ export async function GET(request: Request) {
       return previousStatus !== undefined && !isCourtAvailable(previousStatus) && isCourtAvailable(court.SVCSTATNM);
     });
 
-    const availableDistrictSlugs = Array.from(new Set(newlyAvailableCourts.map((court) => court.AREANM)))
+    const openIds = new Set(services.filter((court) => isCourtAvailable(court.SVCSTATNM)).map((court) => court.SVCID));
+    for (const key of heldBack) if (!openIds.has(key.split('|')[1])) heldBack.delete(key);
+    const newlyAvailableIds = new Set(newlyAvailableCourts.map((court) => court.SVCID));
+    const heldBackIds = new Set(Array.from(heldBack, (key) => key.split('|')[1]));
+    const courtsToAnnounce = services.filter((court) => newlyAvailableIds.has(court.SVCID) || heldBackIds.has(court.SVCID));
+
+    const availableDistrictSlugs = Array.from(new Set(courtsToAnnounce.map((court) => court.AREANM)))
       .map((district) => KOREAN_TO_SLUG[district])
       .filter((slug): slug is string => typeof slug === 'string' && slug.length > 0);
 
@@ -174,7 +181,8 @@ export async function GET(request: Request) {
     const openedByUserFacility = new Map<string, { userId: string; courts: Map<string, SeoulService> }>();
     for (const alert of favoriteAlerts) {
       const saved = toSavedCourt(alert);
-      for (const court of newlyAvailableCourts) {
+      for (const court of courtsToAnnounce) {
+        if (!newlyAvailableIds.has(court.SVCID) && !heldBack.has(`${alert.user_id}|${court.SVCID}`)) continue;
         if (!alertCovers(saved, court, services, newRoundIds.has(court.SVCID))) continue;
         const key = `${alert.user_id}|${court.AREANM}|${court.PLACENM}`;
         const group = openedByUserFacility.get(key) ?? { userId: alert.user_id, courts: new Map() };
@@ -187,8 +195,10 @@ export async function GET(request: Request) {
       for (const id of courts.keys()) {
         if (newRoundIds.has(id)) continue;
         const key = `${userId}|${id}`;
-        if (inReopenCooldown(key, now)) courts.delete(id);
-        else reopenKeys.push(key);
+        if (inReopenCooldown(key, now)) {
+          courts.delete(id);
+          heldBack.add(key);
+        } else reopenKeys.push(key);
       }
       if (courts.size === 0) continue;
       const [court] = courts.values();
@@ -216,6 +226,7 @@ export async function GET(request: Request) {
       if (!districtName) {
         continue;
       }
+      if (!newlyAvailableCourts.some((court) => court.AREANM === districtName)) continue;
       if (!newlyAvailableCourts.some((court) => court.AREANM === districtName && newRoundIds.has(court.SVCID))) {
         const key = `${alert.user_id}|${districtSlug}`;
         if (inReopenCooldown(key, now)) continue;
@@ -275,7 +286,10 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'DB write failed' }, { status: 500 });
     }
 
-    for (const key of reopenKeys) lastReopenPushAt.set(key, now.getTime());
+    for (const key of reopenKeys) {
+      lastReopenPushAt.set(key, now.getTime());
+      heldBack.delete(key);
+    }
 
     const expiredEndpoints = new Set<string>();
     let sentCount = 0;

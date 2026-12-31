@@ -151,3 +151,26 @@ it('limits repeated free-slot pushes for a court to one an hour, but never holds
   await run();
   expect(m.send).toHaveBeenCalledTimes(3);
 });
+
+it('sends a held-back free-slot push after the hour if the court is still open, but only to that member', async () => {
+  m.tables.alert_settings.push(alert('u2', 'OLD', '12/16~12/31장충테니스장 7번코트(주말 및 공휴일)'));
+  const at = async (time: string, status: string, previous: string) => {
+    vi.setSystemTime(new Date(`2026-12-25T${time}:00+09:00`));
+    m.tables.court_status_cache = [{ svc_id: 'OLD', status: previous }];
+    m.services = [court('OLD', '12/16~12/31장충테니스장 7번코트(주말 및 공휴일)', status, '2026-12-10 10:00:00.0')];
+    m.send.mockClear();
+    await run();
+    return m.send.mock.calls.map(([sub]) => sub.endpoint);
+  };
+  expect(await at('10:02', '접수중', '예약마감')).toEqual(['u1', 'u2']);
+  await at('10:12', '예약마감', '접수중');
+  expect(await at('10:22', '접수중', '예약마감')).toEqual([]);
+  expect(await at('10:32', '접수중', '접수중')).toEqual([]);
+  expect(await at('11:12', '접수중', '접수중')).toEqual(['u1', 'u2']);
+  expect(await at('12:22', '접수중', '접수중')).toEqual([]);
+  // 보류한 사이에 다시 마감되면 보내지 않는다.
+  expect(await at('12:32', '접수중', '예약마감')).toEqual(['u1', 'u2']);
+  expect(await at('12:52', '접수중', '예약마감')).toEqual([]);
+  await at('13:02', '예약마감', '접수중');
+  expect(await at('13:42', '예약마감', '예약마감')).toEqual([]);
+});

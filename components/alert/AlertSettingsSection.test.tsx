@@ -16,6 +16,7 @@ const alert = { id: '1', alert_type: 'favorite_available', target_id: 'S1', targ
 it.each([
   ['이 기기가 등록되지 않음', [alert], { isSubscribed: false, permission: 'granted' }, /이 기기로는 오지 않습니다/],
   ['알림을 지원하지 않는 브라우저', [alert], { isSubscribed: false, permission: 'unsupported' }, /홈 화면에 추가한 앱/],
+  ['브라우저에서 차단함', [alert], { isSubscribed: false, permission: 'denied' }, /브라우저 설정에서/],
   ['등록된 기기', [alert], { isSubscribed: true, permission: 'granted' }, null],
   ['켠 알림이 없음', [], { isSubscribed: false, permission: 'prompt' }, null],
 ])('알림을 받을 수 없으면 알려 준다: %s', (_, alerts, push, message) => {

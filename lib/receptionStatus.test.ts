@@ -128,9 +128,37 @@ it('회원이 기다리는 코트는 자료가 마감이어도 공식 페이지�
   expect(statusOf(full('S1'))).toBe('예약마감');
 });
 
-it('기다리는 코트의 페이지를 읽지 못하면 자료를 따른다', async () => {
-  vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('timeout'); }));
+const failing = async () => { throw new Error('timeout'); };
+
+it('기다리는 코트는 페이지를 못 읽어도 마지막 상태를 지키고, 오래 못 읽으면 그 뒤에 바뀐 자료만 따른다', async () => {
+  for (const [feed, seen, changed] of [['접수중', '예약마감', '예약마감'], ['예약마감', '접수중', '접수중']]) {
+    const waiting = (status: string) => ({ ...reopened(), SVCSTATNM: status });
+    const check = (status: string) => confirmOpenedCourts([waiting(status)], new Map([['S1', seen]]), new Set(['S1']));
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(page(seen))));
+    await check(feed);
+    vi.stubGlobal('fetch', vi.fn(failing));
+    for (let run = 0; run < 10; run++) await check(feed);
+    expect(statusOf(waiting(feed))).toBe(seen);
+    await check(changed);
+    expect(statusOf(waiting(changed))).toBe(changed);
+    await confirmOpenedCourts([], new Map());
+  }
+});
+
+it('다시 시작된 직후 한 번 못 읽어도 열려 있던 코트를 마감으로 되돌리지 않는다', async () => {
+  vi.stubGlobal('fetch', vi.fn(failing));
   const full = { ...reopened(), SVCSTATNM: '예약마감' };
   await confirmOpenedCourts([full], new Map([['S1', '접수중']]), new Set(['S1']));
+  expect(statusOf(full)).toBe('접수중');
+  for (let run = 0; run < 6; run++) await confirmOpenedCourts([full], new Map([['S1', '접수중']]), new Set(['S1']));
   expect(statusOf(full)).toBe('예약마감');
+});
+
+it('늘 실패하는 페이지가 다른 코트의 확인을 막지 않는다', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => (/S[1-4]$/.test(url) ? failing() : new Response(page('예약마감')))));
+  const courts = Array.from({ length: 6 }, (_, i) => opened(`S${i + 1}`));
+  await confirmOpenedCourts(courts, new Map());
+  vi.setSystemTime(Date.now() + 10 * 60_000);
+  await confirmOpenedCourts(courts, new Map());
+  expect(statusOf(opened('S6'))).toBe('예약마감');
 });
