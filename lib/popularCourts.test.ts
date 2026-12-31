@@ -8,6 +8,7 @@ vi.mock('@/lib/seoulApi', () => ({
     row('c', '붐비는테니스장', '예약마감'), row('d', '붐비는테니스장', '접수중'), row('e', '붐비는테니스장', '접수종료'),
     row('f', '한가한테니스장', '접수중'),
     row('g', '목동테니스장 1면', '접수종료'), row('h', '목동테니스장 2면', '예약마감'),
+    row('INDEP_EP001', '은평구민체육센터', '예약마감'),
   ],
 }));
 const empty = { from: () => ({ select: async () => ({ data: [], error: null }) }) };
@@ -24,4 +25,11 @@ it('does not call a facility competitive because its registration has ended', as
 it('counts every numbered court of a facility, not only the first', async () => {
   const ranked = await computePopularCourts();
   expect(ranked[0]).toMatchObject({ court_name: '목동테니스장', popularity_reasons: ['예약 경쟁 치열'] });
+});
+
+it('does not call an external court competitive because today is full', async () => {
+  const ranked = await computePopularCourts();
+  const external = ranked.find((c) => c.court_name === '은평구민체육센터')!;
+  expect(external.popularity_reasons).toEqual(['공공 시설']);
+  expect(external.score).toBeLessThan(ranked[0].score);
 });

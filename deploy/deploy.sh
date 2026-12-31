@@ -44,7 +44,7 @@ if timeout -k 10 180 "${DC[@]}" up -d --remove-orphans > "$FAIL_LOG" 2>&1 && hea
   rm -f "$FAIL_LOG"
   echo "deploy OK ($SHA)"
   docker image prune -f >/dev/null || true
-  docker builder prune -f --filter until=168h >/dev/null || true
+  timeout -k 5 300 docker builder prune -f --max-used-space 10GB >/dev/null || true
   exit 0
 fi
 

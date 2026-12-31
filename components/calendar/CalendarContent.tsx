@@ -6,7 +6,6 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { useThemeClass } from '@/lib/cn';
 import { DISTRICTS, KOREAN_TO_SLUG } from '@/lib/constants/districts';
 import { isIndependentCourt } from '@/lib/data/independentCourts';
-import { useInView } from '@/lib/hooks/useInView';
 import { useFreshCourts } from '@/lib/hooks/useFreshCourts';
 import { useCountUp } from '@/lib/hooks/useCountUp';
 import type { SeoulService } from '@/lib/seoulApi';
@@ -45,6 +44,16 @@ function isReceiptOpenOn(court: SeoulService, dateKey: string): boolean {
   return dateKey >= begin && end > parseKST(dateKey).getTime();
 }
 
+/**
+ * 그날 칸에 넣을 회차. 오늘은 지금 접수중인 것만, 다른 날은 접수 기간으로 센다.
+ * 앞으로의 날짜에서 이미 접수가 끝난 회차는 뺀다. 저장되는 HTML은 오늘을 모르므로 today가 빈 문자열이다.
+ */
+function isShownOn(court: SeoulService, dateKey: string, today: string): boolean {
+  if (!isReceiptOpenOn(court, dateKey)) return false;
+  if (dateKey === today) return isCourtAccepting(court.SVCSTATNM);
+  return dateKey < today || court.SVCSTATNM !== '접수종료';
+}
+
 function getDotClass(count: number, isNeo: boolean): string {
   if (count === 0) return '';
   if (isNeo) {
@@ -78,24 +87,29 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
     return courts.filter(c => c.AREANM === selectedDistrict);
   }, [courts, selectedDistrict]);
 
-  const dateCourtMap = useMemo(() => {
+  // 저장된 HTML에는 오늘 표시를 넣지 않는다. 자정 전에 저장된 화면이 어제를 오늘로 표시하게 된다.
+  const todayKey = useSyncExternalStore(noSubscription, getKSTDateString, () => '');
+
+  const { dateCourtMap, monthCount, peakDayNum } = useMemo(() => {
     const map = new Map<string, number>();
+    const inMonth = new Set<string>();
+    let peak = { day: 0, count: 0 };
     const days = getDaysInMonth(viewYear, viewMonth);
     for (let day = 1; day <= days; day++) {
       const dateKey = toDateKey(new Date(viewYear, viewMonth, day));
-      let count = 0;
-      for (const court of filteredCourts) {
-        if (isReceiptOpenOn(court, dateKey)) count++;
-      }
-      map.set(dateKey, count);
+      const inPeriod = filteredCourts.filter((court) => isReceiptOpenOn(court, dateKey));
+      for (const court of inPeriod) inMonth.add(court.SVCID);
+      // 오늘 칸만 세는 기준이 다르므로 날짜끼리는 접수 기간으로 비교한다.
+      if (inPeriod.length > peak.count) peak = { day, count: inPeriod.length };
+      map.set(dateKey, inPeriod.filter((court) => isShownOn(court, dateKey, todayKey)).length);
     }
-    return map;
-  }, [filteredCourts, viewYear, viewMonth]);
+    return { dateCourtMap: map, monthCount: inMonth.size, peakDayNum: peak.day };
+  }, [filteredCourts, viewYear, viewMonth, todayKey]);
 
   const selectedDateCourts = useMemo(() => {
     if (!selectedDate) return [];
-    return filteredCourts.filter(c => isReceiptOpenOn(c, selectedDate));
-  }, [filteredCourts, selectedDate]);
+    return filteredCourts.filter(c => isShownOn(c, selectedDate, todayKey));
+  }, [filteredCourts, selectedDate, todayKey]);
 
   const externalCourts = useMemo(() => {
     const sourceCourts = selectedDistrict === 'all'
@@ -157,21 +171,10 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
     return DISTRICTS.filter(d => set.has(d.nameKo));
   }, [courts]);
 
-  const todayKey = getKSTDateString();
-  // 저장된 HTML에는 오늘 표시를 넣지 않는다. 자정 전에 저장된 화면이 어제를 오늘로 표시하게 된다.
-  const highlightedKey = useSyncExternalStore(noSubscription, getKSTDateString, () => '');
-  const todayCount = dateCourtMap.get(todayKey) ?? 0;
-  const totalThisMonth = Array.from(dateCourtMap.values()).reduce((a, b) => a + b, 0);
-  const peakDay = Array.from(dateCourtMap.entries()).reduce(
-    (max, [key, val]) => (val > max.val ? { key, val } : max),
-    { key: '', val: 0 }
-  );
-  const peakDayNum = peakDay.key ? Number.parseInt(peakDay.key.split('-')[2]) : 0;
-
-  const { ref: summaryRef, inView: summaryInView } = useInView();
-  const animTodayCount = useCountUp(todayCount, summaryInView);
-  const animTotalMonth = useCountUp(totalThisMonth, summaryInView);
-  const animPeakDay = useCountUp(peakDayNum, summaryInView);
+  const todayCount = filteredCourts.filter((court) => isShownOn(court, todayKey, todayKey)).length;
+  const animTodayCount = useCountUp(todayCount, true);
+  const animMonthCount = useCountUp(monthCount, true);
+  const animPeakDay = useCountUp(peakDayNum, true);
 
   return (
     <PullToRefresh
@@ -198,13 +201,14 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
             {isNeoBrutalism ? '📅 예약 캘린더' : '예약 캘린더'}
           </h1>
           <p className={themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')}>
-            날짜별 접수 가능한 테니스장을 확인하세요
+            날짜별로 접수하는 테니스장을 확인하세요
           </p>
         </div>
 
         {/* District filter */}
         <div className="mb-6">
           <select
+            aria-label="지역 선택"
             value={selectedDistrict}
             onChange={(e) => setSelectedDistrict(e.target.value)}
             className={`px-4 py-2 text-sm ${
@@ -306,7 +310,7 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
                 const day = i + 1;
                 const dateKey = toDateKey(new Date(viewYear, viewMonth, day));
                 const count = dateCourtMap.get(dateKey) ?? 0;
-                const today = dateKey === highlightedKey;
+                const today = dateKey === todayKey;
                 const isSelected = selectedDate === dateKey;
                 const dayOfWeek = (firstDay + i) % 7;
                 const isSunday = dayOfWeek === 0;
@@ -347,7 +351,7 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
                         }`}
                         key={`dot-${viewYear}-${viewMonth}-${day}`}
                         style={{ animationDelay: `${day * 15}ms` }}
-                        title={`${count}개 접수 가능`}
+                        title={`${count}개 ${today ? '지금 접수중' : '접수 기간'}`}
                       />
                     )}
                   </button>
@@ -368,13 +372,16 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
                 </div>
               ))}
             </div>
+            <p className={`mt-3 text-center text-xs ${themeClass('text-black/60 dark:text-slate-400 font-bold', 'text-gray-500 dark:text-slate-400')}`}>
+              오늘은 지금 접수중인 곳만, 다른 날은 접수 기간인 곳을 셉니다. 접수 기간이어도 이미 마감된 곳이 있을 수 있습니다.
+            </p>
           </div>
         </div>
 
-        <div ref={summaryRef} className="grid grid-cols-3 gap-3 mb-6">
+        <div className="grid grid-cols-3 gap-3 mb-6">
           {[
-            { label: '오늘 접수', value: `${animTodayCount}개` },
-            { label: '이번 달 총', value: `${animTotalMonth}건` },
+            { label: '오늘 접수중', value: todayKey ? `${animTodayCount}개` : '-' },
+            { label: `${viewMonth + 1}월 접수`, value: `${animMonthCount}개` },
             { label: '최다 접수일', value: peakDayNum > 0 ? `${animPeakDay}일` : '-' },
           ].map(item => (
             <div key={item.label} className={`${cardClass} p-4 text-center`}>
@@ -396,7 +403,7 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                   </svg>
                 )}
-                {selectedDate.replace(/-/g, '.')} 접수 가능 ({selectedDateCourts.length}개)
+                {selectedDate.replace(/-/g, '.')} {selectedDate === todayKey ? '지금 접수중' : '접수 기간'} ({selectedDateCourts.length}개)
               </h2>
             </div>
             <div className="p-5">
@@ -415,7 +422,7 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
                     <circle cx="6" cy="46" r="1.5" className={themeClass('fill-black', 'fill-gray-400')} style={{ animation: 'fav-sparkle 2.5s ease-in-out infinite', animationDelay: '0.5s' }} />
                   </svg>
                   <p className={themeClass('text-black/60 dark:text-slate-400', 'text-gray-400 dark:text-slate-500')}>
-                    이 날짜에 접수 가능한 테니스장이 없습니다.
+                    {selectedDate === todayKey ? '지금 접수중인 테니스장이 없습니다.' : '이 날짜에 접수하는 테니스장이 없습니다.'}
                   </p>
                 </div>
               ) : (

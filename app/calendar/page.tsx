@@ -9,7 +9,7 @@ export const revalidate = 7200;
 export const metadata: Metadata = {
   title: '예약 캘린더',
   description:
-    '서울시 공공 테니스장 접수 일정을 월간 캘린더로 한눈에 확인하세요. 날짜별 접수 가능한 코트 수와 상세 정보를 제공합니다.',
+    '서울시 공공 테니스장 접수 일정을 월간 캘린더로 한눈에 확인하세요. 날짜별 접수 코트 수와 상세 정보를 제공합니다.',
   keywords: ['테니스장 캘린더', '서울 테니스 예약 일정', '접수 캘린더', '테니스장 스케줄'],
   alternates: { canonical: '/calendar' },
   openGraph: {

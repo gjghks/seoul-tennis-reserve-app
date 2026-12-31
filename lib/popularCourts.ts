@@ -1,5 +1,6 @@
 import { fetchTennisDataWithStatuses, SeoulService } from '@/lib/seoulApi';
 import { createAnonSupabaseClient, createServiceRoleClient } from '@/lib/supabaseServer';
+import { isIndependentCourt } from '@/lib/data/independentCourts';
 import { bookingPressure } from '@/lib/utils/courtStatus';
 import { KOREAN_TO_SLUG } from '@/lib/constants/districts';
 
@@ -101,7 +102,8 @@ function buildSeoulApiStats(services: SeoulService[]) {
     }
     for (const court of facilityCourts) {
       const isAvailable = court.SVCSTATNM === '접수중' || court.SVCSTATNM.includes('예약가능');
-      const { open, full } = bookingPressure([court.SVCSTATNM]);
+      // 외부 시설의 마감은 오늘 칸만 본 값이라 예약 경쟁의 근거가 되지 않는다.
+      const { open, full } = bookingPressure(isIndependentCourt(court.SVCID) ? [] : [court.SVCSTATNM]);
       stats.set(court.SVCID, {
         total: open + full,
         booked: full,

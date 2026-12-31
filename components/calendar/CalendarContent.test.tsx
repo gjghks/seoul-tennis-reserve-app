@@ -1,0 +1,76 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { SeoulService } from '@/lib/seoulApi';
+
+vi.mock('@/contexts/TennisDataContext', () => ({ useTennisData: () => ({ data: undefined, mutate: vi.fn() }) }));
+vi.mock('@/contexts/ThemeContext', () => ({ useTheme: () => ({ isNeoBrutalism: false }) }));
+vi.mock('@/lib/cn', () => ({ useThemeClass: () => (_: string, minimal: string) => minimal }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock('react-simple-pull-to-refresh', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
+
+import CalendarContent from './CalendarContent';
+
+const court = (id: string, status: string, begin: string, end: string) => ({
+  SVCID: `S-${id}`, SVCNM: `코트 ${id}`, SVCSTATNM: status, AREANM: '중구', PLACENM: '시설', PAYATNM: '유료',
+  RCPTBGNDT: `${begin} 00:00:00.0`, RCPTENDDT: `${end} 23:59:00.0`, SVCURL: '',
+}) as SeoulService;
+// 오늘은 1월 15일. 모두 접수 기간 안이지만 지금 예약할 수 있는 곳은 OPEN뿐이다.
+const COURTS = [
+  court('OPEN', '접수중', '2027-01-10', '2027-01-20'),
+  court('FULL', '예약마감', '2027-01-10', '2027-01-20'),
+  court('PAUSED', '예약일시중지', '2027-01-10', '2027-01-20'),
+  court('CLOSED', '접수종료', '2027-01-10', '2027-01-20'),
+  court('NEXT', '안내중', '2027-02-01', '2027-02-10'),
+];
+const page = <CalendarContent courts={COURTS} updatedAt="2027-01-15T02:50:00.000Z" />;
+const clickDay = (day: number) => fireEvent.click(screen.getAllByText(String(day)).find((el) => el.closest('button.aspect-square'))!);
+const listed = () => Array.from(document.body.textContent!.matchAll(/코트 ([A-Z]+)/g), (m) => m[1]);
+const summary = (label: string) => screen.getByText(label).nextElementSibling?.textContent;
+
+beforeEach(() => { vi.useFakeTimers({ now: new Date('2027-01-15T03:00:00Z'), toFake: ['Date'] }); });
+afterEach(() => { vi.useRealTimers(); document.body.innerHTML = ''; });
+
+it('오늘은 지금 접수중인 회차만 센다', () => {
+  render(page);
+  expect(summary('오늘 접수중')).toBe('1개');
+  clickDay(15);
+  expect(document.body.textContent).toContain('2027.01.15 지금 접수중 (1개)');
+  expect(listed()).toEqual(['OPEN']);
+});
+
+it('앞으로의 날짜는 접수가 끝난 회차를 빼고, 마감된 회차는 상태와 함께 남긴다', () => {
+  render(page);
+  clickDay(16);
+  expect(document.body.textContent).toContain('2027.01.16 접수 기간 (3개)');
+  expect(listed()).toEqual(['OPEN', 'FULL', 'PAUSED']);
+});
+
+it('지난 날짜는 그날 접수 기간이던 회차를 모두 보여준다', () => {
+  render(page);
+  clickDay(14);
+  expect(listed()).toEqual(['OPEN', 'FULL', 'PAUSED', 'CLOSED']);
+});
+
+it('이번 달 접수는 같은 회차를 한 번만 센다', () => {
+  render(page);
+  expect(summary('1월 접수')).toBe('4개');
+});
+
+it('다른 달을 봐도 오늘 접수중인 수는 그대로다', async () => {
+  render(page);
+  fireEvent.click(screen.getByLabelText('다음 달'));
+  expect(summary('오늘 접수중')).toBe('1개');
+  await waitFor(() => expect(summary('2월 접수')).toBe('1개'), { timeout: 3000 }); // 숫자가 움직이는 시간
+});
+
+it('저장되는 HTML에는 오늘 숫자 대신 -를 넣고 이번 달 숫자는 0으로 두지 않는다', () => {
+  document.body.innerHTML = renderToString(page);
+  expect(summary('오늘 접수중')).toBe('-');
+  expect(summary('1월 접수')).toBe('4개');
+});
+
+it('지역 선택 상자에 이름이 있다', () => {
+  render(page);
+  expect(screen.getByRole('combobox', { name: '지역 선택' })).toBeTruthy();
+});

@@ -899,7 +899,9 @@ const INDEPENDENT_COURTS: SeoulService[] = [
       '◎ 운영시간\r\n' +
       '- 06:00~22:00, 신정 + 설/추석 연휴 휴장\r\n\r\n' +
       '◎ 예약방법\r\n' +
-      '- 관악구시설관리공단 (booking.gwanakgongdan.or.kr), 추첨제 (등록팀 매월 1~19일 신청 → 20일 추첨, 일반팀 24일 선착순)\r\n\r\n' +
+      '- 관악구시설관리공단 (booking.gwanakgongdan.or.kr), 추첨제\r\n' +
+      '- 다음 달 이용분: 매월 1일 10시~15일 18시 신청 (1인 월 8회, 1회 1시간) → 18일 10시 추첨 → 22일 9시까지 결제\r\n' +
+      '- 잔여 코트: 22일 10시부터 선착순\r\n\r\n' +
       '◎ 주차\r\n' +
       '- 있음',
     TELNO: '02-2015-2750',
@@ -1167,7 +1169,7 @@ const INDEPENDENT_COURTS: SeoulService[] = [
     SVCNM: '오륜테니스장',
     PAYATNM: '유료',
     PLACENM: '오륜테니스장',
-    USETGTINFO: '제한없음',
+    USETGTINFO: '송파구민',
     SVCURL: 'https://spc.esongpa.or.kr',
     X: '127.1408',
     Y: '37.5129',
@@ -1185,7 +1187,9 @@ const INDEPENDENT_COURTS: SeoulService[] = [
       '◎ 운영시간\r\n' +
       '- 06:00~22:00\r\n\r\n' +
       '◎ 예약방법\r\n' +
-      '- 송파구공공체육시설 통합사이트 (spc.esongpa.or.kr) 오륜테니스장 대관신청, 예약자 신분증 지참·동반 필수\r\n' +
+      '- 송파구공공체육시설 통합사이트 (spc.esongpa.or.kr) 오륜테니스장 대관신청\r\n' +
+      '- 매월 20일 10시부터 익월분 선착순 접수, 당월 잔여 코트는 상시 예약\r\n' +
+      '- 예약자는 송파구민만 가능, 대관일 예약자 동반 필수, 신분증 지참\r\n' +
       '- 서울시 공공서비스예약(yeyak) 예약 불가\r\n\r\n' +
       '◎ 참고\r\n' +
       '- 2024.11 화장실·샤워장·휴게실 리모델링 완료',
@@ -1203,7 +1207,7 @@ const INDEPENDENT_COURTS: SeoulService[] = [
     SVCNM: '송파테니스장',
     PAYATNM: '유료',
     PLACENM: '송파테니스장',
-    USETGTINFO: '제한없음',
+    USETGTINFO: '송파구민',
     SVCURL: 'https://spc.esongpa.or.kr',
     X: '127.1125',
     Y: '37.5042',
@@ -1221,7 +1225,9 @@ const INDEPENDENT_COURTS: SeoulService[] = [
       '◎ 운영시간\r\n' +
       '- 하절기 07:00~18:00 / 동절기 08:00~17:00 (야간 조명 없음, 다른 송파구 코트와 다름)\r\n\r\n' +
       '◎ 예약방법\r\n' +
-      '- 송파구공공체육시설 통합사이트 (spc.esongpa.or.kr), 송파구민 우선',
+      '- 송파구공공체육시설 통합사이트 (spc.esongpa.or.kr) 온라인 대관신청\r\n' +
+      '- 매월 20일 10시부터 익월분 선착순 접수, 당월 잔여 코트는 상시 예약\r\n' +
+      '- 예약자는 송파구민만 가능, 대관일 예약자 동반 필수',
     TELNO: '02-3431-2471',
     V_MIN: '07:00',
     V_MAX: '18:00',
@@ -1236,8 +1242,8 @@ const INDEPENDENT_COURTS: SeoulService[] = [
     SVCNM: '성내천테니스장',
     PAYATNM: '유료',
     PLACENM: '성내천테니스장',
-    USETGTINFO: '제한없음',
-    SVCURL: 'https://www.songpagongdan.or.kr',
+    USETGTINFO: '송파구민',
+    SVCURL: 'https://spc.esongpa.or.kr',
     X: '127.1152',
     Y: '37.5242',
     SVCOPNBGNDT: '',
@@ -1254,8 +1260,11 @@ const INDEPENDENT_COURTS: SeoulService[] = [
       '◎ 운영시간\r\n' +
       '- 06:00~22:00\r\n\r\n' +
       '◎ 예약방법\r\n' +
-      '- 송파구공공체육시설 통합사이트 (songpagongdan.or.kr), 송파구민 우선',
-    TELNO: '02-402-8174',
+      '- 송파구공공체육시설 통합사이트 (spc.esongpa.or.kr) 온라인 대관신청\r\n' +
+      '- 매월 20일 10시부터 익월분 선착순 접수, 당월 잔여 코트는 상시 예약\r\n' +
+      '- 예약자는 송파구민만 가능, 대관일 예약자 동반 필수\r\n' +
+      '- 문의: 02-412-5969',
+    TELNO: '02-412-5969',
     V_MIN: '06:00',
     V_MAX: '22:00',
     REVSTDDAYNM: '',

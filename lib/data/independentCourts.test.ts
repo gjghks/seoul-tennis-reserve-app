@@ -40,4 +40,20 @@ describe('curated court facts', () => {
     expect(court?.DTLCONT).toContain('18,000원');
     expect(court?.V_MAX).toBe('18:00');
   });
+
+  it('shows the tennis draw schedule of 관악구민운동장, not the football one', () => {
+    const text = getIndependentCourts().find(c => c.SVCID === 'INDEP_GA001')?.DTLCONT ?? '';
+    expect(text).toContain('매월 1일 10시~15일 18시');
+    expect(text).toContain('18일 10시 추첨');
+    expect(text).not.toMatch(/19일|24일/);
+  });
+
+  it.each(['INDEP_SP003', 'INDEP_SP004', 'INDEP_SP005', 'INDEP_SP006'])('says only 송파구 residents can book %s', (id) => {
+    const court = getIndependentCourts().find(c => c.SVCID === id);
+    expect(court?.USETGTINFO).toBe('송파구민');
+    expect(court?.SVCURL).toBe('https://spc.esongpa.or.kr');
+    expect(court?.DTLCONT).toContain('매월 20일 10시부터 익월분 선착순');
+    expect(court?.DTLCONT).toContain('예약자는 송파구민만 가능');
+    expect(court?.DTLCONT).not.toMatch(/송파구민 우선|songpagongdan/);
+  });
 });

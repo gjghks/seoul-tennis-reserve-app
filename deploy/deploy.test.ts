@@ -129,3 +129,8 @@ it('떠 있는 버전이 고장 나 있으면 전에 남긴 정상 버전을 지
 it('배포는 됐는데 뒷정리만 실패하면 배포 실패로 알리지 않는다', () => {
   expect(deploy({ PRUNE_FAILS: '1' })).toMatchObject({ code: 0, running: 'good-new' });
 });
+
+it('빌드 캐시는 나이가 아니라 크기로 제한한다', () => {
+  expect(deploy({}).code).toBe(0);
+  expect(state('calls')).toMatch(/builder prune -f --max-used-space 10GB/);
+});
