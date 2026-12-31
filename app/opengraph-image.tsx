@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
 
 export const runtime = 'nodejs';
@@ -6,9 +8,8 @@ export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
 export default async function Image() {
-  const fontData = await fetch(
-    'https://cdn.jsdelivr.net/fontsource/fonts/noto-sans-kr@latest/korean-700-normal.woff'
-  ).then((res) => res.arrayBuffer());
+  // 빌드 때 외부에서 받으면 그쪽 오류로 배포가 멈춘다(2026-12-31). 저장소에 둔 글꼴을 쓴다.
+  const fontData = await readFile(join(process.cwd(), 'assets/fonts/NotoSansKR-Bold.woff'));
 
   return new ImageResponse(
     (
@@ -146,7 +147,7 @@ export default async function Image() {
                 boxShadow: '6px 6px 0px 0px rgba(0,0,0,0.3)',
               }}
             >
-              <span style={{ fontSize: 48, fontWeight: 700, lineHeight: 1.1 }}>276+</span>
+              <span style={{ fontSize: 48, fontWeight: 700, lineHeight: 1.1 }}>80+</span>
               <span style={{ fontSize: 18, opacity: 0.85, marginTop: 4 }}>테니스 시설</span>
             </div>
             <div
