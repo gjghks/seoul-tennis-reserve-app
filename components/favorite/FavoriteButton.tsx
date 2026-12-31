@@ -1,10 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useMemo, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
 import { supabase } from '@/lib/supabase';
-import { toSavedCourt } from '@/hooks/useFavorites';
+import { toSavedCourt, useFavorites } from '@/hooks/useFavorites';
 import { sameCourt } from '@/lib/utils/savedCourt';
 import LoginPrompt from '@/components/auth/LoginPrompt';
 import { useThemeClass } from '@/lib/cn';
@@ -31,33 +31,16 @@ export default function FavoriteButton({
   const themeClass = useThemeClass();
   const { showToast } = useToast();
   // 지난 회차에 저장한 행도 같은 코트면 즐겨찾기로 본다. 해제하면 그 행을 모두 지운다.
-  const [savedIds, setSavedIds] = useState<string[]>([]);
+  const { favorites, loading: favoritesLoading, addLocal, removeLocal } = useFavorites();
+  const savedIds = useMemo(() => {
+    const court = { SVCID: svcId, SVCNM: svcName, AREANM: district, PLACENM: placeName ?? '', SVCSTATNM: '', RCPTBGNDT: '', RCPTENDDT: '' };
+    return favorites
+      .filter((fav) => fav.district === district && sameCourt(toSavedCourt(fav), court))
+      .map((fav) => fav.id);
+  }, [favorites, svcId, svcName, district, placeName]);
   const isFavorite = savedIds.length > 0;
   const [loading, setLoading] = useState(false);
   const [showLoginPrompt, setShowLoginPrompt] = useState(false);
-
-  // 즐겨찾기 상태 확인
-  useEffect(() => {
-    const checkFavorite = async () => {
-      if (!user) {
-        setSavedIds([]);
-        return;
-      }
-
-      const { data } = await supabase
-        .from('favorites')
-        .select('id, svc_id, svc_name, district, place_name')
-        .eq('user_id', user.id)
-        .eq('district', district);
-
-      const court = { SVCID: svcId, SVCNM: svcName, AREANM: district, PLACENM: placeName ?? '', SVCSTATNM: '', RCPTBGNDT: '', RCPTENDDT: '' };
-      setSavedIds((data ?? []).filter((fav) => sameCourt(toSavedCourt(fav), court)).map((fav) => fav.id));
-    };
-
-    if (!authLoading) {
-      checkFavorite();
-    }
-  }, [user, svcId, svcName, district, placeName, authLoading]);
 
   const handleClick = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -79,10 +62,9 @@ export default function FavoriteButton({
           .eq('user_id', user.id)
           .in('id', savedIds);
 
-        if (!error) {
-          setSavedIds([]);
-          showToast('즐겨찾기에서 제거되었습니다', 'info');
-        }
+        if (error) throw error;
+        removeLocal(savedIds);
+        showToast('즐겨찾기에서 제거되었습니다', 'info');
       } else {
         const { data, error } = await supabase
           .from('favorites')
@@ -93,13 +75,12 @@ export default function FavoriteButton({
             district: district,
             place_name: placeName,
           }])
-          .select('id')
+          .select('*')
           .single();
 
-        if (!error) {
-          setSavedIds([data.id]);
-          showToast('즐겨찾기에 추가되었습니다', 'success');
-        }
+        if (error) throw error;
+        addLocal(data);
+        showToast('즐겨찾기에 추가되었습니다', 'success');
       }
      } catch (error) {
        console.error('Failed to toggle favorite:', error);
@@ -120,7 +101,7 @@ export default function FavoriteButton({
       <button
         type="button"
         onClick={handleClick}
-        disabled={loading}
+        disabled={loading || favoritesLoading}
         aria-label={isFavorite ? '즐겨찾기 해제' : '즐겨찾기 추가'}
         aria-pressed={isFavorite}
         className={`interact-favorite${isFavorite ? ' is-active' : ''} ${themeClass(

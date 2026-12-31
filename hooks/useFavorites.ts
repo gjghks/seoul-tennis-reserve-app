@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import useSWR from 'swr';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import type { SavedCourt } from '@/lib/utils/savedCourt';
@@ -19,49 +19,38 @@ export function toSavedCourt(fav: Pick<Favorite, 'svc_id' | 'svc_name' | 'distri
   return { svcId: fav.svc_id, name: fav.svc_name, district: fav.district, place: fav.place_name };
 }
 
+async function fetchFavorites([, userId]: readonly [string, string]): Promise<Favorite[]> {
+  const { data, error } = await supabase
+    .from('favorites')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return data ?? [];
+}
+
+const NONE: Favorite[] = [];
+
+/**
+ * 내 즐겨찾기. 목록과 버튼이 한 번의 조회를 함께 쓴다.
+ * 탭으로 돌아오면 목록을 그대로 둔 채 다시 확인해, 다른 탭에서 바꾼 내용을 반영한다.
+ */
 export function useFavorites() {
   const { user } = useAuth();
-  const [favorites, setFavorites] = useState<Favorite[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const fetchFavorites = useCallback(async () => {
-    if (!user) {
-      setFavorites([]);
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-    const { data, error } = await supabase
-      .from('favorites')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false });
-
-    if (!error) {
-      setFavorites(data || []);
-    }
-    setLoading(false);
-  }, [user]);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      void fetchFavorites();
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [fetchFavorites]);
-
-  const isFavorite = useCallback((svcId: string) => {
-    return favorites.some(f => f.svc_id === svcId);
-  }, [favorites]);
-
-  const favoriteIds = favorites.map(f => f.svc_id);
+  const { data, error, isLoading, mutate } = useSWR(
+    user ? (['favorites', user.id] as const) : null,
+    fetchFavorites,
+    { revalidateOnFocus: true, shouldRetryOnError: false }
+  );
 
   return {
-    favorites,
-    favoriteIds,
-    loading,
-    isFavorite,
-    refetch: fetchFavorites,
+    favorites: data ?? NONE,
+    loading: isLoading,
+    /** 보여줄 목록이 없는 실패만 알린다. 뒤에서 하는 재확인이 실패하면 기존 목록을 유지한다. */
+    error: data ? undefined : error,
+    refetch: () => mutate(),
+    /** 저장한 결과를 바로 반영하고 서버 값으로 다시 확인한다. */
+    addLocal: (favorite: Favorite) => void mutate((list) => list && [favorite, ...list]),
+    removeLocal: (ids: string[]) => void mutate((list) => list?.filter((fav) => !ids.includes(fav.id))),
   };
 }

@@ -13,6 +13,18 @@ interface AuthContextType {
   signOut: () => Promise<void>;
 }
 
+// 토큰을 갱신할 때마다 바뀌는 시각. 화면에 쓰지 않는다.
+const VOLATILE_KEYS = new Set(['updated_at', 'last_sign_in_at']);
+const contentOf = (user: User) => JSON.stringify(user, (key, value) => (VOLATILE_KEYS.has(key) ? undefined : value));
+
+/**
+ * auth-js는 탭으로 돌아올 때마다 같은 세션을 새 객체로 다시 알린다(SIGNED_IN).
+ * 내용이 같으면 기존 객체를 유지해, user에 의존하는 화면이 새로 로그인한 것처럼 다시 불러오지 않게 한다.
+ */
+function keepSameUser(previous: User | null, next: User | null): User | null {
+  return previous && next && contentOf(previous) === contentOf(next) ? previous : next;
+}
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -21,7 +33,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null);
+      setUser((previous) => keepSameUser(previous, session?.user ?? null));
       setLoading(false);
     }).catch(() => {
       setLoading(false);
@@ -29,7 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (_event, session) => {
-        setUser(session?.user ?? null);
+        setUser((previous) => keepSameUser(previous, session?.user ?? null));
       }
     );
 

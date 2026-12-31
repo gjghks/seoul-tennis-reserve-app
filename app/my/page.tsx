@@ -26,18 +26,9 @@ const AccountDeleteSection = dynamic(
   { ssr: false }
 );
 import { useTennisData } from '@/contexts/TennisDataContext';
-import { toSavedCourt } from '@/hooks/useFavorites';
+import { toSavedCourt, useFavorites, type Favorite } from '@/hooks/useFavorites';
 import { resolveSavedCourt } from '@/lib/utils/savedCourt';
 import { ProviderBadge } from '@/components/auth/ProviderBadge';
-
-interface Favorite {
-  id: string;
-  svc_id: string;
-  svc_name: string;
-  district: string;
-  place_name: string | null;
-  created_at: string;
-}
 
 export default function MyPage() {
   const { user, loading: authLoading } = useAuth();
@@ -53,39 +44,13 @@ export default function MyPage() {
   );
   const hiddenCount = recentCourts.length - RECENT_INITIAL_COUNT;
   const { courts } = useTennisData();
-  const [favorites, setFavorites] = useState<Favorite[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [fetchError, setFetchError] = useState(false);
+  const { favorites, loading, error: fetchError, refetch, removeLocal } = useFavorites();
   const { total: myMatchingTotal } = useMatchingPosts({ my: user ? true : undefined, limit: 1 });
   const { total: myTransfersTotal } = useTransfers({ my: user ? true : undefined, limit: 1 });
 
   useEffect(() => {
-    const fetchData = async () => {
-      if (!user) return;
-
-      setLoading(true);
-      setFetchError(false);
-
-      const { data: favData, error } = await supabase
-        .from('favorites')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        setFetchError(true);
-        showToast('즐겨찾기를 불러오는데 실패했습니다.', 'error');
-      } else if (favData) {
-        setFavorites(favData);
-      }
-
-      setLoading(false);
-    };
-
-    if (user) {
-      fetchData();
-    }
-  }, [user, showToast]);
+    if (fetchError) showToast('즐겨찾기를 불러오는데 실패했습니다.', 'error');
+  }, [fetchError, showToast]);
 
   // 여러 회차에서 저장한 같은 코트는 한 줄로 보여주고, 삭제할 때 함께 지운다.
   const favoriteCourts = useMemo(() => {
@@ -119,7 +84,7 @@ export default function MyPage() {
       .in('id', ids);
 
     if (!error) {
-      setFavorites(favorites.filter(f => !ids.includes(f.id)));
+      removeLocal(ids);
       showToast('즐겨찾기에서 제거되었습니다', 'info');
     }
   };
@@ -331,7 +296,7 @@ export default function MyPage() {
             </p>
             <button
               type="button"
-              onClick={() => { if (user) { setLoading(true); setFetchError(false); supabase.from('favorites').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).then(({ data }) => { if (data) setFavorites(data); setLoading(false); }); } }}
+              onClick={() => void refetch()}
               className={themeClass('btn-nb btn-nb-yellow', 'btn btn-secondary')}
             >
               다시 시도
