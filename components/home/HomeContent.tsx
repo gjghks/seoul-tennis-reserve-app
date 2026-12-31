@@ -80,7 +80,9 @@ export default function HomeContent({ initialStats }: HomeContentProps) {
   const favoritesLoading = !!user && !authLoading && favLoading;
 
   const hasStats = stats && Object.keys(stats).length > 0;
-  const displayStats = hasStats ? stats : initialStats;
+  // 서버가 자료를 받지 못하면 빈 객체가 온다. 0곳으로 보여주지 않고 불러오는 중으로 둔다.
+  const hasInitialStats = initialStats && Object.keys(initialStats).length > 0;
+  const displayStats = hasStats ? stats : hasInitialStats ? initialStats : undefined;
 
   const handleRefresh = async () => {
     await mutate();
@@ -101,7 +103,7 @@ export default function HomeContent({ initialStats }: HomeContentProps) {
     ? Object.values(displayStats).reduce((sum, s) => sum + s.availableSlots, 0)
     : 0;
 
-  const dataReady = !showLoading && !error;
+  const dataReady = !!displayStats && !error;
   const animAvailable = useCountUp(totalAvailable, dataReady);
   const animTotal = useCountUp(totalCourts, dataReady);
   const animSlots = useCountUp(totalAvailableSlots, dataReady);
