@@ -133,13 +133,77 @@ it('회원이 기다리는 코트를 매번 먼저 읽고, 나머지는 한 번�
   expect(resolveStatuses(courts).every((c) => c.SVCSTATNM === '접수중')).toBe(true);
 });
 
-it('돌아가며 읽는 코트는 페이지를 읽은 뒤에 자료가 바뀌면 자료를 따른다', async () => {
-  vi.stubGlobal('fetch', vi.fn(async () => new Response(page('접수중'))));
-  await confirmOpenedCourts([reopened()], new Map([['S1', '접수중']]));
-  expect(statusOf(full('S1'))).toBe('접수중');
+const HOUR = 60 * 60_000;
+const many = (count: number, make: (id: string) => SeoulService) => Array.from({ length: count }, (_, i) => make(`S${i}`));
+const as = (courts: SeoulService[], status: string) => new Map(courts.map((c) => [c.SVCID, status]));
+const serve = (status: string, broken: RegExp = /^$/) => {
+  const fetchMock = vi.fn(async (url: string) => (broken.test(url.split('=')[1]) ? failing() : new Response(page(status))));
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+};
+
+it('자료가 바뀐 코트를 먼저 읽고, 읽을 때까지 이전 상태를 지킨다', async () => {
+  serve('접수중');
+  const before = many(80, full);
+  await confirmOpenedCourts(before, as(before, '접수중'));
+  const fetchMock = serve('접수중');
+  const after = before.map((c) => (c.SVCID === 'S2' ? reopened('S2') : c));
+  await confirmOpenedCourts(after, as(after, '접수중'));
+  expect(fetchMock.mock.calls[0][0]).toMatch(/=S2$/);
   vi.stubGlobal('fetch', vi.fn(failing));
-  await confirmOpenedCourts([full('S1')], new Map([['S1', '접수중']]));
-  expect(statusOf(full('S1'))).toBe('예약마감');
+  await confirmOpenedCourts(before, as(before, '접수중'));
+  expect(statusOf(full('S2'))).toBe('접수중');
+});
+
+it('사이트를 오래 읽지 못하면 예전에 읽은 상태를 버리고 자료를 따른다', async () => {
+  serve('접수중');
+  const courts = many(20, full);
+  await confirmOpenedCourts(courts, as(courts, '접수중'));
+  vi.stubGlobal('fetch', vi.fn(failing));
+  for (let run = 0; run < 10; run++) await confirmOpenedCourts(courts, as(courts, '접수중'));
+  expect(resolveStatuses(courts).every((c) => c.SVCSTATNM === '접수중')).toBe(true);
+  vi.setSystemTime(Date.now() + 15 * HOUR);
+  await confirmOpenedCourts(courts, as(courts, '접수중'));
+  expect(resolveStatuses(courts).every((c) => c.SVCSTATNM === '예약마감')).toBe(true);
+});
+
+it('다시 시작된 뒤 읽지 않은 코트도 자료가 바뀌면 바로 확인한다', async () => {
+  const before = many(60, reopened);
+  serve('접수중');
+  await confirmOpenedCourts(before, as(before, '접수중'));
+  serve('예약마감');
+  const after = many(60, full);
+  await confirmOpenedCourts(after, as(before, '접수중'));
+  expect(resolveStatuses(after).every((c) => c.SVCSTATNM === '예약마감')).toBe(true);
+});
+
+it('제 페이지만 늘 실패하는 코트는 몇 번 뒤 자료를 따르고, 다른 코트의 확인을 막지 않는다', async () => {
+  const courts = many(60, reopened);
+  const fetchMock = serve('접수중', /^S[0-3]$/);
+  let previous = as(courts, '예약마감');
+  const watched = new Set(['S0', 'S1', 'S2', 'S3']);
+  for (let run = 0; run < 12; run++) {
+    await confirmOpenedCourts(courts, previous, watched);
+    previous = new Map(resolveStatuses(courts).map((c) => [c.SVCID, c.SVCSTATNM]));
+    if (run === 0) expect(previous.get('S0')).toBe('예약마감');
+    vi.setSystemTime(Date.now() + 10 * 60_000);
+  }
+  expect([...previous.values()].every((status) => status === '접수중')).toBe(true);
+  expect(new Set(fetchMock.mock.calls.map(([url]) => url)).size).toBe(60);
+});
+
+it('자료는 접수중인데 마감으로 확인한 코트가 늘어도 한 번에 읽는 양은 늘지 않는다', async () => {
+  const courts = many(100, reopened);
+  serve('예약마감');
+  let previous = as(courts, '접수중');
+  for (let run = 0; run < 6; run++) {
+    const fetchMock = serve('예약마감');
+    await confirmOpenedCourts(courts, previous);
+    expect(fetchMock).toHaveBeenCalledTimes(36);
+    previous = new Map(resolveStatuses(courts).map((c) => [c.SVCID, c.SVCSTATNM]));
+    vi.setSystemTime(Date.now() + 10 * 60_000);
+  }
+  expect(new Set(previous.values())).toEqual(new Set(['예약마감']));
 });
 
 it('다시 시작된 뒤 차례가 오지 않은 코트는 이전에 확인한 상태를 지킨다', async () => {

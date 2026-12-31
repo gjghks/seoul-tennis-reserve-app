@@ -15,8 +15,12 @@ const PAGES_AT_ONCE = 4;
 const READ_BUDGET_MS = 40_000;
 // 급하지 않은 코트는 한 번 실행에서 이만큼만 읽는다. 서울시 사이트에 부담을 주지 않기 위한 한도다.
 const ROTATION_PER_RUN = 36;
-// 이만큼 연속으로 한 페이지도 읽지 못하면, 마지막으로 페이지를 읽은 뒤에 바뀐 서울시 자료는 확인 없이 믿는다.
-const GIVE_UP_AFTER_RUNS = 6;
+// 한 코트가, 또는 사이트 전체가 이만큼 연속으로 실패하면 페이지 대신 서울시 자료를 따른다.
+const GIVE_UP_AFTER = 6;
+// 실패가 이어질 때, 이보다 오래전에 읽은 상태는 버린다. 그사이 서울시 자료가 적어도 한 번은 갱신됐다.
+const READING_MAX_AGE_MS = 14 * 60 * 60 * 1000;
+// 이만큼 연속으로 실패한 코트는 맨 뒤에서 읽어 다른 코트의 확인을 막지 않게 한다.
+const FAILING_AFTER = 3;
 
 export interface OfficialReading {
   status: string;
@@ -24,10 +28,21 @@ export interface OfficialReading {
   at: number;
 }
 
+interface CheckedCourt {
+  /** 보여줄 상태. 아직 알 수 없으면 없다. */
+  status?: string;
+  /** status를 정했을 때의 서울시 자료 값. 지금 자료와 다르면 다시 읽어야 한다. */
+  feed: string;
+  /** 페이지에서 읽은 시각(ms). 이전 실행의 상태로 채웠으면 0. */
+  readAt: number;
+  attemptedAt: number;
+  failures: number;
+}
+
 // 라우트마다 모듈이 따로 실릴 수 있어 프로세스 전체에서 함께 쓴다. 서버는 한 대다.
-const store = globalThis as typeof globalThis & { __officialStatuses?: { byId: Map<string, string>; attemptedAt: Map<string, number>; feedWhenRead: Map<string, string>; readings: Map<string, OfficialReading>; failedRuns: number } };
-const state = (store.__officialStatuses ??= { byId: new Map(), attemptedAt: new Map(), feedWhenRead: new Map(), readings: new Map(), failedRuns: 0 });
-const official = state.byId;
+const store = globalThis as typeof globalThis & { __officialStatuses?: { courts: Map<string, CheckedCourt>; readings: Map<string, OfficialReading>; failedRuns: number } };
+const state = (store.__officialStatuses ??= { courts: new Map(), readings: new Map(), failedRuns: 0 });
+const official = (svcId: string) => state.courts.get(svcId)?.status;
 
 const toMs = (value: string | undefined) => (value ? parseKST(value).getTime() : NaN);
 
@@ -47,8 +62,8 @@ const isInReception = (court: SeoulService) => court.SVCSTATNM === '접수중' |
 
 function currentStatus(court: SeoulService, now: number): string {
   if (['접수중', '예약마감', '안내중'].includes(court.SVCSTATNM) && hasEnded(court, now)) return '접수종료';
-  if (isOpenedSinceUpdate(court, now)) return official.get(court.SVCID) ?? '접수중';
-  if (isInReception(court)) return official.get(court.SVCID) ?? court.SVCSTATNM;
+  if (isOpenedSinceUpdate(court, now)) return official(court.SVCID) ?? '접수중';
+  if (isInReception(court)) return official(court.SVCID) ?? court.SVCSTATNM;
   return court.SVCSTATNM;
 }
 
@@ -69,7 +84,7 @@ const PAGE_STATUSES: Record<string, string> = {
   안내중: '안내중', 접수중: '접수중', 예약마감: '예약마감', 접수종료: '접수종료', '예약 일시정지': '예약일시중지',
 };
 
-/** 공식 페이지에서 마지막으로 실제로 읽은 상태. byId와 달리 이전 상태로 채운 값은 들어 있지 않다. */
+/** 공식 페이지에서 마지막으로 실제로 읽은 상태. courts와 달리 이전 상태로 채운 값은 들어 있지 않다. */
 export const lastOfficialReading = (svcId: string): OfficialReading | undefined => state.readings.get(svcId);
 
 export async function readOfficialStatus(svcId: string): Promise<string> {
@@ -91,55 +106,65 @@ export async function readOfficialStatus(svcId: string): Promise<string> {
  */
 export async function confirmOpenedCourts(courts: SeoulService[], previous: ReadonlyMap<string, string>, watched: ReadonlySet<string> = new Set()): Promise<void> {
   const now = Date.now();
-  const targets = courts.filter((court) => court.SVCID.startsWith('S') && !hasEnded(court, now) && (
-    isOpenedSinceUpdate(court, now) ||
-    (court.SVCSTATNM === '접수중' && previous.size > 0 && previous.get(court.SVCID) !== '접수중') ||
-    (watched.has(court.SVCID) && isInReception(court))
-  ));
-  const urgentIds = new Set(targets.map((court) => court.SVCID));
-  const others = courts.filter((court) => court.SVCID.startsWith('S') && !hasEnded(court, now) && isInReception(court) && !urgentIds.has(court.SVCID));
-  const checked = [...targets, ...others];
+  const checked = courts.filter((court) => court.SVCID.startsWith('S') && !hasEnded(court, now) && (isInReception(court) || isOpenedSinceUpdate(court, now)));
   const ids = new Set(checked.map((court) => court.SVCID));
-  for (const map of [official, state.attemptedAt, state.feedWhenRead]) for (const id of map.keys()) if (!ids.has(id)) map.delete(id);
+  for (const id of state.courts.keys()) if (!ids.has(id)) state.courts.delete(id);
+  for (const [id, { at }] of state.readings) if (now - at >= DAY_MS) state.readings.delete(id);
   if (checked.length === 0) {
     state.failedRuns = 0;
     return;
   }
 
-  const followFeed = new Set<string>();
-  // 먼저 이전 상태로 채운다. 서버가 다시 시작된 뒤 페이지를 읽지 못해도 상태가 바뀐 것으로 보고 알리지 않는다.
-  // 급하지 않은 코트는 페이지를 읽은 뒤에 서울시 자료가 바뀌었으면 자료가 더 새로우므로 자료를 따르고 먼저 다시 읽는다.
-  for (const { SVCID, SVCSTATNM } of others) {
-    if (!state.feedWhenRead.has(SVCID) || state.feedWhenRead.get(SVCID) === SVCSTATNM) continue;
-    for (const map of [official, state.attemptedAt, state.feedWhenRead]) map.delete(SVCID);
-    followFeed.add(SVCID);
-  }
-  const gaveUp = state.failedRuns >= GIVE_UP_AFTER_RUNS;
-  for (const { SVCID, SVCSTATNM } of checked) {
-    if (followFeed.has(SVCID)) continue;
+  const urgent: CheckedCourt[] = [];
+  const others: CheckedCourt[] = [];
+  const idOf = new Map<CheckedCourt, string>();
+  const feedOf = new Map<CheckedCourt, string>();
+  for (const { SVCID, SVCSTATNM: feed } of checked) {
     const known = previous.get(SVCID);
-    if (gaveUp && SVCSTATNM !== '안내중' && state.feedWhenRead.get(SVCID) !== SVCSTATNM) official.delete(SVCID);
-    else if (!official.has(SVCID) && known && known !== '안내중') official.set(SVCID, known);
+    let court = state.courts.get(SVCID);
+    if (!court) {
+      // 이전 상태로 채운다. 서버가 다시 시작된 뒤 페이지를 읽지 못해도 상태가 바뀐 것으로 보고 알리지 않는다.
+      court = { status: known === '안내중' ? undefined : known, feed, readAt: 0, attemptedAt: 0, failures: 0 };
+      state.courts.set(SVCID, court);
+    }
+    // 안내중은 접수가 시작되기 전의 값이라, 페이지를 못 읽어도 대신 따를 수 없다.
+    const gaveUp = state.failedRuns >= GIVE_UP_AFTER || court.failures >= GIVE_UP_AFTER;
+    if (gaveUp && feed !== '안내중' && (court.feed !== feed || now - court.readAt >= READING_MAX_AGE_MS)) {
+      Object.assign(court, { status: feed, feed, readAt: 0 });
+    }
+    const isUnconfirmedOpening = feed === '접수중' && previous.size > 0 && known !== '접수중' && court.readAt === 0;
+    const isUrgent = feed === '안내중' || watched.has(SVCID) || court.feed !== feed || isUnconfirmedOpening;
+    (isUrgent ? urgent : others).push(court);
+    idOf.set(court, SVCID);
+    feedOf.set(court, feed);
   }
 
-  // 오래 확인하지 않은 코트부터 읽는다. 늘 실패하는 페이지가 앞을 막지 않도록 실패한 시도도 센다.
-  const feed = new Map(checked.map((court) => [court.SVCID, court.SVCSTATNM]));
-  const oldestFirst = (list: SeoulService[]) => list.map((court) => court.SVCID).sort((a, b) => (state.attemptedAt.get(a) ?? 0) - (state.attemptedAt.get(b) ?? 0));
-  const queue = [...oldestFirst(targets), ...oldestFirst(others).slice(0, ROTATION_PER_RUN)];
+  // 오래 확인하지 않은 코트부터 읽는다. 실패한 시도도 센다.
+  const oldestFirst = (a: CheckedCourt, b: CheckedCourt) => a.attemptedAt - b.attemptedAt;
+  const isFailing = (court: CheckedCourt) => court.failures >= FAILING_AFTER;
+  urgent.sort(oldestFirst);
+  const queue = [
+    ...urgent.filter((court) => !isFailing(court)),
+    ...others.sort(oldestFirst).slice(0, ROTATION_PER_RUN),
+    ...urgent.filter(isFailing),
+  ];
   let read = 0;
   let next = 0;
   let reason = '';
   while (next < queue.length && Date.now() - now < READ_BUDGET_MS) {
     const batch = queue.slice(next, next + PAGES_AT_ONCE);
-    const results = await Promise.allSettled(batch.map(readOfficialStatus));
+    const results = await Promise.allSettled(batch.map((court) => readOfficialStatus(idOf.get(court)!)));
     let batchRead = 0;
     results.forEach((result, j) => {
-      state.attemptedAt.set(batch[j], Date.now());
+      const court = batch[j];
+      court.attemptedAt = Date.now();
       if (result.status === 'fulfilled') {
-        official.set(batch[j], result.value);
-        state.feedWhenRead.set(batch[j], feed.get(batch[j])!);
+        Object.assign(court, { status: result.value, feed: feedOf.get(court), readAt: Date.now(), failures: 0 });
         batchRead++;
-      } else reason = String(result.reason);
+      } else {
+        court.failures++;
+        reason = String(result.reason);
+      }
     });
     read += batchRead;
     if (batchRead === 0) break; // 사이트 장애로 보고 다음 실행에서 다시 시도한다.
@@ -148,8 +173,8 @@ export async function confirmOpenedCourts(courts: SeoulService[], previous: Read
   // 페이지는 읽히는데 차례가 오지 않은 코트는 확인할 때까지 열렸다고 하지 않는다.
   if (read > 0) {
     const waiting = new Set(queue.slice(next));
-    for (const { SVCID, SVCSTATNM } of targets) {
-      if (waiting.has(SVCID) && SVCSTATNM !== '예약마감' && !official.has(SVCID)) official.set(SVCID, '안내중');
+    for (const court of urgent) {
+      if (waiting.has(court) && !court.status && feedOf.get(court) !== '예약마감') court.status = '안내중';
     }
   }
   state.failedRuns = read > 0 ? 0 : state.failedRuns + 1;
