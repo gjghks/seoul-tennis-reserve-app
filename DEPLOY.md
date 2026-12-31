@@ -48,13 +48,15 @@ Edge TTL은 `bypass_by_default` — 원본 `Cache-Control`(s-maxage)을 따르�
 
 1. GitHub Actions `Deploy (Oracle)`(`.github/workflows/deploy-oracle.yml`)가 SSH로 서버에 접속
 2. 서버의 `deploy/deploy.sh master` 실행:
-   - `origin/master`로 동기화 → 현재 이미지를 `seoul-tennis:prev`로 태깅 → 빌드 → 재기동
-   - `http://127.0.0.1:3000/robots.txt` 헬스체크(최대 60초)
-   - **실패 시 `prev` 이미지로 자동 롤백** (빌드 실패면 기존 컨테이너가 계속 서비스)
+   - `origin/master`로 동기화 → 지금 응답 중인 컨테이너의 이미지를 `seoul-tennis:prev`로 태깅(앱이 내려가 있으면 기존 `prev` 유지) → 빌드 → 재기동
+   - `http://127.0.0.1:3000/robots.txt` 헬스체크(보통 60초 이내, 앱이 응답 없이 멈추면 최대 3분 30초)
+   - **재기동이나 헬스체크 실패 시 `prev` 이미지로 자동 롤백**, 최대 3번 시도 (빌드 실패면 기존 컨테이너가 계속 서비스)
 3. 로그는 서버 `~/seoul-tennis-logs/`(build-<sha>.log, failed-<sha>.log)에만 남는다.
    공개 저장소라 Actions 로그에는 앱 로그를 출력하지 않는다.
 
-- 배포 중 앱 재기동 동안 수 초간 502가 날 수 있다. 롤백까지 가면 약 60초.
+- 배포 중 앱 재기동 동안 수 초간 502가 날 수 있다. 롤백까지 가면 약 1분, 앱이 응답 없이 멈춘 경우 약 4분.
+- 메시지가 `the app is serving, but docker compose still fails`면 앱은 살아 있고 터널 등 다른 서비스 갱신만 실패한 것이다. `failed-<sha>.log`를 확인한다.
+- 단계마다 제한 시간이 있다(빌드 10분). SSH 접속이 끊겨도 확인과 롤백은 끝까지 진행된다.
 - `deploy.sh` 자체를 수정하면 **다음 배포부터** 반영된다(실행 중인 건 이전 버전).
 - GitHub 배포 키는 서버 `authorized_keys`의 forced command로 `deploy.sh master`만 실행 가능.
 
