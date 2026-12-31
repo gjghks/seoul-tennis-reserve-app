@@ -63,6 +63,10 @@ next-env.d.ts
 # Temporary investigation files
 /tmp/
 
+# Local research notes may contain personal contact details; this repository is public
+/docs/research/
+/trace.json.gz
+
 # Scratch/snapshot files
 kakao-search-*.md
 court*-search-snapshot.md
