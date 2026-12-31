@@ -1,8 +1,8 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, useCallback, useMemo, ReactNode } from 'react';
-
-type Theme = 'default' | 'neo-brutalism';
+import { createContext, useContext, useMemo, ReactNode } from 'react';
+import { DEFAULT_THEME, THEME_KEY, type Theme } from '@/lib/utils/season';
+import { createStoredChoice } from '@/lib/utils/storedChoice';
 
 interface ThemeContextType {
   theme: Theme;
@@ -12,26 +12,19 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
+const storedTheme = createStoredChoice<Theme>(THEME_KEY, ['default', 'neo-brutalism'], DEFAULT_THEME);
+
+// 페이지를 열 때의 <html data-theme>은 <head>의 인라인 스크립트가 첫 화면 전에 정한다.
+function toggleTheme(): void {
+  const next = storedTheme.get() === 'default' ? 'neo-brutalism' : 'default';
+  document.documentElement.setAttribute('data-theme', next);
+  storedTheme.set(next);
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(() => {
-    if (typeof window === 'undefined') return 'neo-brutalism';
-    const savedTheme = localStorage.getItem('tennis-theme');
-    return savedTheme === 'default' || savedTheme === 'neo-brutalism'
-      ? savedTheme
-      : 'neo-brutalism';
-  });
-
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('tennis-theme', theme);
-  }, [theme]);
-
-  const toggleTheme = useCallback(() => {
-    setTheme(prev => prev === 'default' ? 'neo-brutalism' : 'default');
-  }, []);
-
+  const theme = storedTheme.useValue();
   const isNeoBrutalism = theme === 'neo-brutalism';
-  const value = useMemo(() => ({ theme, toggleTheme, isNeoBrutalism }), [theme, toggleTheme, isNeoBrutalism]);
+  const value = useMemo(() => ({ theme, toggleTheme, isNeoBrutalism }), [theme, isNeoBrutalism]);
 
   return (
     <ThemeContext.Provider value={value}>

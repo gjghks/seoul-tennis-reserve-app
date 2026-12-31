@@ -25,6 +25,7 @@ import { isIndependentCourt } from '@/lib/data/independentCourts';
 import MapAppSelector from '@/components/ui/MapAppSelector';
 import { cleanCourtNameForMap } from '@/lib/utils/mapNavigation';
 import type { MapDestination } from '@/lib/utils/mapNavigation';
+import { createStoredChoice } from '@/lib/utils/storedChoice';
 
 const SURFACE_FILTER_OPTIONS: Array<{ value: SurfaceCategory | 'all'; label: string }> = [
   { value: 'all', label: '전체' },
@@ -62,6 +63,8 @@ interface DistrictContentProps {
   districtName: string;
 }
 
+const storedViewMode = createStoredChoice('tennis-view-mode', ['list', 'map'], 'map');
+
 export default function DistrictContent({ 
   district, 
   initialCourts,
@@ -71,11 +74,7 @@ export default function DistrictContent({
   const themeClass = useThemeClass();
   const { courts: allCourts, isLoading, lastUpdated, stale, mutate } = useTennisData();
   const { handleReservationClick } = useReservationTip();
-  const [viewMode, setViewMode] = useState<'list' | 'map'>(() => {
-    if (typeof window === 'undefined') return 'map';
-    const saved = localStorage.getItem('tennis-view-mode');
-    return saved === 'list' || saved === 'map' ? saved : 'map';
-  });
+  const viewMode = storedViewMode.useValue();
   const [showAvailableOnly, setShowAvailableOnly] = useState(false);
   const [surfaceFilter, setSurfaceFilter] = useState<SurfaceCategory | 'all'>('all');
   const [focusPlaceName, setFocusPlaceName] = useState<string | null>(null);
@@ -83,14 +82,12 @@ export default function DistrictContent({
   const [navDestination, setNavDestination] = useState<MapDestination | null>(null);
 
   const toggleView = (mode: 'list' | 'map') => {
-    setViewMode(mode);
-    localStorage.setItem('tennis-view-mode', mode);
+    storedViewMode.set(mode);
   };
 
   const handlePlaceClick = (placeName: string) => {
     setFocusPlaceName(placeName);
-    setViewMode('map');
-    localStorage.setItem('tennis-view-mode', 'map');
+    storedViewMode.set('map');
     setTimeout(() => {
       mapContainerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, 100);
