@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { fetchTennisDataWithStatuses } from '@/lib/seoulApi';
+import { fetchTennisDataWithStatuses, getServedDataMeta } from '@/lib/seoulApi';
 import CalendarContent from '@/components/calendar/CalendarContent';
 import { toCourtList } from '@/lib/utils/courtListView';
 import { jsonLdHtml, OG_DEFAULTS } from '@/lib/seo';
@@ -22,6 +22,7 @@ export const metadata: Metadata = {
 
 export default async function CalendarPage() {
   const courts = toCourtList(await fetchTennisDataWithStatuses());
+  const { lastUpdatedAt } = getServedDataMeta();
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -44,7 +45,7 @@ export default async function CalendarPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={jsonLdHtml(jsonLd)}
       />
-      <CalendarContent courts={courts} />
+      <CalendarContent courts={courts} updatedAt={lastUpdatedAt} />
     </>
   );
 }

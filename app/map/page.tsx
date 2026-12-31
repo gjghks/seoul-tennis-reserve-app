@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { fetchTennisDataWithStatuses } from '@/lib/seoulApi';
+import { fetchTennisDataWithStatuses, getServedDataMeta } from '@/lib/seoulApi';
 import MapDiscoveryContent from '@/components/map/MapDiscoveryContent';
 import { toCourtList } from '@/lib/utils/courtListView';
 import { OG_DEFAULTS } from '@/lib/seo';
@@ -31,5 +31,6 @@ export const metadata: Metadata = {
 
 export default async function MapPage() {
   const courts = toCourtList(await fetchTennisDataWithStatuses());
-  return <MapDiscoveryContent courts={courts} />;
+  const { lastUpdatedAt } = getServedDataMeta();
+  return <MapDiscoveryContent courts={courts} updatedAt={lastUpdatedAt} />;
 }

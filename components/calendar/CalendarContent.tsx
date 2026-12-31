@@ -1,13 +1,13 @@
 'use client';
 
-import { useState, useMemo, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useMemo } from 'react';
 import PullToRefresh from 'react-simple-pull-to-refresh';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useThemeClass } from '@/lib/cn';
 import { DISTRICTS, KOREAN_TO_SLUG } from '@/lib/constants/districts';
 import { isIndependentCourt } from '@/lib/data/independentCourts';
 import { useInView } from '@/lib/hooks/useInView';
+import { useFreshCourts } from '@/lib/hooks/useFreshCourts';
 import { useCountUp } from '@/lib/hooks/useCountUp';
 import type { SeoulService } from '@/lib/seoulApi';
 import { isCourtAccepting } from '@/lib/utils/courtStatus';
@@ -59,17 +59,13 @@ function getDotClass(count: number, isNeo: boolean): string {
 
 interface CalendarContentProps {
   courts: SeoulService[];
+  updatedAt: string;
 }
 
-export default function CalendarContent({ courts }: CalendarContentProps) {
+export default function CalendarContent({ courts: savedCourts, updatedAt }: CalendarContentProps) {
+  const { courts, refresh } = useFreshCourts(savedCourts, updatedAt);
   const { isNeoBrutalism } = useTheme();
   const themeClass = useThemeClass();
-  const router = useRouter();
-
-  const handleRefresh = useCallback(async () => {
-    router.refresh();
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-  }, [router]);
 
   const now = getKSTComponents();
   const [viewYear, setViewYear] = useState(now.year);
@@ -177,7 +173,7 @@ export default function CalendarContent({ courts }: CalendarContentProps) {
 
   return (
     <PullToRefresh
-      onRefresh={handleRefresh}
+      onRefresh={refresh}
       pullingContent={
         <div className={`flex items-center justify-center py-4 ${themeClass('text-black dark:text-slate-100 font-bold', 'text-green-700')}`}>
           <span>↓ 당겨서 새로고침</span>

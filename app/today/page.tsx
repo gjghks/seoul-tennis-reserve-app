@@ -36,38 +36,10 @@ export default async function TodayPage() {
   const services = toCourtList(await fetchTennisDataWithStatuses());
   const { lastUpdatedAt } = getServedDataMeta();
 
-  const availableCourts = services.filter((court) =>
-    isCourtAvailable(court.SVCSTATNM)
+  // 화면에 쓰는 코트만 넘긴다.
+  const courts = services.filter(
+    (court) => isCourtAvailable(court.SVCSTATNM) || isIndependentCourt(court.SVCID)
   );
-  const externalCourts = services.filter((court) =>
-    isIndependentCourt(court.SVCID)
-  );
-
-  const groupedByDistrict = availableCourts.reduce(
-    (acc, court) => {
-      const district = court.AREANM;
-      if (!acc[district]) {
-        acc[district] = [];
-      }
-      acc[district].push(court);
-      return acc;
-    },
-    {} as Record<string, typeof availableCourts>
-  );
-  const groupedExternal = externalCourts.reduce(
-    (acc, court) => {
-      const district = court.AREANM;
-      if (!acc[district]) {
-        acc[district] = [];
-      }
-      acc[district].push(court);
-      return acc;
-    },
-    {} as Record<string, typeof externalCourts>
-  );
-
-  const totalAvailable = availableCourts.length;
-  const totalDistricts = Object.keys(groupedByDistrict).length;
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -106,14 +78,7 @@ export default async function TodayPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={jsonLdHtml(jsonLd)}
       />
-      <TodayContent
-        courts={groupedByDistrict}
-        externalCourts={groupedExternal}
-        totalAvailable={totalAvailable}
-        totalExternal={externalCourts.length}
-        totalDistricts={totalDistricts}
-        updatedAt={lastUpdatedAt}
-      />
+      <TodayContent courts={courts} updatedAt={lastUpdatedAt} />
     </>
   );
 }

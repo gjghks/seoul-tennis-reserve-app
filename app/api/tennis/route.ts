@@ -46,6 +46,7 @@ function buildTennisResponse(services: SeoulService[], district: string | null, 
     courts: toCourtList(services),
     lastUpdated: meta.lastUpdatedAt,
     ...(meta.isStale ? { stale: true } : {}),
+    ...(meta.isPartial ? { partial: true } : {}),
   }, { headers: cacheHeaders });
 }
 

@@ -1,42 +1,48 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import PullToRefresh from 'react-simple-pull-to-refresh';
 import { useThemeClass } from '@/lib/cn';
 import { KOREAN_TO_SLUG } from '@/lib/constants/districts';
 import type { SeoulService } from '@/lib/seoulApi';
 import Spinner from '@/components/ui/Spinner';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { isIndependentCourt } from '@/lib/data/independentCourts';
+import { useFreshCourts } from '@/lib/hooks/useFreshCourts';
+import { isCourtAvailable } from '@/lib/utils/courtStatus';
 import { getKSTComponents, toDateTimeLocalValue } from '@/lib/date';
 
 interface TodayContentProps {
-  courts: Record<string, SeoulService[]>;
-  externalCourts: Record<string, SeoulService[]>;
-  totalAvailable: number;
-  totalExternal: number;
-  totalDistricts: number;
+  /** 예약할 수 있거나 외부에서 예약하는 코트 */
+  courts: SeoulService[];
   updatedAt: string;
 }
 
-export default function TodayContent({
-  courts,
-  externalCourts,
-  totalAvailable,
-  totalExternal,
-  totalDistricts,
-  updatedAt,
-}: TodayContentProps) {
+function groupByDistrict(courts: SeoulService[]): Record<string, SeoulService[]> {
+  const groups: Record<string, SeoulService[]> = {};
+  for (const court of courts) (groups[court.AREANM] ??= []).push(court);
+  return groups;
+}
+
+export default function TodayContent({ courts: savedCourts, updatedAt: savedAt }: TodayContentProps) {
   const themeClass = useThemeClass();
-  const router = useRouter();
+  const { courts: allCourts, updatedAt, refresh } = useFreshCourts(savedCourts, savedAt);
+
+  const { courts, externalCourts, totalAvailable, totalExternal } = useMemo(() => {
+    const available = allCourts.filter((court) => isCourtAvailable(court.SVCSTATNM));
+    const external = allCourts.filter((court) => isIndependentCourt(court.SVCID));
+    return {
+      courts: groupByDistrict(available),
+      externalCourts: groupByDistrict(external),
+      totalAvailable: available.length,
+      totalExternal: external.length,
+    };
+  }, [allCourts]);
+  const totalDistricts = Object.keys(courts).length;
+
   const [expandedDistricts, setExpandedDistricts] = useState<Set<string>>(
     new Set(Object.keys(courts).slice(0, 3))
   );
-
-  const handleRefresh = async () => {
-    router.refresh();
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-  };
 
   const toggleDistrict = (district: string) => {
     const newExpanded = new Set(expandedDistricts);
@@ -48,9 +54,9 @@ export default function TodayContent({
     setExpandedDistricts(newExpanded);
   };
 
-  const today = getKSTComponents();
-  const dateStr = `${today.year}년 ${today.month}월 ${today.day}일`;
-  // 방문 시각이 아니라 데이터를 받은 시각이어야 한다 (이 페이지는 최대 2시간 캐시된다).
+  // 방문 시각이 아니라 데이터를 받은 시각이다. 이 페이지는 저장되므로 날짜도 지금과 다를 수 있다.
+  const updated = getKSTComponents(updatedAt);
+  const dateStr = `${updated.year}년 ${updated.month}월 ${updated.day}일`;
   const timeStr = toDateTimeLocalValue(updatedAt).slice(11);
 
   const sortedDistricts = Object.keys(courts).sort();
@@ -58,7 +64,7 @@ export default function TodayContent({
 
   return (
     <PullToRefresh
-      onRefresh={handleRefresh}
+      onRefresh={refresh}
       pullingContent={
         <div className={`flex items-center justify-center py-4 ${themeClass('text-black dark:text-slate-100 font-bold', 'text-green-700')}`}>
           <span>↓ 당겨서 새로고침</span>

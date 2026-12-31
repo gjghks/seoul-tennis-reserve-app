@@ -22,6 +22,8 @@ export interface TennisApiResponse {
   courts: SeoulService[];
   lastUpdated?: string;
   stale?: boolean;
+  /** 서울시 API 일부가 실패해 빠진 코트가 있을 수 있음 */
+  partial?: boolean;
 }
 
 interface TennisDataContextType {

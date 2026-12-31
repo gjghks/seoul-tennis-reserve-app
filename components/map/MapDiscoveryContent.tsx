@@ -5,6 +5,7 @@ import { Map as KakaoMap, MapMarker, CustomOverlayMap, ZoomControl } from 'react
 import Link from 'next/link';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useThemeClass } from '@/lib/cn';
+import { useFreshCourts } from '@/lib/hooks/useFreshCourts';
 import { useKakaoLoaderWithHttps } from '@/lib/hooks/useKakaoLoaderWithHttps';
 import { isCourtAccepting, isCourtAvailable } from '@/lib/utils/courtStatus';
 import { DISTRICTS, KOREAN_TO_SLUG } from '@/lib/constants/districts';
@@ -63,15 +64,17 @@ function computeMapBounds(targetCourts: SeoulService[]): { center: { lat: number
 
 interface MapDiscoveryContentProps {
   courts: SeoulService[];
+  updatedAt: string;
 }
 
-export default function MapDiscoveryContent({ courts }: MapDiscoveryContentProps) {
+export default function MapDiscoveryContent({ courts: savedCourts, updatedAt }: MapDiscoveryContentProps) {
+  const { courts } = useFreshCourts(savedCourts, updatedAt);
   const { isNeoBrutalism } = useTheme();
   const themeClass = useThemeClass();
   const [, error] = useKakaoLoaderWithHttps();
 
   const [selectedDistrict, setSelectedDistrict] = useState<string>('all');
-  const [selectedGroup, setSelectedGroup] = useState<CourtGroup | null>(null);
+  const [openedGroup, setSelectedGroup] = useState<CourtGroup | null>(null);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [mapCenter, setMapCenter] = useState({ lat: 37.5665, lng: 126.978 });
   const [mapLevel, setMapLevel] = useState(8);
@@ -116,6 +119,9 @@ export default function MapDiscoveryContent({ courts }: MapDiscoveryContentProps
     }
     return Array.from(map.values());
   }, [filteredCourts]);
+
+  // 열어 둔 사이에 목록이 새로 오면 같은 시설의 새 정보로 보여준다.
+  const selectedGroup = openedGroup && (courtGroups.find((g) => g.key === openedGroup.key) ?? openedGroup);
 
   const totalAvailable = useMemo(
     () => districtCourts.filter(c => isCourtAvailable(c.SVCSTATNM)).length,
