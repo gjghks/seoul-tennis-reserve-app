@@ -37,7 +37,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ ok: true, skipped: true, reason: 'incomplete Seoul API data' });
     }
 
-    const districtMap = new Map<string, { total: number; available: number; booked: number; free: number; paid: number }>();
+    const districtMap = new Map<string, { total: number; available: number; booked: number; full: number; free: number; paid: number }>();
 
     for (const svc of services) {
       // External (independent) courts aren't Seoul-reservable — counting them would
@@ -45,7 +45,7 @@ export async function GET(request: Request) {
       // poisoning trends with 100%-booked rows). Exclude from aggregation entirely.
       if (isIndependentCourt(svc.SVCID)) continue;
 
-      const stats = districtMap.get(svc.AREANM) ?? { total: 0, available: 0, booked: 0, free: 0, paid: 0 };
+      const stats = districtMap.get(svc.AREANM) ?? { total: 0, available: 0, booked: 0, full: 0, free: 0, paid: 0 };
 
       stats.total++;
 
@@ -55,6 +55,8 @@ export async function GET(request: Request) {
       } else {
         stats.booked++;
       }
+      // booked에는 끝났거나 시작 전인 회차도 들어 있어 마감률에는 full을 써야 한다.
+      if (status === '예약마감') stats.full++;
 
       if (svc.PAYATNM === '무료') {
         stats.free++;
@@ -80,6 +82,7 @@ export async function GET(request: Request) {
       total_courts: stats.total,
       available_courts: stats.available,
       booked_courts: stats.booked,
+      full_courts: stats.full,
       free_courts: stats.free,
       paid_courts: stats.paid,
       time_slot: timeSlot,

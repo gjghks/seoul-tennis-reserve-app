@@ -118,6 +118,7 @@ create table public.reservation_snapshots (
   total_courts integer not null default 0,
   available_courts integer not null default 0,
   booked_courts integer not null default 0,
+  full_courts integer,
   free_courts integer not null default 0,
   paid_courts integer not null default 0
 );
