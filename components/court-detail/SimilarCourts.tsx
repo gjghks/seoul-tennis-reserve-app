@@ -3,7 +3,7 @@
 import { useRef, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { KOREAN_TO_SLUG } from '@/lib/constants/districts';
-import { isCourtAvailable } from '@/lib/utils/courtStatus';
+import { isCourtAvailable, getStatusLabel } from '@/lib/utils/courtStatus';
 import type { SimilarCourt } from '@/lib/utils/similarCourts';
 
 interface SimilarCourtsProps {
@@ -101,7 +101,7 @@ export default function SimilarCourts({
                       ? 'bg-green-100 dark:bg-green-950/40 text-green-700 dark:text-green-300'
                       : 'bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-300'
                 }`}>
-                  {court.SVCSTATNM}
+                  {getStatusLabel(court)}
                 </span>
 
                 <h3 className={`font-bold text-sm mb-1 line-clamp-2 ${

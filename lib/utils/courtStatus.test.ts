@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { isCourtAvailable, getReservationButtonLabel } from './courtStatus';
+import { readdirSync, readFileSync } from 'node:fs';
+import { getGroupStatusLabel, getStatusLabel, hasTodayOnlyStatus, isCourtAvailable, getReservationButtonLabel } from './courtStatus';
 
 describe('courtStatus', () => {
   describe('isCourtAvailable', () => {
@@ -68,5 +69,38 @@ describe('courtStatus', () => {
       expect(getReservationButtonLabel(undefined)).toBe('예약 불가');
       expect(getReservationButtonLabel('')).toBe('예약 불가');
     });
+  });
+});
+
+const seoul = (SVCSTATNM: string) => ({ SVCID: 'S1', SVCSTATNM });
+const external = (SVCSTATNM: string) => ({ SVCID: 'INDEP_1', SVCSTATNM });
+
+describe('화면에 보이는 상태', () => {
+  it.each([
+    [external('접수중'), '오늘 가능', true],
+    [external('예약마감'), '오늘 마감', true],
+    [external('외부예약'), '외부예약', false],
+    [seoul('접수중'), '접수중', false],
+    [seoul('예약마감'), '예약마감', false],
+    [seoul('안내중'), '안내중', false],
+  ])('%o → %s', (court, label, todayOnly) => {
+    expect(getStatusLabel(court)).toBe(label);
+    expect(hasTodayOnlyStatus(court)).toBe(todayOnly);
+  });
+
+  it.each([
+    [[seoul('접수중'), seoul('예약마감')], '접수중 1/2개'],
+    [[seoul('예약마감')], '접수중 0/1개'],
+    [[external('접수중')], '오늘 가능 1/1개'],
+    [[external('예약마감')], '오늘 마감'],
+    [[external('외부예약')], '외부예약'],
+  ])('시설 요약 %o → %s', (courts, label) => {
+    expect(getGroupStatusLabel(courts)).toBe(label);
+  });
+
+  it('컴포넌트는 상태를 그대로 출력하지 않고 getStatusLabel을 쓴다', () => {
+    const files = readdirSync('components', { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.tsx') && !f.includes('.test.'));
+    expect(files.length).toBeGreaterThan(50);
+    expect(files.filter((f) => /[^$]\{\w+\.SVCSTATNM\}/.test(readFileSync(`components/${f}`, 'utf8')))).toEqual([]);
   });
 });

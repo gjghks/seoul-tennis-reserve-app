@@ -6,7 +6,7 @@ import { useTennisData } from '@/contexts/TennisDataContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useThemeClass } from '@/lib/cn';
 import { KOREAN_TO_SLUG } from '@/lib/constants/districts';
-import { isCourtAvailable } from '@/lib/utils/courtStatus';
+import { isCourtAvailable, getStatusLabel } from '@/lib/utils/courtStatus';
 import { rankCourtsByQuery } from '@/lib/utils/courtSearch';
 import { splitHighlightSegments } from '@/lib/utils/searchHighlight';
 import { buildSearchTelemetry, trackSearchEvent } from '@/lib/utils/searchAnalytics';
@@ -376,7 +376,7 @@ export default function CourtSearch() {
                             : 'shrink-0 rounded-md bg-gray-100 dark:bg-slate-800 px-2 py-1 text-[11px] font-semibold text-gray-500 dark:text-slate-400'
                         )}
                       >
-                        {available ? '접수중' : '마감'}
+                        {getStatusLabel(court)}
                       </span>
                     </div>
                   </button>

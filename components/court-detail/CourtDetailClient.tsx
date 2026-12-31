@@ -7,7 +7,7 @@ import Image from 'next/image';
 import { SeoulService } from '@/lib/seoulApi';
 import { District } from '@/lib/constants/districts';
 import { useTheme } from '@/contexts/ThemeContext';
-import { isCourtAvailable, getReservationButtonLabel } from '@/lib/utils/courtStatus';
+import { isCourtAvailable, getReservationButtonLabel, getStatusLabel, hasTodayOnlyStatus } from '@/lib/utils/courtStatus';
 import { isIndependentCourt } from '@/lib/data/independentCourts';
 import FavoriteButton from '@/components/favorite/FavoriteButton';
 import ShareButton from '@/components/ui/ShareButton';
@@ -15,7 +15,7 @@ import StickyHeader from '@/components/court-detail/StickyHeader';
 import ReviewSection from '@/components/review/ReviewSection';
 import AdBanner from '@/components/ads/AdBanner';
 import { AD_SLOTS } from '@/lib/adConfig';
-import { useThemeClass } from '@/lib/cn';
+import { cn, useThemeClass } from '@/lib/cn';
 import FacilityTags from '@/components/ui/FacilityTags';
 import { extractFacilityTags } from '@/lib/utils/facilityTags';
 import { findEnrichment, getEnrichmentCoordinates } from '@/lib/data/facilityEnrichment';
@@ -185,7 +185,7 @@ export default function CourtDetailClient({ court, district, districtSlug, simil
               />
               <KakaoShareButton
                 title={court.SVCNM}
-                description={`${court.AREANM} ${court.PLACENM} - ${court.SVCSTATNM}`}
+                description={`${court.AREANM} ${court.PLACENM} - ${isExternal ? '외부 예약' : court.SVCSTATNM}`}
                 imageUrl={court.IMGURL}
               />
               {/* 외부 예약 시설(INDEP_)은 접수 상태를 비교할 수 없어 알림을 보내지 못한다. */}
@@ -247,7 +247,7 @@ export default function CourtDetailClient({ court, district, districtSlug, simil
             }`}>
               {isNeoBrutalism && <span className={`w-2.5 h-2.5 rounded-full border border-black ${isExternal ? 'bg-blue-500' : isAvailable ? 'bg-[#a3e635] animate-pulse' : 'bg-red-400'}`} />}
               {!isNeoBrutalism && <span className={`w-2 h-2 rounded-full ${isExternal ? 'bg-blue-500' : isAvailable ? 'bg-green-500 animate-pulse' : 'bg-red-400'}`} />}
-              {court.SVCSTATNM}
+              {getStatusLabel(court)}
             </span>
           </div>
 
@@ -304,6 +304,11 @@ export default function CourtDetailClient({ court, district, districtSlug, simil
               )}
             </a>
             {!isExternal && <ReservationNotice />}
+            {hasTodayOnlyStatus(court) && (
+              <p className={cn('mt-3 text-center text-sm', isNeoBrutalism ? 'font-bold text-black/70 dark:text-slate-300' : 'text-gray-600 dark:text-slate-300')}>
+                여기서는 오늘 자리만 확인됩니다. 다른 날짜는 예약 사이트에서 확인해 주세요.
+              </p>
+            )}
           </div>
         )}
 

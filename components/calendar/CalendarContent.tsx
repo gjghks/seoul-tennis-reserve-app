@@ -10,7 +10,7 @@ import { useInView } from '@/lib/hooks/useInView';
 import { useFreshCourts } from '@/lib/hooks/useFreshCourts';
 import { useCountUp } from '@/lib/hooks/useCountUp';
 import type { SeoulService } from '@/lib/seoulApi';
-import { isCourtAccepting } from '@/lib/utils/courtStatus';
+import { isCourtAccepting, getStatusLabel } from '@/lib/utils/courtStatus';
 import Link from 'next/link';
 import { getKSTComponents, getKSTDateString, parseKST } from '@/lib/date';
 
@@ -448,7 +448,7 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
                                 ? 'bg-gray-200 border border-black font-bold'
                                 : 'bg-gray-100 text-gray-500'
                           }`}>
-                            {court.SVCSTATNM}
+                            {getStatusLabel(court)}
                           </span>
                         </div>
                         <div className={`flex items-center gap-3 mt-2 text-xs ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-400 dark:text-slate-500')}`}>

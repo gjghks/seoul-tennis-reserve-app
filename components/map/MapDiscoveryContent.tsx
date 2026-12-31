@@ -7,7 +7,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { useThemeClass } from '@/lib/cn';
 import { useFreshCourts } from '@/lib/hooks/useFreshCourts';
 import { useKakaoLoaderWithHttps } from '@/lib/hooks/useKakaoLoaderWithHttps';
-import { isCourtAccepting, isCourtAvailable } from '@/lib/utils/courtStatus';
+import { isCourtAccepting, isCourtAvailable, getGroupStatusLabel, getStatusLabel } from '@/lib/utils/courtStatus';
 import { DISTRICTS, KOREAN_TO_SLUG } from '@/lib/constants/districts';
 import type { SeoulService } from '@/lib/seoulApi';
 
@@ -19,7 +19,6 @@ interface CourtGroup {
   district: string;
   courts: SeoulService[];
   hasAvailable: boolean;
-  availableCount: number;
 }
 
 function getShortName(svcnm: string, placeName: string): string {
@@ -102,7 +101,6 @@ export default function MapDiscoveryContent({ courts: savedCourts, updatedAt }: 
         existing.courts.push(court);
         if (accepting) {
           existing.hasAvailable = true;
-          existing.availableCount++;
         }
       } else {
         map.set(key, {
@@ -113,7 +111,6 @@ export default function MapDiscoveryContent({ courts: savedCourts, updatedAt }: 
           district: court.AREANM,
           courts: [court],
           hasAvailable: accepting,
-          availableCount: accepting ? 1 : 0,
         });
       }
     }
@@ -382,7 +379,7 @@ export default function MapDiscoveryContent({ courts: savedCourts, updatedAt }: 
                   {selectedGroup.district}
                 </span>
                 <span style={{ marginLeft: 6, fontSize: 11, color: isNeoBrutalism ? 'rgba(0,0,0,0.4)' : '#9ca3af' }}>
-                  접수중 {selectedGroup.availableCount}/{selectedGroup.courts.length}개
+                  {getGroupStatusLabel(selectedGroup.courts)}
                 </span>
               </div>
 
@@ -436,7 +433,7 @@ export default function MapDiscoveryContent({ courts: savedCourts, updatedAt }: 
                         background: isAvailable ? (isNeoBrutalism ? '#a3e635' : '#dcfce7') : (isNeoBrutalism ? '#e5e5e5' : '#f3f4f6'),
                         color: isAvailable ? (isNeoBrutalism ? '#000' : '#15803d') : (isNeoBrutalism ? 'rgba(0,0,0,0.4)' : '#9ca3af'),
                       }}>
-                        {court.SVCSTATNM}
+                        {getStatusLabel(court)}
                       </span>
                     </Link>
                   );

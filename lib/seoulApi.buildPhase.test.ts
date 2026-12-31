@@ -2,12 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EventEmitter } from 'node:events';
 
 let statusQuery: Promise<unknown> | null = null;
+let statusSince = '';
 const upsert = vi.fn(async () => ({ error: null }));
 vi.mock('@supabase/supabase-js', () => {
   const query: Record<string, unknown> = { upsert, then: (ok: (v: unknown) => unknown) => ok({ data: [], error: null }) };
   for (const m of ['select', 'eq', 'in', 'maybeSingle']) query[m] = () => query;
   // court_status_cache 조회만 .like()를 쓴다.
-  query.like = () => ({ gte: () => statusQuery ?? Promise.resolve({ data: [], error: null }) });
+  query.like = () => ({ gte: (_column: string, since: string) => { statusSince = since; return statusQuery ?? Promise.resolve({ data: [], error: null }); } });
   return { createClient: () => ({ from: () => query }) };
 });
 
@@ -120,6 +121,22 @@ it('describes the list it returned even when another request fetches a newer one
     expect(api.getServedDataMeta().lastUpdatedAt).toBe(servedAt);
   } finally {
     statusQuery = null;
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+  }
+});
+
+it.each([
+  ['낮에는 2시간 안에 수집한', '2026-12-31T06:00:00.000Z', '2026-12-31T04:00:00.000Z'],
+  ['자정 직후에는 오늘 수집한', '2026-12-31T15:20:00.000Z', '2026-12-31T15:00:00.000Z'], // 1월 1일 00:20 KST
+])('외부 시설은 %s 상태만 쓴다', async (_, now, since) => {
+  vi.useFakeTimers({ now: new Date(now), toFake: ['Date'] });
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://x.supabase.co');
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'k');
+  try {
+    await (await import('./seoulApi')).applyScrapedStatuses([]);
+    expect(statusSince).toBe(since);
+  } finally {
     vi.useRealTimers();
     vi.unstubAllEnvs();
   }

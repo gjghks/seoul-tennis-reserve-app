@@ -1,5 +1,6 @@
 'use client';
 
+import { getStatusLabel } from '@/lib/utils/courtStatus';
 import { SeoulService } from '@/lib/seoulApi';
 import { cn } from '@/lib/cn';
 import { isIndependentCourt } from '@/lib/data/independentCourts';
@@ -52,7 +53,7 @@ function StickyHeader({
                     }`
               }`}>
                 {!isNeoBrutalism && <span className={`w-1.5 h-1.5 rounded-full ${isExternal ? 'bg-blue-500' : isAvailable ? 'bg-green-500' : 'bg-gray-400'}`} />}
-                {court.SVCSTATNM}
+                {getStatusLabel(court)}
               </span>
               <h2 className={cn('truncate text-sm font-bold', isNeoBrutalism && 'text-black dark:text-slate-100', !isNeoBrutalism && 'text-gray-900 dark:text-slate-100')}>
                 {court.SVCNM}

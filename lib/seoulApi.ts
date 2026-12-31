@@ -1,5 +1,6 @@
 import type { FacilityTag } from '@/lib/utils/facilityTags';
 import http from 'node:http';
+import { getKSTDateString, parseKST } from '@/lib/date';
 import { createClient } from '@supabase/supabase-js';
 import { getIndependentCourts } from '@/lib/data/independentCourts';
 import { getEnrichmentOperatingHours, getEnrichmentImageUrl } from '@/lib/data/facilityEnrichment';
@@ -533,7 +534,9 @@ export async function applyScrapedStatuses(services: SeoulService[]): Promise<Se
             return services;
         }
 
-        const twoHoursAgoIso = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+        // 수집한 상태는 그날 자리만 뜻하므로 자정이 지나면 어제 것은 쓰지 않는다.
+        const todayStart = parseKST(getKSTDateString()).getTime();
+        const validSinceIso = new Date(Math.max(Date.now() - 2 * 60 * 60 * 1000, todayStart)).toISOString();
         const supabase = createClient(
             process.env.NEXT_PUBLIC_SUPABASE_URL,
             process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
@@ -543,7 +546,7 @@ export async function applyScrapedStatuses(services: SeoulService[]): Promise<Se
             .from('court_status_cache')
             .select('svc_id, status, updated_at')
             .like('svc_id', 'INDEP_%')
-            .gte('updated_at', twoHoursAgoIso);
+            .gte('updated_at', validSinceIso);
 
         if (error) {
             console.error('Failed to read scraped external statuses:', error);

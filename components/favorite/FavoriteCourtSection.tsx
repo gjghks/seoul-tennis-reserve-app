@@ -8,7 +8,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { useTennisData } from '@/contexts/TennisDataContext';
 import { useFavorites, toSavedCourt, Favorite } from '@/hooks/useFavorites';
 import { KOREAN_TO_SLUG } from '@/lib/constants/districts';
-import { isCourtAvailable } from '@/lib/utils/courtStatus';
+import { isCourtAvailable, getStatusLabel } from '@/lib/utils/courtStatus';
 import { resolveSavedCourt } from '@/lib/utils/savedCourt';
 import { useThemeClass } from '@/lib/cn';
 import FavoriteButton from './FavoriteButton';
@@ -50,7 +50,7 @@ export default function FavoriteCourtSection() {
         currentId: current?.court.SVCID ?? fav.svc_id,
         title: current?.match === 'court' ? current.court.SVCNM : fav.svc_name,
         subtitle: current?.match === 'facility' ? `${place} · 같은 시설의 다른 예약` : place,
-        status: current?.court.SVCSTATNM || '정보 없음',
+        status: current ? getStatusLabel(current.court) : '정보 없음',
         isAvailable: isCourtAvailable(current?.court.SVCSTATNM),
       });
     }

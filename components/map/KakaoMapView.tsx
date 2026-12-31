@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { SeoulService } from '@/lib/seoulApi';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useKakaoLoaderWithHttps } from '@/lib/hooks/useKakaoLoaderWithHttps';
-import { isCourtAccepting } from '@/lib/utils/courtStatus';
+import { isCourtAccepting, getGroupStatusLabel, getStatusLabel } from '@/lib/utils/courtStatus';
 
 interface CourtGroup {
   key: string;
@@ -233,7 +233,7 @@ export default function KakaoMapView({ courts, district, focusPlaceName, onPlace
                  fontWeight: 500,
                  color: isNeoBrutalism ? 'rgba(0,0,0,0.5)' : '#6b7280',
                }}>
-                 · 접수중 {hoveredGroup.courts.filter(c => isCourtAccepting(c.SVCSTATNM)).length}/{hoveredGroup.courts.length}개
+                 · {getGroupStatusLabel(hoveredGroup.courts)}
                </span>
              </div>
            </CustomOverlayMap>
@@ -337,7 +337,7 @@ export default function KakaoMapView({ courts, district, focusPlaceName, onPlace
                         background: isAvailable ? (isNeoBrutalism ? '#a3e635' : '#dcfce7') : (isNeoBrutalism ? '#e5e5e5' : '#f3f4f6'),
                         color: isAvailable ? (isNeoBrutalism ? '#000' : '#15803d') : (isNeoBrutalism ? 'rgba(0,0,0,0.4)' : '#9ca3af'),
                       }}>
-                        {court.SVCSTATNM}
+                        {getStatusLabel(court)}
                       </span>
                     </button>
                   );

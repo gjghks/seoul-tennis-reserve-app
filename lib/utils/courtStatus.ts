@@ -1,3 +1,5 @@
+import { isIndependentCourt } from '@/lib/data/independentCourts';
+
 /** Status value for courts with external (non-Seoul) reservation systems */
 export const EXTERNAL_RESERVATION_STATUS = '외부예약';
 
@@ -52,3 +54,24 @@ export const sortByAvailability = <T extends { SVCSTATNM: string }>(courts: T[])
     if (!aAccepting && bAccepting) return 1;
     return 0;
   });
+
+type StatusCourt = { SVCID: string; SVCSTATNM: string };
+
+/** 수집한 상태가 있는 외부 시설. 수집기는 예약 사이트의 오늘 칸만 본다. */
+export function hasTodayOnlyStatus(court: StatusCourt): boolean {
+  return isIndependentCourt(court.SVCID) && (isCourtAvailable(court.SVCSTATNM) || court.SVCSTATNM === '예약마감');
+}
+
+/** 화면에 보이는 상태. 상태를 보여줄 때는 SVCSTATNM 대신 이것을 쓴다. */
+export function getStatusLabel(court: StatusCourt): string {
+  if (!hasTodayOnlyStatus(court)) return court.SVCSTATNM;
+  return isCourtAvailable(court.SVCSTATNM) ? '오늘 가능' : '오늘 마감';
+}
+
+/** 한 시설에 묶인 코트들의 요약. 예: "접수중 2/5개", "오늘 가능 1/1개", "외부예약" */
+export function getGroupStatusLabel(courts: readonly StatusCourt[]): string {
+  const accepting = courts.filter((court) => isCourtAccepting(court.SVCSTATNM));
+  if (!courts.every((court) => isIndependentCourt(court.SVCID))) return `접수중 ${accepting.length}/${courts.length}개`;
+  if (accepting.length > 0) return `오늘 가능 ${accepting.length}/${courts.length}개`;
+  return courts.some(hasTodayOnlyStatus) ? '오늘 마감' : EXTERNAL_RESERVATION_STATUS;
+}

@@ -16,7 +16,7 @@ import FacilityTags from '@/components/ui/FacilityTags';
 import { extractFacilityTags } from '@/lib/utils/facilityTags';
 import { convertToWeatherGrid } from '@/lib/utils/weatherGrid';
 import WeatherBadge from '@/components/weather/WeatherBadge';
-import { isCourtAvailable, isCourtAccepting, sortByAvailability } from '@/lib/utils/courtStatus';
+import { isCourtAvailable, isCourtAccepting, sortByAvailability, getStatusLabel, getGroupStatusLabel } from '@/lib/utils/courtStatus';
 import { findEnrichment, getEnrichmentCoordinates, getMapPOIName } from '@/lib/data/facilityEnrichment';
 import type { SurfaceCategory } from '@/lib/data/facilityEnrichment';
 import { useReservationTip } from '@/lib/hooks/useReservationTip';
@@ -450,7 +450,7 @@ export default function DistrictContent({
                       {placeName}
                     </h2>
                     <span className={`text-xs ${themeClass('font-bold text-black/60 dark:text-slate-400', 'text-gray-400 dark:text-slate-500')}`}>
-                      {placeCourts.length}개{placeAvailable > 0 && ` · 접수중 ${placeAvailable}`}
+                      {placeAvailable > 0 ? getGroupStatusLabel(placeCourts) : `${placeCourts.length}개`}
                     </span>
                   </button>
                   <div className="grid gap-3">
@@ -488,7 +488,7 @@ export default function DistrictContent({
                                     ? 'bg-[#a3e635] text-black'
                                     : 'bg-gray-300 text-black/60'
                               }`}>
-                                {court.SVCSTATNM}
+                                {getStatusLabel(court)}
                               </span>
                             </div>
 
@@ -558,7 +558,7 @@ export default function DistrictContent({
                                   ? 'badge-available'
                                   : 'badge-closed'
                             }`}>
-                              {court.SVCSTATNM}
+                              {getStatusLabel(court)}
                             </span>
                           </div>
 
