@@ -4,6 +4,8 @@ const VAPID_SUBJECT = 'mailto:admin@seoul-tennis.com';
 
 let initialized = false;
 
+const SEND_TIMEOUT_MS = 10_000;
+
 const PUSH_HOSTS = [
   'fcm.googleapis.com', // Chrome, Edge(Android), 삼성 인터넷
   'jmt17.google.com', // Chrome 일부 버전
@@ -18,7 +20,10 @@ const PUSH_HOSTS = [
  */
 export function isPushEndpoint(endpoint: string): boolean {
   if (endpoint.length > 2048 || !URL.canParse(endpoint)) return false;
-  const { protocol, hostname, port, username, password } = new URL(endpoint);
+  const { href, protocol, hostname, port, username, password } = new URL(endpoint);
+  // web-push는 옛 url.parse로 접속한다. 'https://127.0.0.1;.fcm.googleapis.com/'처럼 두 방식이
+  // 호스트를 다르게 읽는 주소는 받지 않는다.
+  if (href !== endpoint || !/^[a-z0-9.-]+$/.test(hostname)) return false;
   return (
     protocol === 'https:' && !port && !username && !password &&
     PUSH_HOSTS.some((host) => hostname === host || hostname.endsWith(`.${host}`))
@@ -48,7 +53,14 @@ function getWebPush() {
   return {
     sendNotification: async (subscription: webpush.PushSubscription, payload: string) => {
       if (!isPushEndpoint(subscription.endpoint)) throw new Error('Unknown push service');
-      return webpush.sendNotification(subscription, payload);
+
+      // timeout 옵션은 무응답 시간만 재므로, 조금씩 보내며 끌지 못하게 전체 시간도 제한한다.
+      let timer: ReturnType<typeof setTimeout>;
+      const deadline = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Push service timed out')), SEND_TIMEOUT_MS);
+      });
+      return Promise.race([webpush.sendNotification(subscription, payload, { timeout: SEND_TIMEOUT_MS }), deadline])
+        .finally(() => clearTimeout(timer));
     },
   };
 }

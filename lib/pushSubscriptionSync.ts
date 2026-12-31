@@ -15,6 +15,12 @@ function readSyncRecord(): SyncRecord | null {
   }
 }
 
+/** 이 기기의 구독을 다른 계정이 켰는지. 그렇다면 지금 계정에는 알림이 오지 않는다. */
+export function isRegisteredToOther(userId: string): boolean {
+  const last = readSyncRecord();
+  return last !== null && last.userId !== userId;
+}
+
 /** 구독을 서버에 저장하고, 이 기기의 구독이 누구 것인지 기억한다. */
 export async function registerPushSubscription(
   subscription: PushSubscription,

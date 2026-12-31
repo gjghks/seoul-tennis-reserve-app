@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { getWebPush, isPushEndpoint } from './webPush';
 
 it.each([
@@ -18,6 +18,11 @@ it.each([
   'https://xpush.apple.com/x',
   'https://fcm.googleapis.com:8443/x',
   'https://fcm.googleapis.com@127.0.0.1/x',
+  'https://127.0.0.1;.fcm.googleapis.com/x', // url.parse(web-push)는 127.0.0.1로 읽는다
+  "https://127.0.0.1'.fcm.googleapis.com/x",
+  'https://127.0.0.1`.fcm.googleapis.com/x',
+  'https://127.0.0.1{.fcm.googleapis.com/x',
+  'https://127.0.0.1\t.fcm.googleapis.com/x',
   'not a url',
 ])('refuses %s', (endpoint) => expect(isPushEndpoint(endpoint)).toBe(false));
 
@@ -29,4 +34,17 @@ it('never sends to a stored address that is not a push service', async () => {
   await expect(
     getWebPush().sendNotification({ endpoint: 'https://127.0.0.1/x', keys: { p256dh: 'p', auth: 'a' } }, '{}')
   ).rejects.toThrow('Unknown push service');
+});
+
+it('gives up on a push service that never answers', async () => {
+  vi.useFakeTimers();
+  const webpush = (await import('web-push')).default;
+  webpush.setVapidDetails = () => {};
+  vi.spyOn(webpush, 'sendNotification').mockReturnValue(new Promise(() => {}));
+  const sent = expect(
+    getWebPush().sendNotification({ endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys: { p256dh: 'p', auth: 'a' } }, '{}')
+  ).rejects.toThrow('Push service timed out');
+  await vi.advanceTimersByTimeAsync(10_000);
+  await sent;
+  vi.useRealTimers();
 });

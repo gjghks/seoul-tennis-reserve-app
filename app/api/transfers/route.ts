@@ -9,6 +9,9 @@ import type { TransferStatus } from '@/lib/constants/transfers';
 
 const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 15 });
 
+/** 그사이 글이 줄어 요청한 쪽이 없을 때 PostgREST가 주는 오류. 화면은 빈 목록을 받으면 첫 쪽으로 돌아간다. */
+const PAGE_BEYOND_END = 'PGRST103';
+
 export async function GET(request: NextRequest) {
   const supabase = await createServerSupabaseClient();
 
@@ -50,6 +53,7 @@ export async function GET(request: NextRequest) {
 
     const { data, count, error } = await myQuery.range(offset, offset + limit - 1);
 
+    if (error?.code === PAGE_BEYOND_END) return NextResponse.json({ transfers: [], total: 0 });
     if (error) {
       console.error('Error fetching my transfers:', error);
       return NextResponse.json({ error: '내 양도를 불러오는데 실패했습니다.' }, { status: 500 });
@@ -81,6 +85,7 @@ export async function GET(request: NextRequest) {
 
   const { data, count, error } = await query.range(offset, offset + limit - 1);
 
+  if (error?.code === PAGE_BEYOND_END) return NextResponse.json({ transfers: [], total: 0 });
   if (error) {
     console.error('Error fetching transfers:', error);
     return NextResponse.json(

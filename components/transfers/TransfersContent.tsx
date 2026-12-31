@@ -21,7 +21,7 @@ export default function TransfersContent() {
   const [exampleOpen, setExampleOpen] = useState(false);
   const [offset, setOffset] = useState(0);
 
-  const { transfers, total, isLoading, error, mutate } = useTransfers({
+  const { transfers, total, isLoading, isValidating, error, mutate } = useTransfers({
     limit: TRANSFER_PAGE_SIZE,
     offset,
     district: myMode ? undefined : district,
@@ -30,7 +30,7 @@ export default function TransfersContent() {
   });
 
   // 마지막 글이 지워져 지금 쪽이 비면 첫 쪽으로 돌아간다.
-  if (!isLoading && !error && offset > 0 && transfers.length === 0) setOffset(0);
+  if (!isLoading && !isValidating && !error && offset > 0 && transfers.length === 0) setOffset(0);
 
   const currentPage = offset / TRANSFER_PAGE_SIZE + 1;
   const totalPages = Math.ceil(total / TRANSFER_PAGE_SIZE);

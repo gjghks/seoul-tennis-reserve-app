@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { registerPushSubscription } from '@/lib/pushSubscriptionSync';
+import { isRegisteredToOther, registerPushSubscription } from '@/lib/pushSubscriptionSync';
 
 type PushPermissionState = 'prompt' | 'granted' | 'denied' | 'unsupported';
 
@@ -87,6 +87,7 @@ async function getExistingSubscription(): Promise<PushSubscription | null> {
 
 export function usePushSubscription(): UsePushSubscriptionReturn {
   const { user } = useAuth();
+  const userId = user?.id;
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [permission, setPermission] = useState<PushPermissionState>('prompt');
   const [isLoading, setIsLoading] = useState(true);
@@ -106,10 +107,10 @@ export function usePushSubscription(): UsePushSubscriptionReturn {
       }
       return null;
     })
-      .then((sub) => setIsSubscribed(!!sub))
+      .then((sub) => setIsSubscribed(!!sub && !(userId && isRegisteredToOther(userId))))
       .catch(() => setIsSubscribed(false))
       .finally(() => setIsLoading(false));
-  }, []);
+  }, [userId]);
 
   const subscribe = useCallback(async (): Promise<boolean> => {
     if (!isPushSupported()) {

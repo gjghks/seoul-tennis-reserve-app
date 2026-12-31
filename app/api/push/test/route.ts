@@ -20,7 +20,7 @@ export async function POST() {
 
     if (error) {
       console.error('[Push Test] DB read failed:', error);
-      return NextResponse.json({ error: 'DB read failed', detail: error.message }, { status: 500 });
+      return NextResponse.json({ error: 'DB read failed' }, { status: 500 });
     }
 
     if (!subscriptions || subscriptions.length === 0) {
@@ -33,7 +33,7 @@ export async function POST() {
     } catch (vapidError: unknown) {
       console.error('[Push Test] VAPID init failed:', vapidError);
       return NextResponse.json(
-        { error: 'VAPID configuration error', detail: String(vapidError) },
+        { error: 'VAPID configuration error' },
         { status: 500 }
       );
     }
@@ -45,7 +45,6 @@ export async function POST() {
     });
 
     let sentCount = 0;
-    const errors: string[] = [];
 
     const results = await Promise.allSettled(
       subscriptions.map((sub) =>
@@ -67,19 +66,17 @@ export async function POST() {
         sentCount++;
       } else {
         console.error('[Push Test] Send failed:', result.reason);
-        errors.push(String(result.reason));
       }
     }
 
     return NextResponse.json({
       sent: sentCount,
       total: subscriptions.length,
-      errors: errors.length > 0 ? errors : undefined,
     });
   } catch (err) {
     console.error('[Push Test] Unexpected error:', err);
     return NextResponse.json(
-      { error: 'Internal server error', detail: String(err) },
+      { error: 'Internal server error' },
       { status: 500 }
     );
   }

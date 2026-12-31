@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { SWRConfig } from 'swr';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { SWRConfig, useSWRConfig } from 'swr';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/cn', () => ({ useThemeClass: () => (neo: string) => neo, cn: (...c: unknown[]) => c.filter(Boolean).join(' ') }));
@@ -35,4 +35,36 @@ it('says that loading failed instead of "no posts", and can retry', async () => 
   expect(screen.queryByText('등록된 양도글이 없습니다')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
   await screen.findByText('글0');
+});
+
+it('still pages forward after a post was changed and the cached lists were cleared', async () => {
+  let clear = async () => {};
+  const Clear = () => {
+    const { mutate } = useSWRConfig();
+    clear = async () => { await mutate((key) => typeof key === 'string' && key.startsWith('/api/transfers?'), undefined); };
+    return null;
+  };
+  const cache = new Map();
+  const App = ({ list }: { list: boolean }) => (
+    <SWRConfig value={{ provider: () => cache, shouldRetryOnError: false }}><Clear />{list && <TransfersContent />}</SWRConfig>
+  );
+  const { rerender } = render(<App list />);
+  await screen.findByText('글0');
+  fireEvent.click(screen.getByRole('button', { name: '다음' }));
+  await screen.findByText('글20');
+  rerender(<App list={false} />); // 상세 화면에서 글을 바꾸면 목록 캐시를 비운다
+  await act(clear);
+  rerender(<App list />);
+  await screen.findByText('글0');
+  fireEvent.click(screen.getByRole('button', { name: '다음' }));
+  await screen.findByText('글20');
+});
+
+it('goes back to the first page when the current page no longer exists', async () => {
+  show();
+  await screen.findByText('글0');
+  fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ transfers: [], total: 0 }) });
+  fireEvent.click(screen.getByRole('button', { name: '다음' }));
+  await waitFor(() => expect(screen.getByText('1 / 3')).toBeTruthy());
+  expect(screen.getByText('글0')).toBeTruthy();
 });
