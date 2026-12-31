@@ -8,6 +8,7 @@ import CourtDetailFallback from '@/components/court-detail/CourtDetailFallback';
 import { pickSimilarCourts, type SimilarCourt } from '@/lib/utils/similarCourts';
 import { jsonLdHtml, OG_DEFAULTS } from '@/lib/seo';
 
+// generateStaticParams가 없어 이 페이지는 저장되지 않고 요청마다 새로 만들어진다(예약 상태가 늘 서버 데이터와 같다).
 export const revalidate = 86400;
 
 interface CourtDetailPageProps {
