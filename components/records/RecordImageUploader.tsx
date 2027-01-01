@@ -10,7 +10,7 @@ import {
 import Image from 'next/image';
 import { cn, useThemeClass } from '@/lib/cn';
 import { supabase } from '@/lib/supabase';
-import { compressImage, generateImagePath, getPublicUrl, pickImages } from '@/lib/imageUtils';
+import { compressImage, generateImagePath, getPublicUrl, MAX_PHOTO_MB, pickImages } from '@/lib/imageUtils';
 
 const MAX_IMAGES = 5;
 
@@ -160,7 +160,7 @@ const RecordImageUploader = forwardRef<RecordImageUploaderHandle, RecordImageUpl
             ),
             images.length >= MAX_IMAGES && 'opacity-50 cursor-not-allowed'
           )}
-          aria-label="경기 사진 추가 (최대 5장, 각 5MB 이하)"
+          aria-label={`경기 사진 추가 (최대 5장, 각 ${MAX_PHOTO_MB}MB 이하)`}
         >
           <input
             ref={fileInputRef}

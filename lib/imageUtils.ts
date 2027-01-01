@@ -1,7 +1,9 @@
 const MAX_WIDTH = 1200;
 const MAX_HEIGHT = 1200;
 const QUALITY = 0.8;
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
+/** 고를 수 있는 원본의 크기. 줄여서 올리므로 사진 보관함의 제한(6MB)보다 커도 된다. */
+export const MAX_PHOTO_MB = 20;
+const MAX_FILE_SIZE = MAX_PHOTO_MB * 1024 * 1024;
 
 export interface CompressedImage {
   blob: Blob;
@@ -27,7 +29,7 @@ export function pickImages(files: Iterable<File>, slots: number, maxImages: numb
     else accepted.push(file);
   }
   const reasons: [string, string[]][] = [
-    ['5MB가 넘어', tooBig],
+    [`${MAX_PHOTO_MB}MB가 넘어`, tooBig],
     ['이미지 파일이 아니라', notImages],
     [`최대 ${maxImages}장까지라`, noRoom],
   ];
@@ -40,7 +42,7 @@ export function pickImages(files: Iterable<File>, slots: number, maxImages: numb
 
 export async function compressImage(file: File): Promise<CompressedImage> {
   if (file.size > MAX_FILE_SIZE) {
-    throw new Error('파일 크기가 5MB를 초과합니다.');
+    throw new Error(`파일 크기가 ${MAX_PHOTO_MB}MB를 초과합니다.`);
   }
 
   if (!file.type.startsWith('image/')) {
@@ -51,6 +53,7 @@ export async function compressImage(file: File): Promise<CompressedImage> {
     const img = new Image();
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
+    const source = URL.createObjectURL(file);
 
     img.onload = () => {
       let { width, height } = img;
@@ -72,6 +75,7 @@ export async function compressImage(file: File): Promise<CompressedImage> {
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(0, 0, width, height);
       ctx.drawImage(img, 0, 0, width, height);
+      URL.revokeObjectURL(source);
 
       canvas.toBlob(
         (blob) => {
@@ -93,8 +97,11 @@ export async function compressImage(file: File): Promise<CompressedImage> {
       );
     };
 
-    img.onerror = () => reject(new Error('이미지 로드 실패'));
-    img.src = URL.createObjectURL(file);
+    img.onerror = () => {
+      URL.revokeObjectURL(source);
+      reject(new Error('이미지 로드 실패'));
+    };
+    img.src = source;
   });
 }
 

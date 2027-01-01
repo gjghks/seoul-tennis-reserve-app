@@ -6,7 +6,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
 import { supabase } from '@/lib/supabase';
 import LoginPrompt from '@/components/auth/LoginPrompt';
-import { compressImage, generateImagePath, getPublicUrl, pickImages } from '@/lib/imageUtils';
+import { compressImage, generateImagePath, getPublicUrl, MAX_PHOTO_MB, pickImages } from '@/lib/imageUtils';
 import { useThemeClass } from '@/lib/cn';
 import Spinner from '@/components/ui/Spinner';
 import type { Review } from './ReviewList';
@@ -340,7 +340,7 @@ export default function ReviewForm({
           onDrop={handleDrop}
           onDragOver={handleDragOver}
           className={`relative block border-2 border-dashed rounded-lg p-4 text-center transition-colors ${themeClass('border-black/30 dark:border-slate-600 hover:border-black/60 dark:hover:border-slate-500 bg-gray-50 dark:bg-slate-900', 'border-gray-200 dark:border-slate-700 hover:border-gray-400 dark:hover:border-slate-500 bg-gray-50 dark:bg-slate-900')} ${images.length >= MAX_IMAGES ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
-          aria-label="리뷰 사진 추가 (최대 3장, 각 5MB 이하)"
+          aria-label={`리뷰 사진 추가 (최대 3장, 각 ${MAX_PHOTO_MB}MB 이하)`}
         >
           <input
             ref={fileInputRef}
@@ -360,7 +360,7 @@ export default function ReviewForm({
               클릭하거나 이미지를 드래그하세요
             </p>
             <p className={`text-xs ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-400 dark:text-slate-500')} `}>
-              JPG, PNG, WebP (최대 5MB)
+              JPG, PNG, WebP (최대 {MAX_PHOTO_MB}MB)
             </p>
           </div>
         </label>
