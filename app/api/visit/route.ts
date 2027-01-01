@@ -20,11 +20,17 @@ export async function GET() {
         .from('site_visits')
         .select('visit_count')
         .eq('visit_date', todayStr)
-        .single(),
+        .maybeSingle(),
       supabase
         .from('site_visits')
         .select('visit_count'),
     ]);
+
+    const error = todayResult.error ?? totalResult.error;
+    if (error) {
+      console.error('Visit count error:', error);
+      return NextResponse.json({ error: '방문자 수를 불러올 수 없습니다.' }, { status: 500 });
+    }
 
     const today = todayResult.data?.visit_count ?? 0;
     const total = totalResult.data?.reduce((sum, row) => sum + row.visit_count, 0) ?? 0;
@@ -58,7 +64,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: '방문 기록에 실패했습니다.' }, { status: 500 });
     }
 
-    const result = data as VisitCounts;
+    const result = data as Partial<VisitCounts> | null;
+    if (typeof result?.today !== 'number' || typeof result.total !== 'number') {
+      console.error('Visit increment returned no counts');
+      return NextResponse.json({ error: '방문자 수를 불러올 수 없습니다.' }, { status: 500 });
+    }
     return NextResponse.json({ today: result.today, total: result.total } satisfies VisitCounts);
   } catch {
     return NextResponse.json(

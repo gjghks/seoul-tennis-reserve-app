@@ -14,6 +14,11 @@ function formatNumber(n: number): string {
   return n.toLocaleString('ko-KR');
 }
 
+function hasCounts(data: unknown): data is VisitCounts {
+  const counts = data as Partial<VisitCounts> | null;
+  return typeof counts?.today === 'number' && typeof counts.total === 'number';
+}
+
 export default function VisitorCounter() {
   const themeClass = useThemeClass();
   const [counts, setCounts] = useState<VisitCounts | null>(null);
@@ -26,8 +31,8 @@ export default function VisitorCounter() {
         try {
           const res = await fetch('/api/visit');
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const data: VisitCounts = await res.json();
-          setCounts(data);
+          const data: unknown = await res.json();
+          setCounts(hasCounts(data) ? data : null);
         } catch {
           // Silently fail for analytics
         }
@@ -39,8 +44,8 @@ export default function VisitorCounter() {
       try {
         const res = await fetch('/api/visit', { method: 'POST' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data: VisitCounts = await res.json();
-        setCounts(data);
+        const data: unknown = await res.json();
+        setCounts(hasCounts(data) ? data : null);
         sessionStorage.setItem(SESSION_KEY, '1');
       } catch {
         // Silently fail for analytics
