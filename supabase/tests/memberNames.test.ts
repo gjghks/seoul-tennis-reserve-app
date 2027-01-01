@@ -40,12 +40,18 @@ describe.each(TABLES)('$table', ({ table, id, name, parent, insert }) => {
   it('나중에 이름이나 주인을 바꿀 수 없다', async () => {
     const { owner, member, create } = await setup('본인');
     const [row] = await create(member, '본인');
-    // 글쓴이는 받은 신청을 고칠 수 있으므로, 고칠 권한이 있는 사람으로 시험한다.
-    const editor = parent ? owner : member;
-    const [renamed] = await db.as<{ name: string }>(editor, `update public.${table} set ${name} = '가짜' where id = $1 returning ${name} as name`, [row.id]);
+    // 회원의 쓰기 권한과 상관없이 트리거가 막는지 보려고 관리자로 고친다.
+    const [renamed] = await db.admin<{ name: string }>(`update public.${table} set ${name} = '가짜' where id = $1 returning ${name} as name`, [row.id]);
     expect(renamed.name).toBe('본인');
-    await expect(db.as(editor, `update public.${table} set ${id} = $2 where id = $1`, [row.id, owner === editor ? owner : crypto.randomUUID()]))
-      .rejects.toThrow('member_cannot_change');
+    await expect(db.admin(`update public.${table} set ${id} = $2 where id = $1`, [row.id, owner])).rejects.toThrow('member_cannot_change');
+  });
+
+  it('닉네임을 바꾸면 이미 쓴 글의 이름도 바뀌어, 그 닉네임을 이어받은 회원의 글로 보이지 않는다', async () => {
+    const { owner, member, create } = await setup('옛이름');
+    const [row] = await create(member, '옛이름');
+    await db.as(member, `update public.users set nickname = '새이름' where id = $1`, [member]);
+    await db.as(owner, `update public.users set nickname = '옛이름' where id = $1`, [owner]);
+    expect(await db.admin(`select ${name} as name from public.${table} where id = $1`, [row.id])).toEqual([{ name: '새이름' }]);
   });
 
   it('닉네임이 없으면 쓸 수 없고, 다른 회원으로도 쓸 수 없다', async () => {
@@ -65,5 +71,6 @@ it('다른 회원과 똑같아 보이는 닉네임을 만들 수 없다', async 
   }
   await expect(rename('tennis_01')).rejects.toThrow('duplicate key');
   expect(await rename('가힣aZ_09')).toEqual([{ nickname: '가힣aZ_09' }]);
-  expect(await rename(null)).toEqual([{ nickname: null }]);
+  // 비우면 예전 글에 남은 이름을 다른 회원이 가져갈 수 있다.
+  await expect(rename(null)).rejects.toThrow('nickname_required');
 });

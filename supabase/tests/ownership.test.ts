@@ -74,16 +74,16 @@ it('모르는 회원과 비회원은 공개된 표만 읽고, 어떤 표의 남�
     expect([table, 'read', await affected(db.as(stranger, `select * from ${name}`)) > 0]).toEqual([table, 'read', readable]);
     expect([table, 'anon', await affected(db.anon(`select * from ${name}`)) > 0]).toEqual([table, 'anon', readable]);
 
+    // 조건에서 열을 읽지 않아야 SELECT 정책이 UPDATE 정책의 구멍을 가리지 않는다.
+    await db.admin('create or replace function pg_temp.touched() returns trigger language plpgsql as $$ begin raise exception \'touched\'; end $$');
+    await db.admin(`create trigger zz_touched before update or delete on ${name} for each row execute function pg_temp.touched()`);
     const [column] = await columnsFor(table, 'update');
     if (column) {
-      // 조건에서 열을 읽지 않아야 SELECT 정책이 UPDATE 정책의 구멍을 가리지 않는다.
-      await db.admin('create or replace function pg_temp.touched() returns trigger language plpgsql as $$ begin raise exception \'touched\'; end $$');
-      await db.admin(`create trigger zz_touched before update or delete on ${name} for each row execute function pg_temp.touched()`);
       const value = (rows[0].row as Record<string, unknown>)[column];
       expect([table, 'update', await affected(db.as(stranger, `update ${name} set ${column} = $1`, [value]))]).toEqual([table, 'update', 0]);
-      expect([table, 'delete', await affected(db.as(stranger, `delete from ${name}`))]).toEqual([table, 'delete', 0]);
-      await db.admin(`drop trigger zz_touched on ${name}`);
     }
+    expect([table, 'delete', await affected(db.as(stranger, `delete from ${name}`))]).toEqual([table, 'delete', 0]);
+    await db.admin(`drop trigger zz_touched on ${name}`);
 
     const columns = (await columnsFor(table, 'insert')).join();
     const copy = columns

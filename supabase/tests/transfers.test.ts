@@ -26,14 +26,14 @@ async function createTransfer() {
 }
 
 it('한 명만 수락할 수 있고, 수락된 사람만 연락처를 본다', async () => {
-  const { seller, interest, decide, status, contact } = await createTransfer();
+  const { interest, decide, status, contact } = await createTransfer();
   const [a, b] = [await interest('첫째'), await interest('둘째')];
   expect(await contact(a.user)).toEqual([]);
   expect(await decide(a.id, 'accepted')).toEqual({ buyer_id: a.user, was_accepted: false });
   expect(await status()).toBe('reserved');
   await expect(decide(b.id, 'accepted')).rejects.toThrow('taken');
-  // 함수를 거치지 않고 표를 직접 고쳐도 막힌다.
-  await expect(db.as(seller, `update public.transfer_interests set status = 'accepted' where id = $1`, [b.id])).rejects.toThrow('one_accepted');
+  // 함수를 거치지 않고 표를 고쳐도 고유 제약이 막는다.
+  await expect(db.admin(`update public.transfer_interests set status = 'accepted' where id = $1`, [b.id])).rejects.toThrow('one_accepted');
   expect(await contact(a.user)).toEqual([{ contact_info: 'my-id' }]);
   expect(await contact(b.user)).toEqual([]);
   await expect(db.anon('select * from public.transfer_contacts')).rejects.toThrow('permission denied');
@@ -65,7 +65,7 @@ it('끝난 양도는 수락할 수 없고, 판매자가 아니면 결정할 수 
   const { seller, transfer, interest, decide } = await createTransfer();
   const a = await interest('첫째');
   await expect(decide(a.id, 'accepted', a.user)).rejects.toThrow('not_found');
-  expect(await db.as(a.user, `update public.transfer_interests set status = 'accepted' where id = $1 returning id`, [a.id])).toEqual([]);
+  await expect(db.as(a.user, `update public.transfer_interests set status = 'accepted' where id = $1`, [a.id])).rejects.toThrow('permission denied');
   await db.as(seller, `update public.court_transfers set status = 'completed' where id = $1`, [transfer]);
   await expect(decide(a.id, 'accepted')).rejects.toThrow('not_open');
 });
@@ -74,7 +74,14 @@ it('스스로 수락된 상태로 관심을 표시할 수 없다', async () => {
   const { transfer } = await createTransfer();
   const cheat = await db.member('꼼수');
   await expect(db.as(cheat, `insert into public.transfer_interests (transfer_id, buyer_id, status) values ($1, $2, 'accepted')`, [transfer, cheat]))
-    .rejects.toThrow('row-level security');
+    .rejects.toThrow('permission denied');
+});
+
+it('판매자가 받은 메시지를 고치거나 직접 수락할 수 없다', async () => {
+  const { seller, interest } = await createTransfer();
+  const a = await interest('첫째');
+  await expect(db.as(seller, `update public.transfer_interests set message = '바꾼 말' where id = $1`, [a.id])).rejects.toThrow('permission denied');
+  await expect(db.as(seller, `update public.transfer_interests set status = 'accepted' where id = $1`, [a.id])).rejects.toThrow('permission denied');
 });
 
 it('거절한 사람을 다시 결정할 수 없고, 끝난 양도는 수락 취소나 철회로 다시 열리지 않는다', async () => {
@@ -92,6 +99,8 @@ it('거절한 사람을 다시 결정할 수 없고, 끝난 양도는 수락 취
 it('누구나 읽는 글에 다른 회원을 구매자로 적을 수 없다', async () => {
   const { seller, transfer } = await createTransfer();
   const victim = await db.member('피해자');
-  await expect(db.as(seller, 'update public.court_transfers set buyer_id = $2 where id = $1', [transfer, victim])).rejects.toThrow('court_transfers_no_public_buyer');
-  await expect(db.as(seller, `update public.court_transfers set buyer_name = '피해자' where id = $1`, [transfer])).rejects.toThrow('court_transfers_no_public_buyer');
+  await expect(db.as(seller, 'update public.court_transfers set buyer_id = $2 where id = $1', [transfer, victim])).rejects.toThrow('permission denied');
+  // 쓰기 권한이 다시 열려도 제약이 막는다.
+  await expect(db.admin('update public.court_transfers set buyer_id = $2 where id = $1', [transfer, victim])).rejects.toThrow('court_transfers_no_public_buyer');
+  await expect(db.admin(`update public.court_transfers set buyer_name = '피해자' where id = $1`, [transfer])).rejects.toThrow('court_transfers_no_public_buyer');
 });

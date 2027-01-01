@@ -72,11 +72,20 @@ describe('매칭 정원', () => {
     await decide(a.id, 'accepted');
     expect(await db.as(a.user, 'delete from public.match_applications where id = $1 returning id', [a.id])).toEqual([]);
     for (const status of ['pending', 'withdrawn']) {
-      expect(await db.as(a.user, 'update public.match_applications set status = $2 where id = $1 returning id', [a.id, status])).toEqual([]);
+      await expect(db.as(a.user, 'update public.match_applications set status = $2 where id = $1', [a.id, status])).rejects.toThrow('permission denied');
     }
     expect(await state()).toMatchObject({ status: 'closed', accepted_count: 1 });
     await withdraw(a.user); // 정해진 방법으로는 취소되고, 다시 신청할 수도 있다.
     expect(await state()).toMatchObject({ status: 'open', accepted_count: 0 });
+  });
+
+  it('작성자도 정해진 방법으로만 수락할 수 있어 정원을 넘길 수 없다', async () => {
+    const { author, post, apply, decide, state } = await createPost(1);
+    const [a, b] = [await apply('첫째'), await apply('둘째')];
+    await decide(a.id, 'accepted');
+    await expect(db.as(author, `update public.match_applications set status = 'accepted' where id = $1`, [b.id])).rejects.toThrow('permission denied');
+    await expect(db.as(author, 'update public.match_posts set accepted_count = 0 where id = $1', [post])).rejects.toThrow('permission denied');
+    expect(await state()).toMatchObject({ status: 'closed', accepted_count: 1 });
   });
 
   it('취소한 글에서는 수락할 수 없다', async () => {
@@ -96,10 +105,10 @@ describe('매칭 연락처', () => {
     expect(await read(author)).toHaveLength(1);
     expect(await read(a.user)).toEqual([]);
 
-    expect(await db.as(a.user, `update public.match_applications set status = 'accepted' where id = $1 returning id`, [a.id])).toEqual([]);
+    await expect(db.as(a.user, `update public.match_applications set status = 'accepted' where id = $1`, [a.id])).rejects.toThrow('permission denied');
     const cheat = await db.member('꼼수');
     await expect(db.as(cheat, `insert into public.match_applications (post_id, applicant_id, status) values ($1, $2, 'accepted')`, [post, cheat]))
-      .rejects.toThrow('row-level security');
+      .rejects.toThrow('permission denied');
 
     await decide(a.id, 'accepted');
     expect(await read(a.user)).toEqual([{ contact_info: 'my-id' }]);

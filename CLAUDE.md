@@ -311,6 +311,7 @@ All tables use Row Level Security (RLS). Storage buckets: `review-images` for re
 | `transfer_decide_interest()` / `transfer_withdraw_interest()` | Accept (one buyer per transfer, enforced by a unique index), reject or cancel an acceptance, and withdraw. A trigger moves the post between `available` and `reserved` |
 | `tournament_save_participants()` / `tournament_draw()` / `tournament_record_result()` | Atomic tournament writes (security invoker; reject stale versions) |
 | `set_member_name()` (trigger) | Forces the owner's nickname on matching/transfer posts and applications, and refuses an owner change |
+| `users_sync_member_name()` (trigger) | Copies a changed nickname to the member's existing posts and applications (a nickname can be changed but not cleared) |
 | `get_heatmap_data()` | Day-of-week × time-slot booking rate for heatmap |
 
 Database rules are tested in `supabase/tests/` (part of `npm run test:run`): `setupTestDb()` runs `schema.sql` and every migration in an in-memory Postgres 17 (PGlite, pinned to 0.3.x to match production) and lets a test act as a member, anon or the server. Add a test there with every migration that changes a function, trigger, policy or grant. It has one connection, so simultaneous requests cannot be tested.
@@ -334,6 +335,7 @@ grant select, insert, update, delete on public.<table> to service_role;
 
 - **Cron/service-only** tables (`court_status_cache` pattern): `service_role` grant only.
 - **New `supabase.rpc()` functions:** add `grant execute on function public.<fn>() to anon, authenticated;` (mirror `supabase/migrations/20260222000001_trends_rpc_functions.sql`).
+- **Column grants:** on `match_posts`, `match_applications`, `court_transfers`, `transfer_interests` and `reviews`, members may write only the columns the API writes. When an API route starts writing another column, add a column grant and extend `supabase/tests/columns.test.ts`.
 - **Sequences:** not needed — all PKs are `uuid` or `bigint generated always as identity` (no legacy `serial`).
 - Full copy-paste template: **`supabase/TABLE_MIGRATION_TEMPLATE.sql`**. Before the cutoff, run a Security Advisor pass (verify `court_status_cache`'s `FOR ALL using(true)` policy is not anon-exposed). Ref: [supabase/discussions/45329](https://github.com/orgs/supabase/discussions/45329).
 

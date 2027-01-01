@@ -104,6 +104,9 @@ export async function PUT(request: NextRequest) {
       if (error.code === '23505') {
         return NextResponse.json({ error: '이미 사용 중인 닉네임입니다.' }, { status: 409 });
       }
+      if (error.message === 'nickname_required') {
+        return NextResponse.json({ error: '닉네임은 비울 수 없습니다.' }, { status: 400 });
+      }
       logDbError('update user profile', error);
       return NextResponse.json({ error: '프로필 저장에 실패했습니다.' }, { status: 500 });
     }
