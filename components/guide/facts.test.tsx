@@ -15,6 +15,7 @@ it('래더 체험은 실제 규칙으로 계산하고 800점 아래로 내려가
   render(<LadderGuideContent />);
   const press = (name: RegExp) => fireEvent.click(screen.getByRole('button', { name }));
   expect(text()).toContain('1200 점');
+  expect(screen.getByText('중급 티어').className).not.toContain('text-white');
   press(/승리.*\+20/);
   expect(text()).toContain('1220 점');
   press(/초기화/);

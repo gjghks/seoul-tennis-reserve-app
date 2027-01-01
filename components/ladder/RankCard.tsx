@@ -62,8 +62,7 @@ export default function RankCard({ player, isCurrentUser = false }: RankCardProp
         </div>
         <div className="flex items-center gap-3 text-sm">
           <span 
-            className={cn('font-bold flex items-center gap-1', themeClass(strong, ''))}
-            style={themeClass(undefined, { color: tier.color })}
+            className={cn('font-bold flex items-center gap-1', strong)}
           >
             <span className="w-2 h-2 rounded-full" style={{ backgroundColor: tier.color }} />
             {tier.label}

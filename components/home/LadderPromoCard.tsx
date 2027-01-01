@@ -140,7 +140,7 @@ export default function LadderPromoCard({ user, authLoading }: LadderPromoCardPr
               <h3 className={cn('text-lg font-bold', themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100'))}>
                 나의 래더 랭킹
               </h3>
-              <span className="px-2 py-0.5 text-xs font-bold rounded-full text-white" style={{ backgroundColor: tier.color }}>
+              <span className="px-2 py-0.5 text-xs font-bold rounded-full text-black" style={{ backgroundColor: tier.color }}>
                 {tier.label}
               </span>
             </div>

@@ -19,10 +19,9 @@ it.each([[true], [false]])('내 카드는 배경과 테두리 색이 하나씩�
   expect(classes.filter((c) => /^border-(black|gray|yellow)/.test(c))).toHaveLength(1);
   expect(screen.getByText('나')).toBeTruthy();
   // 노란 배경은 어두운 화면에서도 노란색이므로 밝은 글자를 쓰지 않는다.
-  if (neo) {
-    expect(container.innerHTML).not.toContain('dark:text-slate');
-    expect(screen.getByText('중급').style.color).toBe('');
-  }
+  if (neo) expect(container.innerHTML).not.toContain('dark:text-slate');
+  // 등급 색은 흰 바탕에서 읽기 어려워 점에만 쓴다.
+  expect(screen.getByText('중급').style.color).toBe('');
 
   rerender(<RankCard player={player} />);
   expect(screen.queryByText('나')).toBeNull();

@@ -89,7 +89,7 @@ export default function LadderGuideContent() {
                 <div className={cn('text-5xl font-black mb-2', themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100'))}>
                   {currentElo} <span className="text-xl text-gray-400 dark:text-slate-500">점</span>
                 </div>
-                <div className="inline-block px-4 py-1 rounded-full text-white font-bold text-sm" style={{ backgroundColor: currentTier.color }}>
+                <div className="inline-block px-4 py-1 rounded-full text-black font-bold text-sm" style={{ backgroundColor: currentTier.color }}>
                   {currentTier.label} 티어
                 </div>
               </div>
