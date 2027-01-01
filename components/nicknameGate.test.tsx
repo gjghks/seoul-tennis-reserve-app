@@ -11,7 +11,7 @@ let profileError: Error | undefined;
 const retry = vi.fn();
 // SWR처럼 같은 객체를 돌려준다. 매번 새로 만들면 ProfileGate가 끝없이 다시 그려진다.
 const tennis = { ntrp_rating: 3 };
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn() }), usePathname: () => '/matching' }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user, loading: false }) }));
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock('@/lib/cn', () => ({

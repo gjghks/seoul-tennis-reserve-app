@@ -4,7 +4,7 @@ import MatchingPostForm from './matching/MatchingPostForm';
 import TransferForm from './transfers/TransferForm';
 import TournamentForm from './tournament/TournamentForm';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn() }), usePathname: () => '/transfers/new' }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'u1' }, loading: false }) }));
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock('@/lib/cn', () => ({

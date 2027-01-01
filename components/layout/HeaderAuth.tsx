@@ -51,6 +51,8 @@ export default function HeaderAuth() {
   return (
     <Link
       href={loginHref}
+      // 로그인 화면의 주소에는 돌아갈 화면이 들어 있어 바꾸지 않는다.
+      onClick={(event) => { if (pathname === '/login') event.preventDefault(); }}
       className={`text-sm py-2 px-4 ${themeClass('btn-nb btn-nb-primary', 'btn btn-primary')}`}
     >
       로그인

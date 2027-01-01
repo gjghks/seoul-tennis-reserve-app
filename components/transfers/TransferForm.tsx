@@ -56,7 +56,7 @@ export default function TransferForm() {
     e.preventDefault();
     if (!user) {
       alert('로그인이 필요합니다.');
-      router.push('/login');
+      router.push('/login?redirect=/transfers/new');
       return;
     }
     if (isSubmitting) return;

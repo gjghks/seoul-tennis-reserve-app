@@ -193,7 +193,11 @@ export default function MoreMenu({ isOpen, onClose }: MoreMenuProps) {
         <div className="px-4 pb-4 max-h-[60vh] overflow-y-auto">
           <Link
             href={user ? myPageItem.href : loginHref}
-            onClick={onClose}
+            onClick={(event) => {
+              // 로그인 화면의 주소에는 돌아갈 화면이 들어 있어 바꾸지 않는다.
+              if (!user && pathname === '/login') event.preventDefault();
+              onClose();
+            }}
             className={`flex items-center gap-3 p-3 mb-3 transition-colors ${themeClass(
               'bg-[var(--nb-accent-bg-muted)] hover:bg-[var(--nb-accent-bg-hover)] border-2 border-black dark:border-[#f1f3f8] rounded-[10px]',
               'bg-gray-50 dark:bg-slate-800 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-700'

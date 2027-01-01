@@ -2,6 +2,8 @@
 
 import { ReactNode, useState, useEffect } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { loginUrl } from '@/lib/utils/loginUrl';
 import { useThemeClass, cn } from '@/lib/cn';
 import { useAuth } from '@/contexts/AuthContext';
 import { useUserProfile } from '@/lib/hooks/useUserProfile';
@@ -30,6 +32,7 @@ interface ProfileGateProps {
 export default function ProfileGate({ children, feature }: ProfileGateProps) {
   const themeClass = useThemeClass();
   const { user, loading: authLoading } = useAuth();
+  const pathname = usePathname();
   const { profile: userProfile, isLoading: userLoading, error: userError, updateProfile: updateUserProfile, mutate: mutateUser } = useUserProfile();
   const { profile: tennisProfile, isLoading: tennisLoading, error: tennisError, updateProfile: updateTennisProfile, mutate: mutateTennis } = useTennisProfile();
   const { showToast } = useToast();
@@ -176,7 +179,7 @@ export default function ProfileGate({ children, feature }: ProfileGateProps) {
         </p>
         <div className="flex flex-col items-center gap-3">
           <Link
-            href="/login"
+            href={loginUrl(pathname)}
             className={themeClass(
               'inline-block px-6 py-2.5 bg-white text-black border-2 border-black dark:border-[#f1f3f8] font-bold shadow-[3px_3px_0px_0px_#000] dark:shadow-[3px_3px_0px_0px_#f1f3f8] hover:translate-x-[3px] hover:translate-y-[3px] hover:shadow-none transition-all',
               `inline-block px-6 py-2.5 bg-${config.minimalColor}-600 text-white rounded-lg font-medium hover:bg-${config.minimalColor}-700 transition-colors`

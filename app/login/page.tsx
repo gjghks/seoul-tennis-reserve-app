@@ -59,6 +59,9 @@ function LoginContent() {
 
     if (redirectTo && redirectTo !== '/') {
       localStorage.setItem('auth_redirect', redirectTo);
+    } else if (!searchParams.has('error')) {
+      // 그만둔 로그인이 남긴 화면으로 가지 않게 지운다. 실패하고 돌아온 주소에는 redirect가 없으므로 그때는 남긴다.
+      localStorage.removeItem('auth_redirect');
     }
 
     const callbackUrl = new URL('/auth/callback', window.location.origin);
