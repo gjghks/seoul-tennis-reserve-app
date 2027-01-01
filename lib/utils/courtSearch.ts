@@ -4,7 +4,7 @@ export type QueryLengthBucket = '0' | '1' | '2-3' | '4-6' | '7+';
 
 export type SearchRankingProfile = 'balanced' | 'precision' | 'recall';
 
-export const SEARCH_ALGO_VERSION = 'court-search-v2.2';
+export const SEARCH_ALGO_VERSION = 'court-search-v2.3';
 
 export const LEGACY_SEARCH_ALGO_VERSION = 'court-search-v1-legacy-substring';
 
@@ -59,7 +59,8 @@ const HANGUL_BASE = 0xac00;
 const HANGUL_END = 0xd7a3;
 const CHOSEONG_LIST = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
 const JUNGSEONG_LIST = ['ㅏ', 'ㅐ', 'ㅑ', 'ㅒ', 'ㅓ', 'ㅔ', 'ㅕ', 'ㅖ', 'ㅗ', 'ㅘ', 'ㅙ', 'ㅚ', 'ㅛ', 'ㅜ', 'ㅝ', 'ㅞ', 'ㅟ', 'ㅠ', 'ㅡ', 'ㅢ', 'ㅣ'];
-const JONGSEONG_LIST = ['', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+// 겹받침은 풀어 쓴다. '수락산'을 치는 도중의 '수띿'도 '수락ㅅ'으로 읽혀 같은 코트를 찾는다.
+const JONGSEONG_LIST = ['', 'ㄱ', 'ㄲ', 'ㄱㅅ', 'ㄴ', 'ㄴㅈ', 'ㄴㅎ', 'ㄷ', 'ㄹ', 'ㄹㄱ', 'ㄹㅁ', 'ㄹㅂ', 'ㄹㅅ', 'ㄹㅌ', 'ㄹㅍ', 'ㄹㅎ', 'ㅁ', 'ㅂ', 'ㅂㅅ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
 
 const SCORING_PROFILES: Record<SearchRankingProfile, ScoringProfile> = {
   balanced: {
@@ -269,7 +270,8 @@ export const rankCourtsByQuery = <T extends SearchableCourt>(
       if (nameScore > 0) {
         score += profile.nameMatchBoost;
       }
-      if (isAvailable(court)) {
+      // 맞는 코트끼리의 순서만 바꾼다. 맞지 않는 코트에 더하면 결과에 끼어든다.
+      if (score > 0 && isAvailable(court)) {
         score += profile.availabilityBoost;
       }
 

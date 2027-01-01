@@ -28,7 +28,7 @@ function renderHighlightedText(text: string, query: string, highlightClass: stri
 
 export default function CourtSearch() {
   const router = useRouter();
-  const { courts } = useTennisData();
+  const { data, courts, isLoading, error, mutate } = useTennisData();
   const { isNeoBrutalism } = useTheme();
   const themeClass = useThemeClass();
   const { searches, addSearch, removeSearch, clearAll } = useRecentSearches();
@@ -103,12 +103,16 @@ export default function CourtSearch() {
 
   const hasQuery = debouncedQuery.length > 0;
   const showRecent = isOpen && query.trim().length === 0 && searches.length > 0;
-  const showResults = isOpen && query.trim().length > 0;
+  const showResults = isOpen && query.trim().length > 0 && hasQuery;
+  // 목록이 있어야 '결과가 없다'고 말할 수 있다.
+  const listState = data ? 'ready' : error && !isLoading ? 'failed' : 'loading';
+  const listMessage = listState === 'failed' ? '테니스장 목록을 불러오지 못했습니다' : '테니스장 목록을 불러오는 중입니다';
   const showDropdown = showResults || showRecent;
   const dropdownOffset = isNeoBrutalism ? 'top-[calc(100%+10px)]' : 'top-[calc(100%+8px)]';
 
   useEffect(() => {
-    if (!showDropdown || isComposing || filteredCourts.length > 0) {
+    // 목록이 없거나 일부가 빠졌으면 정말 없는 코트인지 알 수 없다.
+    if (!showDropdown || isComposing || filteredCourts.length > 0 || !data || data.partial) {
       return;
     }
 
@@ -130,7 +134,7 @@ export default function CourtSearch() {
       algo_version: searchExperiment.algoVersion,
     });
     noResultTrackedRef.current = normalized;
-  }, [showDropdown, isComposing, debouncedQuery, filteredCourts.length, searchExperiment]);
+  }, [showDropdown, isComposing, debouncedQuery, filteredCourts.length, searchExperiment, data]);
 
   useEffect(() => {
     if (activeIndex >= 0) {
@@ -212,8 +216,9 @@ export default function CourtSearch() {
   return (
     <div ref={wrapperRef} className="relative mt-4 sm:mt-5 max-w-2xl">
       <div className="sr-only" aria-live="polite" aria-atomic="true">
-        {showResults && hasQuery && `${filteredCourts.length}개의 검색 결과`}
-        {showResults && hasQuery && filteredCourts.length === 0 && '검색 결과 없음'}
+        {showResults && (listState !== 'ready'
+          ? listMessage
+          : filteredCourts.length === 0 ? `검색 결과 없음${data?.partial ? '. 빠진 코트가 있을 수 있습니다' : ''}` : `${filteredCourts.length}개의 검색 결과`)}
       </div>
 
       <div
@@ -288,7 +293,25 @@ export default function CourtSearch() {
             'absolute left-0 right-0 z-30 max-h-80 overflow-y-auto rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-lg'
           )} ${dropdownOffset}`}
         >
-          {showResults && hasQuery && filteredCourts.length === 0 ? (
+          {showResults && listState !== 'ready' ? (
+            <div className="px-4 py-8 text-center">
+              <p className={themeClass('text-base font-bold text-black dark:text-slate-100', 'text-base font-medium text-gray-900 dark:text-slate-100')}>
+                {listMessage}
+              </p>
+              {listState === 'failed' && (
+                <button
+                  type="button"
+                  onClick={() => void mutate()}
+                  className={themeClass(
+                    'mt-3 rounded-[5px] border-2 border-black bg-[#facc15] px-4 py-2 text-sm font-bold text-black',
+                    'mt-3 rounded-lg border border-gray-300 dark:border-slate-600 px-4 py-2 text-sm font-medium text-gray-700 dark:text-slate-200'
+                  )}
+                >
+                  다시 시도
+                </button>
+              )}
+            </div>
+          ) : showResults && filteredCourts.length === 0 ? (
             <div className={themeClass('px-4 py-8 text-center', 'px-4 py-8 text-center')}>
               <svg className={themeClass('w-12 h-12 mx-auto mb-3', 'w-10 h-10 mx-auto mb-3')} viewBox="0 0 64 64" fill="none" aria-hidden="true">
                 <g style={{ animation: 'search-drift 4s ease-in-out infinite' }}>
@@ -301,10 +324,12 @@ export default function CourtSearch() {
                 <circle cx="10" cy="50" r="1.5" className={themeClass('fill-black', 'fill-gray-400')} style={{ animation: 'fav-sparkle 2.5s ease-in-out infinite', animationDelay: '0.5s' }} />
               </svg>
               <p className={themeClass('text-base font-bold text-black dark:text-slate-100 mb-1', 'text-base font-medium text-gray-900 dark:text-slate-100 mb-1')}>
-                &apos;{query}&apos;에 대한 검색 결과가 없습니다
+                &apos;{debouncedQuery}&apos;에 대한 검색 결과가 없습니다
               </p>
               <p className={themeClass('text-sm font-medium text-black/60 dark:text-slate-400', 'text-sm text-gray-500 dark:text-slate-400')}>
-                테니스장 이름이나 장소로 검색해보세요
+                {data?.partial
+                  ? '서울시 자료 일부를 받지 못해 빠진 코트가 있을 수 있습니다. 잠시 후 다시 검색해보세요'
+                  : '테니스장 이름이나 장소로 검색해보세요'}
               </p>
             </div>
           ) : showResults ? (

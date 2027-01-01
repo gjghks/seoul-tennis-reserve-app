@@ -54,6 +54,18 @@ describe('courtSearch utilities', () => {
     expect(ranked.some((court) => court.SVCID === '3')).toBe(true);
   });
 
+  it('finds nothing when nothing matches, even if courts are open', () => {
+    expect(rankCourtsByQuery(COURTS, 'zzzz')).toEqual([]);
+    expect(rankCourtsByQuery(COURTS, '잠실').map((court) => court.SVCID)).toEqual(['2']);
+  });
+
+  it('keeps finding a court while the next syllable is being typed', () => {
+    const courts = [{ SVCID: '4', SVCNM: '수락산 스포츠타운', PLACENM: '', AREANM: '노원구', SVCSTATNM: '예약마감' }];
+    for (const query of ['수', '수라', '수락', '수띿', '수락사', '수락산']) {
+      expect(rankCourtsByQuery(courts, query), query).toHaveLength(1);
+    }
+  });
+
   it('applies result limit', () => {
     const ranked = rankCourtsByQuery(COURTS, '강', { limit: 1, includeDistrict: true });
 

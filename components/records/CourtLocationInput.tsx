@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useMemo } from 'react';
-import useSWR from 'swr';
+import { useTennisData } from '@/contexts/TennisDataContext';
 import { useThemeClass } from '@/lib/cn';
 import type { LocationType } from '@/lib/constants/tennis';
 import { rankCourtsByQuery } from '@/lib/utils/courtSearch';
@@ -28,8 +28,6 @@ interface CourtItem {
   AREANM: string;
   PLACENM?: string;
 }
-
-const fetcher = (url: string) => fetch(url).then(r => r.json());
 
 function renderHighlightedText(text: string, query: string, highlightClass: string) {
   const segments = splitHighlightSegments(text, query);
@@ -66,11 +64,7 @@ export default function CourtLocationInput({ locationType, courtId, courtName, d
 
   const canSearch = locationType === 'seoul_court' && debouncedSearch.length >= 1;
 
-  const { data: tennisData } = useSWR(
-    canSearch ? '/api/tennis' : null,
-    fetcher,
-    { revalidateOnFocus: false, dedupingInterval: 60000 }
-  );
+  const { data: tennisData, isLoading, error } = useTennisData();
 
   const filteredCourts: CourtItem[] = useMemo(() => {
     if (!tennisData?.courts) {
@@ -97,7 +91,7 @@ export default function CourtLocationInput({ locationType, courtId, courtName, d
   }, [tennisData, debouncedSearch, searchExperiment]);
 
   useEffect(() => {
-    if (!showDropdown || !canSearch || isComposing || filteredCourts.length > 0) {
+    if (!showDropdown || !canSearch || isComposing || filteredCourts.length > 0 || !tennisData || tennisData.partial) {
       return;
     }
 
@@ -114,7 +108,7 @@ export default function CourtLocationInput({ locationType, courtId, courtName, d
       algo_version: searchExperiment.algoVersion,
     });
     noResultTrackedRef.current = debouncedSearch;
-  }, [showDropdown, canSearch, isComposing, filteredCourts.length, debouncedSearch, searchExperiment]);
+  }, [showDropdown, canSearch, isComposing, filteredCourts.length, debouncedSearch, searchExperiment, tennisData]);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -292,7 +286,9 @@ export default function CourtLocationInput({ locationType, courtId, courtName, d
                     </ul>
                   ) : (
                     <div className={themeClass('px-3 py-2 text-sm font-bold text-black/60 dark:text-slate-400', 'px-3 py-2 text-sm text-gray-500 dark:text-slate-400')}>
-                      검색 결과가 없습니다
+                      {!tennisData
+                        ? error && !isLoading ? '코트 목록을 불러오지 못했습니다. 잠시 후 다시 시도하거나 직접 입력해주세요' : '코트 목록을 불러오는 중입니다'
+                        : tennisData.partial ? '검색 결과가 없습니다. 지금은 빠진 코트가 있을 수 있습니다' : '검색 결과가 없습니다'}
                     </div>
                   )}
                 </div>
