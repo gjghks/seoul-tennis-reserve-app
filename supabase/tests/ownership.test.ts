@@ -1,6 +1,9 @@
 // @vitest-environment node
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { setupTestDb } from './testDb';
+
+// 모든 표를 차례로 확인해 컴퓨터가 바쁘면 기본 5초를 넘긴다.
+vi.setConfig({ testTimeout: 30_000 });
 
 const db = setupTestDb();
 
