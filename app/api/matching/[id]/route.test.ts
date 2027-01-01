@@ -8,7 +8,7 @@ vi.mock('@/lib/rateLimit', () => ({ createRateLimiter: () => async () => ({ succ
 vi.mock('@/lib/postContacts', () => ({ parseContact: () => ({ action: 'keep' }), writeContact: async () => {}, readContact: async () => null }));
 vi.mock('@/lib/supabaseServer', () => {
   const query: Record<string, unknown> = {};
-  for (const m of ['select', 'eq', 'update']) query[m] = () => query;
+  for (const m of ['select', 'eq', 'in', 'update']) query[m] = () => query;
   query.single = async () => ({ data: dbError ? null : { id: 'post-1' }, error: dbError });
   query.maybeSingle = async () => ({ data: application, error: null });
   return { createServerSupabaseClient: async () => ({ from: () => query, auth: { getUser: async () => ({ data: { user: { id: 'me' } }, error: null }) } }) };

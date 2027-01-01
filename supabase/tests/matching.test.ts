@@ -8,7 +8,7 @@ async function createPost(max: number) {
   const author = await db.member('글쓴이');
   const [{ id: post }] = await db.as<{ id: string }>(author, `
     insert into public.match_posts (author_id, play_date, play_time_start, court_name, district, match_type, title, max_participants)
-    values ($1, '2027-02-01', '10:00', '코트', '중구', 'singles', '같이 쳐요', $2) returning id`, [author, max]);
+    values ($1, '2999-02-01', '10:00', '코트', '중구', 'singles', '같이 쳐요', $2) returning id`, [author, max]);
   const apply = async (nickname: string) => {
     const user = await db.member(nickname);
     const [{ id }] = await db.as<{ id: string }>(user,
@@ -17,7 +17,7 @@ async function createPost(max: number) {
   };
   const decide = (application: string, status: string, as = author) =>
     db.as(as, 'select public.match_decide_application($1, $2, $3)', [post, application, status]);
-  const withdraw = (user: string) => db.as(user, 'select public.match_withdraw_application($1)', [post]);
+  const withdraw = (user: string) => db.as<{ notify: string | null }>(user, 'select public.match_withdraw_application($1) as notify', [post]);
   const state = async () => (await db.admin('select status, accepted_count, auto_closed from public.match_posts where id = $1', [post]))[0];
   return { author, post, apply, decide, withdraw, state };
 }
@@ -48,6 +48,34 @@ describe('매칭 정원', () => {
     await decide(b.id, 'rejected');
     await withdraw(a.user);
     expect(await state()).toEqual({ status: 'closed', accepted_count: 0, auto_closed: false });
+  });
+
+  it('앞으로 할 경기에서 수락된 사람이 빠질 때만 알릴 작성자를 돌려준다', async () => {
+    const { author, post, apply, decide, withdraw } = await createPost(3);
+    const [accepted, pending, rejected] = [await apply('수락'), await apply('대기'), await apply('거절')];
+    await decide(accepted.id, 'accepted');
+    await decide(rejected.id, 'rejected');
+    expect(await withdraw(pending.user)).toEqual([{ notify: null }]);
+    expect(await withdraw(rejected.user)).toEqual([{ notify: null }]);
+    expect(await withdraw(accepted.user)).toEqual([{ notify: author }]);
+    await expect(withdraw(accepted.user)).rejects.toThrow('not_found'); // 두 번 눌러도 알림은 한 번
+
+    for (const [name, change] of [
+      ['취소글', `status = 'cancelled'`],
+      ['완료글', `status = 'completed'`],
+      ['어제글', `status = 'closed', play_date = (now() at time zone 'Asia/Seoul')::date - 1`],
+      ['시작글', `status = 'closed', play_date = (now() at time zone 'Asia/Seoul')::date, play_time_start = '00:00:00'`],
+    ]) {
+      await db.admin(`update public.match_posts set status = 'open', play_date = '2999-02-01', play_time_start = '10:00' where id = $1`, [post]);
+      const late = await apply(name);
+      await decide(late.id, 'accepted');
+      await db.admin(`update public.match_posts set ${change} where id = $1`, [post]);
+      expect(await withdraw(late.user), name).toEqual([{ notify: null }]);
+    }
+    await db.admin(`update public.match_posts set status = 'open', play_date = (now() at time zone 'Asia/Seoul')::date, play_time_start = '23:59:30' where id = $1`, [post]);
+    const today = await apply('오늘');
+    await decide(today.id, 'accepted');
+    expect(await withdraw(today.user)).toEqual([{ notify: author }]);
   });
 
   it('찬 글을 다시 열거나 수락한 인원보다 정원을 줄일 수 없다', async () => {

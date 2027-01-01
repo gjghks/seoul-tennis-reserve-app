@@ -58,6 +58,18 @@ it('withdraws in one step', async () => {
   expect((await withdraw()).status).toBe(404);
 });
 
+it('tells the author only when the database says an accepted member left', async () => {
+  rpc.mockResolvedValue({ data: null, error: null });
+  await withdraw();
+  rpc.mockResolvedValue({ data: null, error: { message: 'not_found' } });
+  await withdraw();
+  expect(push).not.toHaveBeenCalled();
+  rpc.mockResolvedValue({ data: 'author', error: null });
+  expect((await withdraw()).status).toBe(200);
+  expect(push).toHaveBeenCalledTimes(1);
+  expect(push).toHaveBeenCalledWith('author', expect.objectContaining({ title: '매칭 참가 취소', url: '/matching/post-1' }));
+});
+
 afterEach(() => vi.useRealTimers());
 
 it('refuses an application once the play date has passed in KST', async () => {

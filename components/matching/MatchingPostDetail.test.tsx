@@ -1,10 +1,10 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import type { ApplicationStatus, MatchPost } from '@/lib/constants/matching';
 
 let post: Partial<MatchPost>;
 
-vi.mock('@/lib/hooks/useMatchingPost', () => ({ useMatchingPost: () => ({ post, isLoading: false, error: null, mutate: vi.fn() }) }));
+vi.mock('@/lib/hooks/useMatchingPost', () => ({ useMatchingPost: () => ({ post, isLoading: false, error: null, mutate: async () => {} }) }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn() }) }));
 vi.mock('@/lib/cn', () => ({ useThemeClass: () => (neo: string) => neo, cn: (...c: unknown[]) => c.filter(Boolean).join(' ') }));
 vi.mock('@/components/auth/LoginPrompt', () => ({ default: () => null }));
@@ -79,4 +79,20 @@ it('수락된 뒤 글이 취소되면 취소를 알린다', () => {
 it('신청하지 않았으면 신청할 수 있다', () => {
   show(null);
   expect(screen.getByRole('button', { name: '신청하기' })).toBeTruthy();
+});
+
+it('경기 취소는 확인한 뒤에만 보낸다', async () => {
+  const fetchMock = vi.fn(async () => new Response('{}'));
+  vi.stubGlobal('fetch', fetchMock);
+  const confirmMock = vi.fn(() => false);
+  vi.stubGlobal('confirm', confirmMock);
+  show(null, { author_id: 'me', accepted_count: 1, applications: [] });
+  fireEvent.click(screen.getByRole('button', { name: '경기 취소' }));
+  expect(confirmMock).toHaveBeenCalledWith(expect.stringContaining('알림'));
+  expect(fetchMock).not.toHaveBeenCalled();
+  confirmMock.mockReturnValue(true);
+  fireEvent.click(screen.getByRole('button', { name: '경기 취소' }));
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  await screen.findByRole('button', { name: '경기 취소' });
+  vi.unstubAllGlobals();
 });

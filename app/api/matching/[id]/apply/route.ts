@@ -168,8 +168,17 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
 
   const { id: postId } = await context.params;
 
-  const { error } = await supabase.rpc('match_withdraw_application', { p_post: postId });
+  const { data: authorId, error } = await supabase.rpc('match_withdraw_application', { p_post: postId });
   if (error) return dbFailure(error);
+
+  // 앞으로 할 경기에서 수락된 사람이 빠졌을 때만 작성자 id가 온다.
+  if (authorId) {
+    sendPushToUser(authorId, {
+      title: '매칭 참가 취소',
+      body: '수락한 참가자가 신청을 취소했습니다. 모집 상태를 확인하세요',
+      url: `/matching/${postId}`,
+    });
+  }
 
   return NextResponse.json({ success: true });
 }

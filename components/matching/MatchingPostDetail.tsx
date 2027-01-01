@@ -159,6 +159,7 @@ export default function MatchingPostDetail({ id }: { id: string }) {
   };
 
   const handleUpdateStatus = async (status: 'open' | 'closed' | 'completed' | 'cancelled') => {
+    if (status === 'cancelled' && !confirm('정말 경기를 취소하시겠습니까? 되돌릴 수 없으며, 수락한 참가자에게 알림이 갑니다.')) return;
     setIsUpdatingStatus(true);
     try {
       const res = await fetch(`/api/matching/${id}`, {

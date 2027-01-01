@@ -3,10 +3,35 @@ import { createServerSupabaseClient } from '@/lib/supabaseServer';
 import { createRateLimiter } from '@/lib/rateLimit';
 import { VALID_MATCH_TYPES } from '@/lib/constants/tennis';
 import { MATCH_POST_COLUMNS, VALID_MATCH_SKILL_FILTERS, type ApplicationStatus } from '@/lib/constants/matching';
-import { getKSTDateString } from '@/lib/date';
+import { getKSTComponents, getKSTDateString, parseKST } from '@/lib/date';
+import { sendPushToUser } from '@/lib/pushNotification';
 import { parseContact, readContact, writeContact, type PostContact } from '@/lib/postContacts';
 
 const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 10 });
+
+const ACTIVE_STATUSES = ['open', 'closed'];
+
+type Supabase = Awaited<ReturnType<typeof createServerSupabaseClient>>;
+
+const acceptedApplicants = (supabase: Supabase, postId: string) =>
+  supabase.from('match_applications').select('applicant_id').eq('post_id', postId).eq('status', 'accepted');
+
+/** 아직 시작하지 않은 경기가 없어졌을 때만 수락된 참가자에게 알린다. */
+function notifyCancelled(
+  applicants: { applicant_id: string }[],
+  post: { play_date: string; play_time_start: string; court_name: string },
+  url: string
+) {
+  if (!(parseKST(`${post.play_date}T${post.play_time_start.slice(0, 5)}:00`).getTime() > Date.now())) return;
+  const { month, day } = getKSTComponents(post.play_date);
+  for (const { applicant_id } of applicants) {
+    sendPushToUser(applicant_id, {
+      title: '매칭 취소',
+      body: `${month}월 ${day}일 ${post.court_name} 매칭이 취소되었습니다`,
+      url,
+    });
+  }
+}
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -219,15 +244,29 @@ export async function PUT(request: NextRequest, context: RouteContext) {
       updateData.status = status;
     }
 
-    const { data, error } = await supabase
+    const cancelling = updateData.status === 'cancelled';
+    const { data: applicants, error: applicantsError } = cancelling
+      ? await acceptedApplicants(supabase, id)
+      : { data: [], error: null };
+    if (applicantsError) {
+      console.error('Error reading applicants before cancelling:', applicantsError);
+      return NextResponse.json({ error: '매칭을 취소하지 못했습니다. 잠시 후 다시 시도해주세요.' }, { status: 500 });
+    }
+
+    // 상태는 진행 중인 글에서만 바뀐다. 취소한 글이 되살아나거나 알림이 두 번 가지 않는다.
+    const update = supabase
       .from('match_posts')
       .update(updateData)
       .eq('id', id)
-      .eq('author_id', user.id)
+      .eq('author_id', user.id);
+    const { data, error } = await (updateData.status ? update.in('status', ACTIVE_STATUSES) : update)
       .select(MATCH_POST_COLUMNS)
       .single();
 
     if (error) {
+      if (error.code === 'PGRST116' && updateData.status) {
+        return NextResponse.json({ error: '이미 끝났거나 취소된 매칭입니다.' }, { status: 409 });
+      }
       if (error.code === 'PGRST116') {
         return NextResponse.json(
           { error: '매칭 글을 찾을 수 없습니다.' },
@@ -252,6 +291,8 @@ export async function PUT(request: NextRequest, context: RouteContext) {
         { status: 500 }
       );
     }
+
+    if (cancelling) notifyCancelled(applicants ?? [], data, `/matching/${id}`);
 
     try {
       await writeContact(supabase, 'match', id, contact);
@@ -301,11 +342,17 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     );
   }
 
-  const { error } = await supabase
-    .from('match_posts')
-    .delete()
-    .eq('id', id)
-    .eq('author_id', user.id);
+  // 글을 지우면 신청도 함께 지워지므로 알릴 사람을 먼저 읽는다.
+  const { data: applicants, error: applicantsError } = await acceptedApplicants(supabase, id);
+  const { data: deleted, error } = applicantsError
+    ? { data: null, error: applicantsError }
+    : await supabase
+      .from('match_posts')
+      .delete()
+      .eq('id', id)
+      .eq('author_id', user.id)
+      .select('status, play_date, play_time_start, court_name')
+      .maybeSingle();
 
   if (error) {
     console.error('Error deleting match post:', error);
@@ -314,6 +361,8 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
       { status: 500 }
     );
   }
+
+  if (deleted && ACTIVE_STATUSES.includes(deleted.status)) notifyCancelled(applicants ?? [], deleted, '/matching');
 
   return NextResponse.json({ success: true });
 }
