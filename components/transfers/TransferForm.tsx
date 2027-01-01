@@ -333,7 +333,7 @@ export default function TransferForm() {
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-lg">🔒</span>
                 <span className={cn('text-sm font-bold', themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100'))}>
-                  연락처 (승인된 상대에게만 공개)
+                  연락처 (승인된 상대에게만 공개) <span className="text-red-500">*</span>
                 </span>
               </div>
               <div className="flex gap-3">
@@ -362,6 +362,9 @@ export default function TransferForm() {
               </div>
               <input
                 name="contact_info"
+                required
+                maxLength={100}
+                aria-label={formData.contact_type === 'phone' ? '전화번호' : '카카오톡 ID'}
                 type={formData.contact_type === 'phone' ? 'tel' : 'text'}
                 placeholder={formData.contact_type === 'kakao' ? '카카오톡 ID를 입력하세요' : '전화번호를 입력하세요'}
                 value={formData.contact_info}

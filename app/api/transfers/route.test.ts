@@ -4,7 +4,7 @@ import { NextRequest } from 'next/server';
 
 vi.mock('@/lib/rateLimit', () => ({ createRateLimiter: () => async () => ({ success: true, resetTime: 0 }) }));
 vi.mock('@/lib/supabaseServer', () => {
-  const query: Record<string, unknown> = {};
+  const query: Record<string, unknown> = { insert: () => { throw new Error('must not save'); } };
   for (const m of ['select', 'order', 'eq', 'or']) query[m] = () => query;
   query.range = async () => ({ data: null, count: null, error: { code: 'PGRST103', message: 'Requested range not satisfiable' } });
   // 관심 표시 목록 조회는 range 없이 바로 기다린다.
@@ -12,10 +12,19 @@ vi.mock('@/lib/supabaseServer', () => {
   return { createServerSupabaseClient: async () => ({ from: () => query, auth: { getUser: async () => ({ data: { user: { id: 'me' } }, error: null }) } }) };
 });
 
-import { GET } from './route';
+import { GET, POST } from './route';
 
 it.each(['', '&my=true'])('answers a page beyond the end with an empty list, not an error (%s)', async (extra) => {
   const res = await GET(new NextRequest(`http://localhost/api/transfers?offset=20${extra}`));
   expect(res.status).toBe(200);
   expect(await res.json()).toEqual({ transfers: [], total: 0 });
+});
+
+it.each([[undefined], [null], [''], ['  ']])('refuses a new transfer without a contact (%j)', async (contact_info) => {
+  const res = await POST(new NextRequest('http://localhost/api/transfers', {
+    method: 'POST',
+    body: JSON.stringify({ title: '양도합니다', court_name: '코트', district: '중구', play_date: '2999-01-01', play_time_start: '10:00', contact_type: 'kakao', contact_info }),
+  }));
+  expect(res.status).toBe(400);
+  expect(await res.json()).toEqual({ error: '연락처를 입력해주세요.' });
 });

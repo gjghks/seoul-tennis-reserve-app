@@ -148,6 +148,9 @@ export async function POST(request: NextRequest) {
     if (contact.action === 'invalid') {
       return NextResponse.json({ error: contact.error }, { status: 400 });
     }
+    if (contact.action !== 'save') {
+      return NextResponse.json({ error: '연락처를 입력해주세요.' }, { status: 400 });
+    }
 
     const { nickname, response } = await requireNickname(supabase, user.id);
     if (response) return response;

@@ -101,6 +101,9 @@ export async function PUT(request: NextRequest, context: RouteContext) {
     if (contact.action === 'invalid') {
       return NextResponse.json({ error: contact.error }, { status: 400 });
     }
+    if (contact.action === 'clear') {
+      return NextResponse.json({ error: '연락처를 입력해주세요.' }, { status: 400 });
+    }
 
     // 예약중·양도 가능은 수락과 철회로만 바뀐다. 판매자는 거래를 끝내기만 할 수 있다.
     if (body.status !== undefined && !['completed', 'cancelled'].includes(body.status)) {

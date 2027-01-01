@@ -9,7 +9,7 @@ let accepted: { buyer_id: string } | null;
 let saved: { data: unknown; error: { code: string } | null };
 vi.mock('@/lib/rateLimit', () => ({ createRateLimiter: () => async () => ({ success: true, resetTime: 0 }) }));
 vi.mock('@/lib/pushNotification', () => ({ sendPushToUser: (...args: unknown[]) => push(...args) }));
-vi.mock('@/lib/postContacts', () => ({ parseContact: () => ({ action: 'keep' }), readContact: vi.fn(), writeContact: vi.fn() }));
+vi.mock('@/lib/postContacts', async (original) => ({ ...(await original<object>()), readContact: vi.fn(), writeContact: vi.fn() }));
 vi.mock('@/lib/supabaseServer', () => ({
   createServerSupabaseClient: async () => ({
     auth: { getUser: async () => ({ data: { user: { id: 'me' } }, error: null }) },
@@ -60,4 +60,11 @@ it('tells the accepted buyer when the seller cancels, and nobody otherwise', asy
   expect(push).not.toHaveBeenCalled();
   await put({ status: 'cancelled' });
   expect(push).toHaveBeenCalledWith('buyer', expect.objectContaining({ title: '양도 취소' }));
+});
+
+it('does not let the seller erase the contact', async () => {
+  const res = await put({ title: '제목', contact_info: ' ' });
+  expect(res.status).toBe(400);
+  expect(await res.json()).toEqual({ error: '연락처를 입력해주세요.' });
+  expect(update).not.toHaveBeenCalled();
 });

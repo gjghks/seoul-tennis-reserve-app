@@ -46,13 +46,13 @@ export default function LadderContent() {
     await Promise.all([mutateLeaderboard(), user ? mutateProfile() : Promise.resolve(), mutateHistory()]);
   }, [mutateLeaderboard, mutateProfile, mutateHistory, user]);
 
+  // 프로필을 방금 만든 회원은 그전에 읽은 '없음'이 남아 있으므로, profile이 없으면 참여로 본다.
   const toggleOptIn = async () => {
-    if (!profile) return;
     try {
       const res = await fetch('/api/ladder/profile', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ladder_opt_in: !profile.ladder_opt_in })
+        body: JSON.stringify({ ladder_opt_in: !profile?.ladder_opt_in })
       });
       if (res.ok) {
         mutateProfile();

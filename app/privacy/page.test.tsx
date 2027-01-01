@@ -30,6 +30,11 @@ describe('privacy policy', () => {
     expect(old).not.toHaveTextContent('알림을 켠 채 로그아웃한 회원 ID');
   });
 
+  it('lists the transfer contact as required, like the form', () => {
+    const { container } = render(<PrivacyPage />);
+    expect(container).toHaveTextContent('양도 글: 코트, 일시, 가격, 제목, 연락처(전화번호 또는 카카오톡 ID) / 선택: 설명');
+  });
+
   it('states the backup period the script really uses', () => {
     expect(readFileSync('deploy/backup-db.sh', 'utf8')).toMatch(/^KEEP_DAYS=30$/m);
     expect(render(<PrivacyPage />).container).toHaveTextContent('암호화된 데이터베이스 백업: 약 1개월');
