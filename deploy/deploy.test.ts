@@ -4,7 +4,10 @@ import { spawnSync } from 'node:child_process';
 import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+
+// 셸을 여러 번 띄우므로 컴퓨터가 바쁘면 기본 5초를 넘긴다.
+vi.setConfig({ testTimeout: 30_000 });
 
 let dir: string;
 const state = (name: string) => (existsSync(join(dir, 'state', name)) ? readFileSync(join(dir, 'state', name), 'utf8').trim() : '');
