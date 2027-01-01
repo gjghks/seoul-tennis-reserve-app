@@ -116,6 +116,10 @@ export async function POST(request: NextRequest, context: RouteContext) {
           { status: 409 }
         );
       }
+      // 위에서 확인한 뒤에 마감되면 DB가 거절한다.
+      if (error.code === '42501' && error.message.includes('row-level security')) {
+        return NextResponse.json({ error: '모집이 마감된 매칭 글입니다.' }, { status: 400 });
+      }
       console.error('Error applying to match:', error);
       return NextResponse.json(
         { error: '매칭 신청에 실패했습니다.' },

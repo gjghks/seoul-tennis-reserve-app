@@ -132,6 +132,10 @@ export async function POST(request: NextRequest, context: RouteContext) {
       if (error.code === '23505') {
         return NextResponse.json({ error: '이미 관심 표시한 양도글입니다.' }, { status: 409 });
       }
+      // 위에서 확인한 뒤에 상태가 바뀌면 DB가 거절한다.
+      if (error.code === '42501' && error.message.includes('row-level security')) {
+        return NextResponse.json({ error: '양도 가능한 글에만 관심 표시할 수 있습니다.' }, { status: 400 });
+      }
       console.error('Error expressing interest:', error);
       return NextResponse.json({ error: '관심 표시에 실패했습니다.' }, { status: 500 });
     }

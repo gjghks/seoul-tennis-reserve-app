@@ -88,6 +88,15 @@ describe('매칭 정원', () => {
     expect(await state()).toMatchObject({ status: 'closed', accepted_count: 1 });
   });
 
+  it('모집 중인 남의 글에만 신청할 수 있다', async () => {
+    const { author, post, apply } = await createPost(1);
+    await expect(db.as(author, 'insert into public.match_applications (post_id, applicant_id) values ($1, $2)', [post, author])).rejects.toThrow('row-level security');
+    for (const status of ['closed', 'completed', 'cancelled']) {
+      await db.admin('update public.match_posts set status = $2 where id = $1', [post, status]);
+      await expect(apply(`늦은${status.slice(0, 5)}`), status).rejects.toThrow('row-level security');
+    }
+  });
+
   it('취소한 글에서는 수락할 수 없다', async () => {
     const { author, post, apply, decide } = await createPost(1);
     const a = await apply('첫째');

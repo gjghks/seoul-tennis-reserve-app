@@ -104,3 +104,35 @@ it('누구나 읽는 글에 다른 회원을 구매자로 적을 수 없다', as
   await expect(db.admin('update public.court_transfers set buyer_id = $2 where id = $1', [transfer, victim])).rejects.toThrow('court_transfers_no_public_buyer');
   await expect(db.admin(`update public.court_transfers set buyer_name = '피해자' where id = $1`, [transfer])).rejects.toThrow('court_transfers_no_public_buyer');
 });
+
+it('양도 가능한 남의 글에만 관심을 표시할 수 있다', async () => {
+  const { seller, transfer, interest } = await createTransfer();
+  await expect(db.as(seller, 'insert into public.transfer_interests (transfer_id, buyer_id) values ($1, $2)', [transfer, seller])).rejects.toThrow('row-level security');
+  for (const status of ['reserved', 'completed', 'cancelled', 'expired']) {
+    await db.admin('update public.court_transfers set status = $2 where id = $1', [transfer, status]);
+    await expect(interest(`늦은${status.slice(0, 5)}`), status).rejects.toThrow('row-level security');
+  }
+});
+
+it('판매자는 진행 중인 양도를 끝내거나 취소할 수만 있고, 상태를 되돌릴 수 없다', async () => {
+  const { seller, transfer, interest, decide, status } = await createTransfer();
+  const set = (next: string) => db.as(seller, 'update public.court_transfers set status = $2 where id = $1', [transfer, next]);
+  await expect(set('reserved')).rejects.toThrow('bad_transition');
+  await expect(set('expired')).rejects.toThrow('bad_transition');
+  const a = await interest('첫째');
+  await decide(a.id, 'accepted');
+  await expect(set('available')).rejects.toThrow('bad_transition');
+  await set('completed');
+  for (const next of ['available', 'reserved', 'cancelled']) await expect(set(next), next).rejects.toThrow('bad_transition');
+  expect(await status()).toBe('completed');
+  await db.as(seller, `update public.court_transfers set title = '제목만 수정' where id = $1`, [transfer]);
+  for (const from of ['available', 'reserved']) {
+    await db.admin('update public.court_transfers set status = $2 where id = $1', [transfer, from]);
+    await set('cancelled');
+    expect(await status()).toBe('cancelled');
+  }
+  // 기한이 지난 글은 서버가 만료시킨다.
+  const other = await db.admin<{ id: string }>(`update public.court_transfers set status = 'available' where id = $1 returning id`, [transfer]);
+  await db.service(`update public.court_transfers set status = 'expired' where id = $1`, [other[0].id]);
+  expect(await status()).toBe('expired');
+});

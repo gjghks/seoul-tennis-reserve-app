@@ -27,7 +27,6 @@ it('권한을 높여 실행되는 함수는 정해진 것만 회원이 부를 �
     { name: 'match_withdraw_application', anon: false },
     { name: 'transfer_decide_interest', anon: false },
     { name: 'transfer_withdraw_interest', anon: false },
-    { name: 'update_match_accepted_count', anon: false },
   ]);
 });
 
