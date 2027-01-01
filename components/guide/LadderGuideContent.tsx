@@ -10,7 +10,7 @@ const LADDER_STEPS = [
   {
     step: 1,
     title: '래더 참여하기',
-    desc: '프로필 설정에서 래더 시스템 참여를 켭니다.',
+    desc: '래더 랭킹 화면에서 \'지금 참여하기\'를 누릅니다. 프로필이 없으면 먼저 만듭니다.',
     icon: '⚡',
   },
   {
@@ -38,13 +38,22 @@ const TIPS = [
   },
 ];
 
+const DEMO_START = { elo: 1200, matches: 0 };
+
+/** 1200점 상대와 단식을 한 뒤의 점수. 규칙은 DB의 ladder_recompute와 같다. */
+function demoEloAfter({ elo, matches }: typeof DEMO_START, won: boolean): number {
+  const k = matches < 20 ? 40 : elo < 1400 ? 32 : elo < 1600 ? 24 : 16;
+  const expected = 1 / (1 + 10 ** ((1200 - elo) / 400));
+  return Math.max(800, elo + Math.round(k * ((won ? 1 : 0) - expected)));
+}
+
 export default function LadderGuideContent() {
   const themeClass = useThemeClass();
-  const [demoWins, setDemoWins] = useState(0);
-  const [demoLosses, setDemoLosses] = useState(0);
-  
-  const baseElo = 1200;
-  const currentElo = baseElo + (demoWins * 25) - (demoLosses * 15);
+  const [demo, setDemo] = useState(DEMO_START);
+  const currentElo = demo.elo;
+  const play = (won: boolean) => setDemo((d) => ({ elo: demoEloAfter(d, won), matches: d.matches + 1 }));
+  const winChange = demoEloAfter(demo, true) - currentElo;
+  const lossChange = demoEloAfter(demo, false) - currentElo;
   const currentTier = getEloTier(currentElo);
 
   return (
@@ -88,26 +97,29 @@ export default function LadderGuideContent() {
               <div className="flex items-center justify-center gap-6">
                 <button
                   type="button"
-                  onClick={() => setDemoWins(w => w + 1)}
+                  onClick={() => play(true)}
                   className={cn('px-4 py-2 rounded-lg font-bold', themeClass('bg-white dark:bg-slate-900 border-2 border-black dark:border-[#f1f3f8] hover:-translate-y-[2px] shadow-[2px_2px_0px_0px_#000] dark:shadow-[2px_2px_0px_0px_#f1f3f8]', 'bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-700 shadow-sm'))}
                 >
-                  <span className="text-green-700 dark:text-green-400 mr-2">승리</span>+25
+                  <span className="text-green-700 dark:text-green-400 mr-2">승리</span>+{winChange}
                 </button>
                 <button
                   type="button"
-                  onClick={() => setDemoLosses(l => l + 1)}
+                  onClick={() => play(false)}
                   className={cn('px-4 py-2 rounded-lg font-bold', themeClass('bg-white dark:bg-slate-900 border-2 border-black dark:border-[#f1f3f8] hover:-translate-y-[2px] shadow-[2px_2px_0px_0px_#000] dark:shadow-[2px_2px_0px_0px_#f1f3f8]', 'bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-700 shadow-sm'))}
                 >
-                  <span className="text-red-600 dark:text-red-400 mr-2">패배</span>-15
+                  <span className="text-red-600 dark:text-red-400 mr-2">패배</span>{lossChange === 0 ? '0' : lossChange}
                 </button>
                 <button
                   type="button"
-                  onClick={() => { setDemoWins(0); setDemoLosses(0); }}
+                  onClick={() => setDemo(DEMO_START)}
                   className="text-sm text-gray-400 dark:text-slate-500 hover:text-gray-600 dark:hover:text-slate-300 underline"
                 >
                   초기화
                 </button>
               </div>
+              <p className="mt-4 text-xs text-gray-500 dark:text-slate-400 break-keep">
+                1200점인 상대와 단식을 했을 때의 예시입니다. 실제 점수는 상대 실력과 경기 수에 따라 달라집니다.
+              </p>
             </div>
           </section>
 

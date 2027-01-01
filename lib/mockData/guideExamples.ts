@@ -102,11 +102,7 @@ export const DEMO_OPPONENTS = [
   },
 ];
 
-export const DEMO_COURTS = [
-  { name: '올림픽공원 테니스장', count: 8, wins: 6, winRate: 75 },
-  { name: '잠실 테니스코트', count: 5, wins: 3, winRate: 60 },
-  { name: '목동 테니스장', count: 4, wins: 2, winRate: 50 },
-];
+export const DEMO_MOST_PLAYED_COURT = { name: '올림픽공원 테니스장', count: 8 };
 
 export const DEMO_TREND = [
   { month: '2025-10', winRate: 45, total: 3 },

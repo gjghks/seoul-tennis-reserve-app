@@ -14,7 +14,7 @@ import {
   SCORE_ANIMATION_STEPS,
   DEMO_STATS,
   DEMO_OPPONENTS,
-  DEMO_COURTS,
+  DEMO_MOST_PLAYED_COURT,
   DEMO_TREND,
 } from '@/lib/mockData/guideExamples';
 
@@ -41,7 +41,7 @@ const FEATURE_DEMOS = [
     id: 'court',
     emoji: '🏟️',
     title: '코트별 기록',
-    desc: '어떤 코트에서 승률이 높은지, 자주 가는 곳은 어디인지 분석해드립니다.',
+    desc: '어느 코트에서 경기했는지 남기고, 가장 많이 방문한 코트를 확인하세요.',
   },
 ] as const;
 
@@ -80,8 +80,8 @@ const TIPS = [
     desc: '테니스장 상세 페이지에서 "기록하기" 버튼을 누르면 코트 정보가 자동으로 입력됩니다.',
   },
   {
-    title: '즐겨찾기 활용',
-    desc: '자주 가는 코트를 즐겨찾기 해두면 기록할 때 더 빠르게 선택할 수 있습니다.',
+    title: '코트 이름으로 검색',
+    desc: '기록할 때 코트 이름 일부만 입력해도 서울 공공 테니스장을 찾을 수 있습니다. 목록에 없는 곳은 직접 입력하세요.',
   },
   {
     title: '상대방 프로필',
@@ -756,68 +756,31 @@ function CourtDemo({ isOpen }: { isOpen: boolean }) {
         예시 데이터
       </span>
 
-      {DEMO_COURTS.map((court, i) => (
-        <div
-          key={court.name}
-          className={cn(
-            'p-3 transition-all',
-            enabled ? 'anim-fade-up' : 'opacity-0',
-            themeClass(
-              'bg-white dark:bg-slate-900 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[2px_2px_0px_0px_#000] dark:shadow-[2px_2px_0px_0px_#f1f3f8]',
-              'bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-lg shadow-sm'
-            ),
-            i === 0 &&
-              themeClass(
-                'border-[#22c55e] shadow-[2px_2px_0px_0px_#22c55e]',
-                'border-green-300 dark:border-green-700'
-              )
-          )}
-          style={{ animationDelay: `${i * 120}ms` }}
-        >
-          <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center gap-2">
-              {i === 0 && <span className="text-sm">👑</span>}
-              <span
-                className={cn(
-                  'font-bold text-sm truncate',
-                  themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100')
-                )}
-              >
-                {court.name}
-              </span>
-            </div>
-            <span
-              className={cn(
-                'shrink-0 text-xs font-medium px-2 py-0.5 rounded-full',
-                themeClass(
-                  'bg-black text-white',
-                  'bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-300'
-                )
-              )}
-            >
-              {court.count}회 방문
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] font-medium text-gray-500 dark:text-slate-400 w-12">
-              승률 {court.winRate}%
-            </span>
-            <div className="flex-1 h-2 rounded-full bg-gray-100 dark:bg-slate-800 overflow-hidden">
-              <div
-                className={cn(
-                  'h-full rounded-full',
-                  court.winRate >= 60 ? 'bg-green-500' : 'bg-yellow-500'
-                )}
-                style={{
-                  width: enabled ? `${court.winRate}%` : '0%',
-                  transition: `width 0.7s cubic-bezier(0.22, 1, 0.36, 1) ${i * 100 + 200}ms`,
-                }}
-              />
-            </div>
-          </div>
+      <div
+        className={cn(
+          'p-3',
+          enabled ? 'anim-fade-up' : 'opacity-0',
+          themeClass(
+            'bg-white dark:bg-slate-900 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[2px_2px_0px_0px_#000] dark:shadow-[2px_2px_0px_0px_#f1f3f8]',
+            'bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-lg shadow-sm'
+          )
+        )}
+      >
+        <div className="mb-1 text-xs font-bold text-gray-500 dark:text-slate-400">가장 많이 방문한 코트</div>
+        <div className="flex items-center justify-between gap-2">
+          <span className={cn('font-bold text-sm truncate', themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100'))}>
+            {DEMO_MOST_PLAYED_COURT.name}
+          </span>
+          <span
+            className={cn(
+              'shrink-0 text-xs font-medium px-2 py-0.5 rounded-full',
+              themeClass('bg-black text-white', 'bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-300')
+            )}
+          >
+            {DEMO_MOST_PLAYED_COURT.count}회 방문
+          </span>
         </div>
-      ))}
+      </div>
     </div>
   );
 }
