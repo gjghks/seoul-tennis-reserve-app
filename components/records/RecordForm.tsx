@@ -187,8 +187,8 @@ export default function RecordForm({
           <div
             role="alert"
             className={themeClass(
-              'p-3 text-sm bg-red-100 dark:bg-red-950/40 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] text-red-700 dark:text-red-300 font-medium',
-              'p-3 text-sm bg-red-50 dark:bg-red-950/40 rounded-lg text-red-600 dark:text-red-300'
+              'p-3 text-sm whitespace-pre-line break-words bg-red-100 dark:bg-red-950/40 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] text-red-700 dark:text-red-300 font-medium',
+              'p-3 text-sm whitespace-pre-line break-words bg-red-50 dark:bg-red-950/40 rounded-lg text-red-600 dark:text-red-300'
             )}
           >
             {form.error}

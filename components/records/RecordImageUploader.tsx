@@ -10,10 +10,9 @@ import {
 import Image from 'next/image';
 import { cn, useThemeClass } from '@/lib/cn';
 import { supabase } from '@/lib/supabase';
-import { compressImage, generateImagePath, getPublicUrl } from '@/lib/imageUtils';
+import { compressImage, generateImagePath, getPublicUrl, pickImages } from '@/lib/imageUtils';
 
 const MAX_IMAGES = 5;
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
 interface ImagePreview {
   id: string;
@@ -50,39 +49,15 @@ const RecordImageUploader = forwardRef<RecordImageUploaderHandle, RecordImageUpl
       async (files: FileList | null) => {
         if (!files || files.length === 0) return;
 
-        const remainingSlots = MAX_IMAGES - images.length;
-        if (remainingSlots <= 0) {
-          onErrorChange(`최대 ${MAX_IMAGES}장까지만 업로드할 수 있습니다.`);
-          return;
-        }
-
-        const filesToAdd = Array.from(files).slice(0, remainingSlots);
-        const newImages: ImagePreview[] = [];
-
-        for (const file of filesToAdd) {
-          if (file.size > MAX_FILE_SIZE) {
-            onErrorChange(`${file.name}: 파일 크기가 5MB를 초과합니다.`);
-            continue;
-          }
-
-          if (!file.type.startsWith('image/')) {
-            onErrorChange(`${file.name}: 이미지 파일만 업로드 가능합니다.`);
-            continue;
-          }
-
-          const preview = URL.createObjectURL(file);
-          newImages.push({
-            id: `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`,
-            file,
-            preview,
-            isExisting: false,
-          });
-        }
-
-        if (newImages.length > 0) {
-          setImages((prev) => [...prev, ...newImages]);
-          onErrorChange(null);
-        }
+        const { accepted, message } = pickImages(files, MAX_IMAGES - images.length, MAX_IMAGES);
+        const newImages: ImagePreview[] = accepted.map((file) => ({
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`,
+          file,
+          preview: URL.createObjectURL(file),
+          isExisting: false,
+        }));
+        setImages((prev) => [...prev, ...newImages]);
+        onErrorChange(message);
 
         if (fileInputRef.current) {
           fileInputRef.current.value = '';

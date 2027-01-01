@@ -6,13 +6,12 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
 import { supabase } from '@/lib/supabase';
 import LoginPrompt from '@/components/auth/LoginPrompt';
-import { compressImage, generateImagePath, getPublicUrl } from '@/lib/imageUtils';
+import { compressImage, generateImagePath, getPublicUrl, pickImages } from '@/lib/imageUtils';
 import { useThemeClass } from '@/lib/cn';
 import Spinner from '@/components/ui/Spinner';
 import type { Review } from './ReviewList';
 
 const MAX_IMAGES = 3;
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
 interface ImagePreview {
   id: string;
@@ -86,39 +85,15 @@ export default function ReviewForm({
   const handleFileSelect = useCallback(async (files: FileList | null) => {
     if (!files || files.length === 0) return;
 
-    const remainingSlots = MAX_IMAGES - images.length;
-    if (remainingSlots <= 0) {
-      setError(`최대 ${MAX_IMAGES}장까지만 업로드할 수 있습니다.`);
-      return;
-    }
-
-    const filesToAdd = Array.from(files).slice(0, remainingSlots);
-    const newImages: ImagePreview[] = [];
-
-    for (const file of filesToAdd) {
-      if (file.size > MAX_FILE_SIZE) {
-        setError(`${file.name}: 파일 크기가 5MB를 초과합니다.`);
-        continue;
-      }
-
-      if (!file.type.startsWith('image/')) {
-        setError(`${file.name}: 이미지 파일만 업로드 가능합니다.`);
-        continue;
-      }
-
-      const preview = URL.createObjectURL(file);
-      newImages.push({
-        id: `${Date.now()}-${Math.random().toString(36).substring(2, 11)}`,
-        file,
-        preview,
-        isLocal: true,
-      });
-    }
-
-    if (newImages.length > 0) {
-      setImages((prev) => [...prev, ...newImages]);
-      setError(null);
-    }
+    const { accepted, message } = pickImages(files, MAX_IMAGES - images.length, MAX_IMAGES);
+    const newImages: ImagePreview[] = accepted.map((file) => ({
+      id: `${Date.now()}-${Math.random().toString(36).substring(2, 11)}`,
+      file,
+      preview: URL.createObjectURL(file),
+      isLocal: true,
+    }));
+    setImages((prev) => [...prev, ...newImages]);
+    setError(message);
 
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
@@ -434,7 +409,7 @@ export default function ReviewForm({
       )}
 
       {error && (
-        <div role="alert" className={`mb-4 p-3 text-sm ${themeClass('bg-red-100 dark:bg-red-950/40 border-2 border-black dark:border-slate-700 rounded-[5px] text-red-700 dark:text-red-300 font-medium', 'bg-red-50 dark:bg-red-950/40 rounded-lg text-red-600 dark:text-red-300')} `}>
+        <div role="alert" className={`mb-4 p-3 text-sm whitespace-pre-line break-words ${themeClass('bg-red-100 dark:bg-red-950/40 border-2 border-black dark:border-slate-700 rounded-[5px] text-red-700 dark:text-red-300 font-medium', 'bg-red-50 dark:bg-red-950/40 rounded-lg text-red-600 dark:text-red-300')} `}>
           {error}
         </div>
       )}
