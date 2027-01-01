@@ -1,9 +1,13 @@
+import { getKSTDateString } from '@/lib/date';
+
 export interface ScrapedCourtStatus {
   svcId: string;
   status: string;
   availableSlots: number;
   totalSlots: number;
   scrapedAt: string;
+  /** 내일부터 예약할 수 있는 날(YYYY-MM-DD). null이면 모름. */
+  openDates: string[] | null;
   /** 가져오지 못해 '외부예약'으로 대신한 결과. */
   failed?: boolean;
 }
@@ -42,6 +46,7 @@ function getFallbackResult(svcId: string, scrapedAt: string): ScrapedCourtStatus
     availableSlots: 0,
     totalSlots: 0,
     scrapedAt,
+    openDates: null,
     failed: true,
   };
 }
@@ -77,6 +82,18 @@ function parseMyeonmokCell(tdHtml: string): Pick<ScrapedCourtStatus, 'status' | 
     availableSlots,
     totalSlots,
   };
+}
+
+/** 내일부터 예약할 부가 남은 날. 날짜는 예약 링크에 적힌 것을 쓴다(달력에는 연도가 없다). */
+function findOpenDates(html: string, todayCell: string, today: string): string[] {
+  const calendar = (html.match(/<td\b[^>]*>[\s\S]*?<\/td>/gi) ?? []).filter((td) => /<h6/i.test(td));
+  const cells = calendar.slice(calendar.indexOf(todayCell) + 1).filter((td) => parseMyeonmokCell(td).availableSlots > 0);
+  const dates = cells.map((td) => {
+    const date = td.match(/rent_odchk1\('[^']*',\s*'(\d{4}-\d{2}-\d{2})'/)?.[1];
+    if (!date) throw new Error('예약 링크에서 날짜를 찾지 못함');
+    return date;
+  });
+  return [...new Set(dates)].filter((date) => date > today).sort();
 }
 
 async function fetchHtml(url: string): Promise<string> {
@@ -116,6 +133,7 @@ export async function scrapeJungrangCourt(config: CourtScrapeConfig): Promise<Sc
       status: parsed.status,
       availableSlots: parsed.availableSlots,
       totalSlots: parsed.totalSlots,
+      openDates: findOpenDates(html, todayCell, getKSTDateString()),
       scrapedAt,
     };
   } catch (error) {

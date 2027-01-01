@@ -12,6 +12,8 @@ import { isIndependentCourt } from '@/lib/data/independentCourts';
 import FavoriteButton from '@/components/favorite/FavoriteButton';
 import ShareButton from '@/components/ui/ShareButton';
 import StickyHeader from '@/components/court-detail/StickyHeader';
+import OpenDates from '@/components/court-detail/OpenDates';
+import type { OpenDatesInfo } from '@/lib/openDates';
 import ReviewSection from '@/components/review/ReviewSection';
 import AdBanner from '@/components/ads/AdBanner';
 import { AD_SLOTS } from '@/lib/adConfig';
@@ -58,9 +60,10 @@ interface CourtDetailClientProps {
   district: District;
   districtSlug: string;
   similarCourts: SimilarCourt[];
+  openDates?: OpenDatesInfo | null;
 }
 
-export default function CourtDetailClient({ court: savedCourt, district, districtSlug, similarCourts }: CourtDetailClientProps) {
+export default function CourtDetailClient({ court: savedCourt, district, districtSlug, similarCourts, openDates }: CourtDetailClientProps) {
   const { court, checkedAt } = useOfficialStatus(savedCourt);
   const { isNeoBrutalism } = useTheme();
   const themeClass = useThemeClass();
@@ -258,6 +261,7 @@ export default function CourtDetailClient({ court: savedCourt, district, distric
       </div>
 
       <div className="container py-6">
+        {openDates && <OpenDates {...openDates} />}
         {court.SVCURL && (
           <div className="mb-8">
             <a

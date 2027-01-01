@@ -33,8 +33,8 @@ disk_free() { [ "$(df --output=pcent / | tail -1 | tr -dc 0-9)" -lt 85 ]; }
 REBOOT_FLAG="${REBOOT_FLAG:-/var/run/reboot-required}"
 reboot_done() { [ ! -e "$REBOOT_FLAG" ] || [ -n "$(find "$REBOOT_FLAG" -mmin -4320)" ]; }
 
-# External court sites: fail when the last three runs all had a failure (one bad run is normal),
-# or when nothing ran although the container has been up for 6 hours.
+# External court sites: fail when the same site failed in each of the last three runs (one bad run is normal; a run
+# that could not be stored counts as its own "site"), or when nothing ran although the container has been up for 6 hours.
 scrape_ok() {
   local log
   log=$(docker logs --since 24h "${APP_CONTAINER:-deploy-app-1}" 2>&1 | grep '^\[scrape-external\]' | tail -3)
@@ -42,7 +42,7 @@ scrape_ok() {
     [ $(( $(date +%s) - $(date -d "$(docker inspect -f '{{.State.StartedAt}}' "${APP_CONTAINER:-deploy-app-1}")" +%s) )) -lt 21600 ]
     return
   fi
-  [ "$(grep -c . <<<"$log")" -lt 3 ] || grep -q ' ok$' <<<"$log"
+  ! sed -n 's/.* failed: //p' <<<"$log" | sed -E 's/^(db|error)$/run/' | tr ',' '\n' | sort | uniq -c | grep -q '^ *3 '
 }
 
 # Official booking pages read by check-alerts (lib/receptionStatus.ts): fail when the last three attempts all failed,

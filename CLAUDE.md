@@ -243,7 +243,7 @@ components/
     - `independentCourts.ts` - Courts not in Seoul API (hand-written from official operator pages, most districts; `INDEP_*` ids). Facts are pinned in `independentCourts.test.ts`
   - `lib/hooks/` - Custom hooks (useAlertSettings, useCountUp, useGameRecords, useInView, useKakaoLoaderWithHttps, usePushSubscription, useRecentCourts, useRecentSearches, useRecordStats, useReservationTip, useScrollFade, useTennisProfile, useMatchingPosts, useMatchingPost, useLeaderboard, useEloHistory, useLadderProfile, useTransfers, useTransferInterest, useUserProfile)
   - `lib/utils/` - Utilities (courtSearch, courtStatus, districtStats, facilityTags, inAppBrowser, mapNavigation, phoneLink, sanitize, sanitizeRedirect, searchAnalytics, searchExperiment, searchHighlight, svgPath, tennis, weatherGrid, contentParser/)
-  - `lib/scrapers/` - External facility data scrapers (`fmcsScraper.ts`, `jungrangScraper.ts`)
+  - `lib/scrapers/` - External facility data scrapers (`fmcsScraper.ts`, `jungrangScraper.ts`): today's status and the days that can still be booked (`court_status_cache.open_dates`, read by `lib/openDates.ts` for the court detail page). Only days the official site itself calls bookable are shown; never label the others as full
   - `lib/mockData/` - Mock/sample data for guides (`guideExamples.ts`)
 - `components/` - React components (organized by feature domain)
 - `contexts/` - React context providers (AuthContext, ThemeContext, TennisDataContext, ToastContext, SeasonalContext)
@@ -283,7 +283,7 @@ components/
 | `reservation_snapshots` | Historical court availability per district with time_slot (for trends + heatmap) |
 | `push_subscriptions` | Web push endpoint + keys per user |
 | `alert_settings` | User alert preferences (favorite_available, district_available) |
-| `court_status_cache` | Court status change detection (service role only) |
+| `court_status_cache` | Court status change detection, and bookable days of external courts (`open_dates`; null = unknown, `{}` = none). Written by the service role only |
 | `site_visits` | Daily visit counter with atomic increment function |
 | `popular_courts_cache` | Pre-computed TOP 5 ranking (single-row, cron-updated) |
 | `matching_posts` | Open matching posts (date, location, match type, skill level, capacity, status) |

@@ -1,5 +1,6 @@
 import { fetchTennisDataWithStatuses, getServedDataMeta, SeoulService } from '@/lib/seoulApi';
 import { getDistrictBySlug, KOREAN_TO_SLUG, District } from '@/lib/constants/districts';
+import { getOpenDates } from '@/lib/openDates';
 import { resolveCourtLookup } from '@/lib/utils/courtLookup';
 import { notFound, permanentRedirect } from 'next/navigation';
 import type { Metadata } from 'next';
@@ -145,6 +146,7 @@ export default async function CourtDetailPage({ params }: CourtDetailPageProps) 
   }
 
   const { court, district, similarCourts } = result;
+  const openDates = await getOpenDates(court.SVCID);
 
   return (
     <>
@@ -154,6 +156,7 @@ export default async function CourtDetailPage({ params }: CourtDetailPageProps) 
         district={district} 
         districtSlug={districtSlug}
         similarCourts={similarCourts}
+        openDates={openDates}
       />
     </>
   );

@@ -28,3 +28,10 @@ it('logs one ok line for the health check when everything worked', async () => {
   expect(await run()).toMatchObject({ scrapedCount: 2, failedCount: 0 });
   expect(log).toHaveBeenCalledWith('[scrape-external] ok');
 });
+
+it('stores the open days, and null when they are unknown', async () => {
+  scrape.mockImplementation(async ({ svcId }) => ({ ...ok(svcId), openDates: svcId === 'INDEP_EP001' ? ['2027-01-04'] : null }));
+  await run();
+  expect(upsert.mock.calls[0][0].map((r: Record<string, unknown>) => [r.open_dates, r.open_dates_at]))
+    .toEqual([[['2027-01-04'], '2026-12-30T00:00:00Z'], [null, '2026-12-30T00:00:00Z']]);
+});

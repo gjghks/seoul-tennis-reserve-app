@@ -30,7 +30,7 @@ function health(TRENDS: string, POPULAR: string, LOGS = '') {
     env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, HOME: dir, TRENDS, POPULAR, LOGS },
   });
   const result = (name: string) => stdout.split('\n').find((line) => line.slice(6).trim() === name)?.slice(0, 4).trim();
-  return { snapshots: result('snapshots'), popular: result('popular'), official: result('official'), status };
+  return { snapshots: result('snapshots'), popular: result('popular'), official: result('official'), external: result('ext. courts'), status };
 }
 
 it.each([
@@ -51,4 +51,17 @@ it.each([
   ['계속 실패', [bad, bad, bad].join('\\n'), 'FAIL'],
 ])('공식 페이지 확인: %s', (_, logs, expected) => {
   expect(health('', '', logs).official).toBe(expected);
+});
+
+const run = (result: string) => `[scrape-external] ${result}`;
+it.each([
+  ['모두 정상', ['ok', 'ok', 'ok'], 'OK'],
+  ['서로 다른 시설이 한 번씩 실패', ['failed: INDEP_A', 'failed: INDEP_B', 'failed: INDEP_C,INDEP_A'], 'OK'],
+  ['같은 시설이 두 번만 실패', ['failed: INDEP_A', 'ok', 'failed: INDEP_A'], 'OK'],
+  ['같은 시설이 계속 실패', ['failed: INDEP_A,INDEP_B', 'failed: INDEP_B', 'failed: INDEP_C,INDEP_B'], 'FAIL'],
+  ['저장이 계속 실패', ['failed: db', 'failed: error', 'failed: db'], 'FAIL'],
+  ['세 번째 전부터는 보지 않음', ['failed: INDEP_A', 'failed: INDEP_A', 'failed: INDEP_A', 'ok'], 'OK'],
+  ['이름이 겹쳐도 다른 시설', ['failed: INDEP_A1', 'failed: INDEP_A', 'failed: INDEP_A11'], 'OK'],
+])('외부 코트 수집: %s', (_, results, expected) => {
+  expect(health('', '', results.map(run).join('\\n')).external).toBe(expected);
 });

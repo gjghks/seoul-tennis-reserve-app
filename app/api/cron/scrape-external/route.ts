@@ -65,6 +65,8 @@ export async function GET(request: Request) {
       return {
         svc_id: result.svcId,
         status: result.status,
+        open_dates: result.openDates,
+        open_dates_at: result.scrapedAt,
         svc_name: courtInfo?.name ?? result.svcId,
         district,
         updated_at: result.scrapedAt,

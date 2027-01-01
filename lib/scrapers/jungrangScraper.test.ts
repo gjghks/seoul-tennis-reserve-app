@@ -27,7 +27,7 @@ it('is open while a slot can be booked today', async () => {
 });
 
 it('is closed when today shows only 예약불가 or 예약완료', async () => {
-  serve(page(cell('12.30', slot('status_r', '예약불가') + slot('status_e', '예약완료')), cell('12.31', slot('status_y', '예약가능'))));
+  serve(page(cell('12.30', slot('status_r', '예약불가') + slot('status_e', '예약완료')), cell('12.31', link('fn_rent_odchk1', '2026-12-31'))));
   expect(await scrapeJungrangCourt(target)).toMatchObject({ status: '예약마감', availableSlots: 0, totalSlots: 2 });
 });
 
@@ -41,4 +41,25 @@ it('does not call a holiday a failure', async () => {
 it('reports a page without today as failed', async () => {
   serve('<html>점검 중입니다</html>');
   expect(await scrapeJungrangCourt(target)).toMatchObject({ status: '외부예약', failed: true });
+});
+
+// Captured on 2027-01-01: the play date is the second argument of the booking link.
+const link = (fn: string, date: string) => `<li>1부<span class='status_y'><a href="javascript:${fn}('22', '${date}', '2027-01-11', '2027-01-17');">예약가능</a></span> (0/5)</li>`;
+
+it('lists the days after today that still have a session to book', async () => {
+  serve(page(
+    cell('12.30', link('fn_wait_rent_odchk1', '2026-12-30')),
+    cell('12.31', slot('status_e', '예약완료')),
+    cell('01.02', slot('status_e', '예약완료') + link('fn_wait_rent_odchk1', '2027-01-02')),
+    cell('01.11', link('fn_rent_odchk1', '2027-01-11') + link('fn_rent_odchk1', '2027-01-11')),
+    cell('01.18', ''),
+  ));
+  expect((await scrapeJungrangCourt(target)).openDates).toEqual(['2027-01-02', '2027-01-11']);
+});
+
+it('has unknown open days when the page cannot be read or its links no longer carry the date', async () => {
+  serve('<html>점검 중입니다</html>');
+  expect((await scrapeJungrangCourt(target)).openDates).toBeNull();
+  serve(page(cell('12.30', ''), cell('12.31', slot('status_y', '예약가능'))));
+  expect(await scrapeJungrangCourt(target)).toMatchObject({ failed: true, openDates: null });
 });
