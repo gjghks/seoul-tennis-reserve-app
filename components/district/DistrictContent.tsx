@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useRef, useMemo, useCallback } from 'react';
+import { useState, useRef, useMemo, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useTennisData } from '@/contexts/TennisDataContext';
+import { useFreshCourts } from '@/lib/hooks/useFreshCourts';
 import { SeoulService } from '@/lib/seoulApi';
 import { SLUG_TO_KOREAN, KOREAN_TO_SLUG } from '@/lib/constants/districts';
 import Link from 'next/link';
@@ -60,19 +61,28 @@ const KakaoMapView = dynamic(
 interface DistrictContentProps {
   district: string;
   initialCourts: SeoulService[];
+  /** initialCourts를 받은 시각 */
+  updatedAt: string;
   districtName: string;
 }
+
+const noSubscription = () => () => {};
 
 const storedViewMode = createStoredChoice('tennis-view-mode', ['list', 'map'], 'map');
 
 export default function DistrictContent({ 
   district, 
   initialCourts,
+  updatedAt: savedAt,
   districtName 
 }: DistrictContentProps) {
   const { isNeoBrutalism } = useTheme();
   const themeClass = useThemeClass();
-  const { courts: allCourts, isLoading, lastUpdated, stale, mutate } = useTennisData();
+  const { data, courts: allCourts, isLoading, error } = useTennisData();
+  const { courts: freshCourts, updatedAt, refresh } = useFreshCourts(initialCourts, savedAt);
+  const stale = !!data?.stale && data.lastUpdated === updatedAt;
+  // '몇 분 전'은 보는 시각에 따라 달라져 저장되는 HTML에는 넣지 않는다.
+  const lastUpdated = useSyncExternalStore(noSubscription, () => updatedAt, () => undefined);
   const { handleReservationClick } = useReservationTip();
   const viewMode = storedViewMode.useValue();
   const [showAvailableOnly, setShowAvailableOnly] = useState(false);
@@ -113,11 +123,7 @@ export default function DistrictContent({
 
   const koreanDistrict = SLUG_TO_KOREAN[district] || district;
   
-  const liveCourts = allCourts.length > 0 
-    ? allCourts.filter(c => c.AREANM === koreanDistrict)
-    : initialCourts;
-
-  const courts = sortByAvailability(liveCourts);
+  const courts = sortByAvailability(freshCourts.filter(c => c.AREANM === koreanDistrict));
 
   const availableCount = courts.filter(court => isCourtAccepting(court.SVCSTATNM)).length;
   const seoulApiAcceptingCount = courts.filter(court => isCourtAccepting(court.SVCSTATNM) && !isIndependentCourt(court.SVCID)).length;
@@ -186,9 +192,31 @@ export default function DistrictContent({
 
   const loading = isLoading && initialCourts.length === 0;
 
-  const handleRefresh = useCallback(async () => {
-    await mutate();
-  }, [mutate]);
+  const surfaceLabel = surfaceFilter === 'all' ? null : SURFACE_FILTER_OPTIONS.find(opt => opt.value === surfaceFilter)?.label;
+  const empty: { title: string; text: string; action?: { label: string; run: () => void } } =
+    courts.length === 0
+      ? error || data?.partial
+        ? {
+            title: '테니스장 목록을 불러오지 못했습니다',
+            text: '잠시 후 다시 시도해주세요.',
+            action: { label: '다시 시도', run: () => void refresh() },
+          }
+        : { title: '등록된 테니스장이 없습니다', text: `${districtName}에는 아직 공공 테니스장 정보가 등록되지 않았습니다.` }
+      : {
+          title: surfaceLabel ? '조건에 맞는 테니스장이 없습니다' : '접수중인 테니스장이 없습니다',
+          text: !surfaceLabel
+            ? `${districtName}에 현재 접수중인 테니스장이 없습니다. 필터를 해제하면 전체 목록을 볼 수 있습니다.`
+            : showAvailableOnly
+              ? `${districtName}에 바닥이 ${surfaceLabel}로 확인되고 현재 접수중인 테니스장이 없습니다.`
+              : `${districtName}에서 바닥이 ${surfaceLabel}로 확인된 테니스장이 없습니다.`,
+          action: {
+            label: '필터 해제',
+            run: () => {
+              setShowAvailableOnly(false);
+              setSurfaceFilter('all');
+            },
+          },
+        };
 
   const RefreshIndicator = (
     <div className={`flex items-center justify-center py-4 ${themeClass('text-black dark:text-slate-100 font-bold', 'text-green-700 dark:text-green-400')}`}>
@@ -202,7 +230,7 @@ export default function DistrictContent({
 
   return (
     <PullToRefresh
-      onRefresh={handleRefresh}
+      onRefresh={refresh}
       pullingContent={
         <div className={`flex items-center justify-center py-4 ${themeClass('text-black dark:text-slate-100 font-bold', 'text-green-700 dark:text-green-400')}`}>
           <span>↓ 당겨서 새로고침</span>
@@ -340,7 +368,7 @@ export default function DistrictContent({
             ))}
           </div>
         ) : filteredCourts.length === 0 ? (
-          <div className={`text-center py-16 ${
+          <div className={`text-center px-5 py-16 break-keep ${
             isNeoBrutalism
               ? 'bg-white dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8]'
               : 'bg-white dark:bg-slate-800 rounded-2xl border border-gray-100 dark:border-slate-800'
@@ -360,23 +388,21 @@ export default function DistrictContent({
               <path d="M76 70 Q76 74 80 74 Q76 74 76 78 Q76 74 72 74 Q76 74 76 70 Z" className={themeClass('fill-black', 'fill-gray-300')} style={{ animation: 'fav-sparkle 2.5s ease-in-out infinite', animationDelay: '0.3s' }} />
             </svg>
             <h3 className={`text-lg mb-2 ${themeClass('font-black text-black dark:text-slate-100 uppercase', 'font-semibold text-gray-900 dark:text-slate-100')} `}>
-              {showAvailableOnly ? '접수중인 테니스장이 없습니다' : '등록된 테니스장이 없습니다'}
+              {empty.title}
             </h3>
             <p className={`mb-6 ${themeClass('text-black/60 dark:text-slate-400 font-medium', 'text-gray-500 dark:text-slate-400')} `}>
-              {showAvailableOnly
-                ? `${districtName}에 현재 접수중인 테니스장이 없습니다. 필터를 해제하면 전체 목록을 볼 수 있습니다.`
-                : `${districtName}에는 아직 공공 테니스장 정보가 등록되지 않았습니다.`}
+              {empty.text}
             </p>
-            {showAvailableOnly ? (
+            {empty.action ? (
               <button
                 type="button"
-                onClick={() => setShowAvailableOnly(false)}
+                onClick={empty.action.run}
                 className={isNeoBrutalism
                   ? 'inline-flex items-center gap-2 bg-[#facc15] text-black font-bold px-5 py-2.5 border-2 border-black rounded-[5px] shadow-[3px_3px_0px_0px_#000] hover:translate-x-[3px] hover:translate-y-[3px] hover:shadow-none transition-all'
                   : 'inline-flex items-center gap-2 text-green-700 dark:text-green-400 font-medium hover:text-green-700'
                 }
               >
-                전체 보기
+                {empty.action.label}
               </button>
             ) : (
               <>

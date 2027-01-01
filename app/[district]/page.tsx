@@ -1,4 +1,4 @@
-import { fetchTennisDataWithStatuses, SeoulService } from '@/lib/seoulApi';
+import { fetchCourtsForSavedPage } from '@/lib/seoulApi';
 import { SLUG_TO_KOREAN, getDistrictBySlug } from '@/lib/constants/districts';
 import DistrictContent from '@/components/district/DistrictContent';
 import { notFound } from 'next/navigation';
@@ -51,40 +51,16 @@ export async function generateStaticParams() {
   }));
 }
 
-async function getDistrictCourts(district: string): Promise<{ courts: SeoulService[]; districtName: string } | null> {
-  const koreanDistrict = SLUG_TO_KOREAN[district];
-  
-  if (!koreanDistrict) {
-    return null;
-  }
-
-  try {
-    const services = await fetchTennisDataWithStatuses();
-    const filtered = toCourtList(services.filter(s => s.AREANM === koreanDistrict));
-    
-    const sorted = sortByAvailability(filtered);
-
-    return {
-      courts: sorted,
-      districtName: koreanDistrict,
-    };
-  } catch (error) {
-    console.error('Failed to fetch district courts:', error);
-    return {
-      courts: [],
-      districtName: koreanDistrict,
-    };
-  }
-}
-
 export default async function DistrictPage({ params }: DistrictPageProps) {
   const { district } = await params;
-  const data = await getDistrictCourts(district);
   const districtInfo = getDistrictBySlug(district);
 
-  if (!data || !districtInfo) {
+  if (!districtInfo) {
     notFound();
   }
+
+  const { courts, updatedAt } = await fetchCourtsForSavedPage();
+  const districtCourts = sortByAvailability(toCourtList(courts.filter((court) => court.AREANM === districtInfo.nameKo)));
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -129,8 +105,9 @@ export default async function DistrictPage({ params }: DistrictPageProps) {
       />
       <DistrictContent 
         district={district}
-        initialCourts={data.courts}
-        districtName={data.districtName}
+        initialCourts={districtCourts}
+        updatedAt={updatedAt}
+        districtName={districtInfo.nameKo}
       />
     </>
   );
