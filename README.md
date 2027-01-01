@@ -75,7 +75,7 @@
 | **지도** | Kakao Maps SDK, T맵/네이버 지도/카카오맵 길찾기 연동 |
 | **PWA** | Serwist |
 | **테스트** | Vitest + Testing Library |
-| **배포** | Vercel (ICN 리전) |
+| **배포** | Docker, Oracle Cloud + Cloudflare Tunnel |
 | **애니메이션** | Framer Motion |
 | **분석** | Google Analytics, AdSense |
 
@@ -231,7 +231,7 @@ supabase/
 
 ## 배포
 
-Vercel에 배포됩니다. 자세한 가이드는 [DEPLOY.md](./DEPLOY.md)를 참고하세요.
+`master`에 푸시하면 Oracle Cloud 서버에 배포됩니다. 자세한 가이드는 [DEPLOY.md](./DEPLOY.md)를 참고하세요.
 
 ## 라이선스
 

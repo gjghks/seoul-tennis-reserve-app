@@ -16,7 +16,8 @@
 | 인바운드 | SSH(22)만 허용. 웹 트래픽은 Tunnel(아웃바운드 연결)로만 들어옴 |
 | 앱 경로 | `/opt/seoul-tennis` (이 저장소의 clone) |
 | 컨테이너 | `deploy/docker-compose.yml` — `app`(127.0.0.1:3000) + `cloudflared` |
-| 도메인 | 등록: Vercel registrar / 네임서버: Cloudflare |
+| 도메인 | 등록: Vercel registrar(자동 갱신 켜짐, 매년 2월 2일 만료) / 네임서버: Cloudflare. **Vercel 계정을 지우면 도메인을 잃는다** |
+| 예전 Vercel 주소 | `seoul-tennis-reserve-app.vercel.app`은 `deploy/vercel-redirect/`만 올려 두어 모든 요청을 새 주소로 보낸다. 앱 코드와 비밀값은 2027-01-01에 모두 지웠다. 다시 올릴 때는 그 폴더에서 `npx vercel@latest link` 후 `deploy --prod` |
 | 크론 | cron-job.org → `https://seoul-tennis.com/api/cron/*` (`Authorization: Bearer $CRON_SECRET`) |
 | 알림 확인 | 서버 `seoul-tennis-alerts.timer` → `deploy/check-alerts.sh` (06:02~22:52 KST, 10분마다). 정각의 cron-job.org 실행과 겹치지 않게 2분부터 돈다. 서울시 공개 자료의 상태값은 하루 두 번만 바뀌므로, 막 시작됐거나 새로 열린 코트는 이때 yeyak.seoul.go.kr 페이지에서 상태를 확인한다(`lib/receptionStatus.ts`, 앱 로그 `[official-status]`). 결과: `journalctl -u seoul-tennis-alerts.service -n 20` |
 | 공식 상태 확인 | 알림 확인(10분마다)이 `yeyak.seoul.go.kr` 상세 페이지를 읽어 상태를 바로잡는다. 막 열린 코트와 회원이 기다리는 코트는 매번, 접수 기간인 나머지는 한 번에 36곳씩 돌아가며(1시간쯤에 한 바퀴) 읽는다. 양을 줄이려면 `lib/receptionStatus.ts`의 `ROTATION_PER_RUN`을 낮춘다(0이면 끔). 로그: `docker logs deploy-app-1 \| grep official-status` |
