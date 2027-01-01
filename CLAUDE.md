@@ -240,7 +240,7 @@ components/
     - `facilityEnrichment.data.ts` - Per-court enrichment (court count, surface, lighting, coordinates, operating hours, images, mapPOIName)
     - `facilityEnrichment.types.ts` - Enrichment type definitions (includes mapPOIName for map navigation)
     - `facilityEnrichment.ts` - Enrichment lookup functions (getEnrichment, getEnrichmentOperatingHours, getEnrichmentImageUrl, getMapPOIName)
-    - `independentCourts.ts` - Courts not in Seoul API (Gangbuk, Nowon, Dongdaemun, Eunpyeong, Jungnang)
+    - `independentCourts.ts` - Courts not in Seoul API (hand-written from official operator pages, most districts; `INDEP_*` ids). Facts are pinned in `independentCourts.test.ts`
   - `lib/hooks/` - Custom hooks (useAlertSettings, useCountUp, useGameRecords, useInView, useKakaoLoaderWithHttps, usePushSubscription, useRecentCourts, useRecentSearches, useRecordStats, useReservationTip, useScrollFade, useTennisProfile, useMatchingPosts, useMatchingPost, useLeaderboard, useEloHistory, useLadderProfile, useTransfers, useTransferInterest, useUserProfile)
   - `lib/utils/` - Utilities (courtSearch, courtStatus, districtStats, facilityTags, inAppBrowser, mapNavigation, phoneLink, sanitize, sanitizeRedirect, searchAnalytics, searchExperiment, searchHighlight, svgPath, tennis, weatherGrid, contentParser/)
   - `lib/scrapers/` - External facility data scrapers (`fmcsScraper.ts`, `jungrangScraper.ts`)
@@ -257,7 +257,7 @@ components/
 
 ### Data Flow
 1. **Seoul API** (`lib/seoulApi.ts`): Fetches ListPublicReservationSport, filters for tennis courts
-2. **Independent Courts** (`lib/data/independentCourts.ts`): Merged with Seoul API data for districts not covered by the API
+2. **Independent Courts** (`lib/data/independentCourts.ts`): Merged with Seoul API data for courts not covered by the API
 3. **Facility Enrichment** (`lib/data/facilityEnrichment.ts`): Overrides empty V_MIN/V_MAX and IMGURL with curated data
 4. **API Routes** (`app/api/`): Proxy Seoul data + weather/air quality + Supabase CRUD
 5. **Client** (SWR): Fetches from API routes, displays by district with real-time status
@@ -310,6 +310,7 @@ All tables use Row Level Security (RLS). Storage buckets: `review-images` for re
 | `match_decide_application()` / `match_withdraw_application()` | Accept/reject and withdraw matching applications under a post lock (capacity enforced; `match_posts_guard` trigger keeps author-closed posts closed) |
 | `transfer_decide_interest()` / `transfer_withdraw_interest()` | Accept (one buyer per transfer, enforced by a unique index), reject or cancel an acceptance, and withdraw. A trigger moves the post between `available` and `reserved` |
 | `tournament_save_participants()` / `tournament_draw()` / `tournament_record_result()` | Atomic tournament writes (security invoker; reject stale versions) |
+| `set_member_name()` (trigger) | Forces the owner's nickname on matching/transfer posts and applications, and refuses an owner change |
 | `get_heatmap_data()` | Day-of-week × time-slot booking rate for heatmap |
 
 Schema is maintained in two places:
@@ -394,7 +395,7 @@ Every date/time is interpreted, displayed and compared in KST, regardless of the
 `@/*` maps to project root (e.g., `@/lib/supabase`)
 
 ### PWA
-Service worker via Serwist (`@serwist/next`). Manifest at `public/manifest.json`. Install prompt component at `components/pwa/InstallPrompt.tsx`.
+Service worker via Serwist (`@serwist/next`). It must not handle cross-origin requests (`leaveCrossOriginToBrowser` in `lib/swCacheRules.ts`): caching opaque map tiles used over 700 MB per device. Manifest at `public/manifest.json`. Install prompt component at `components/pwa/InstallPrompt.tsx`.
 
 ### Cron Jobs
-Scheduled via [cron-job.org](https://cron-job.org) (external cron service). Cron routes at `app/api/cron/` are triggered by HTTP GET from cron-job.org on configured schedules. All cron endpoints require `Authorization: Bearer ${CRON_SECRET}` header. `check-alerts` additionally runs every 10 minutes (06:02–22:52 KST) from the server's `seoul-tennis-alerts.timer` (see `DEPLOY.md`). `vercel.json` contains only region config (`icn1`), not cron entries.
+Scheduled via [cron-job.org](https://cron-job.org) (external cron service). Cron routes at `app/api/cron/` are triggered by HTTP GET from cron-job.org on configured schedules. All cron endpoints require `Authorization: Bearer ${CRON_SECRET}` header. `check-alerts` additionally runs every 10 minutes (06:02–22:52 KST) from the server's `seoul-tennis-alerts.timer`, and `seoul-tennis-daily.timer` (00:07 KST) runs `expire-transfers` and `cleanup` (see `DEPLOY.md`). `vercel.json` contains only region config (`icn1`), not cron entries.
