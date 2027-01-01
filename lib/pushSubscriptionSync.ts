@@ -1,9 +1,18 @@
+import { subscribeBrowserPush } from '@/lib/pushBrowser';
+
 /**
  * 브라우저에 남아 있는 푸시 구독을 서버에 다시 등록한다.
  * 화면의 "알림 켜짐"은 브라우저 구독만 보고 표시하므로, 서버 행이 사라지면 사용자는 모르는 채 알림이 끊긴다.
  */
 const SYNC_KEY = 'push-subscription-sync';
 const SYNC_INTERVAL_MS = 24 * 60 * 60 * 1000;
+
+/** 알림을 켠 채 로그아웃한 회원 ID. 같은 회원이 다시 로그인하면 알림을 다시 켠다. */
+const RESUME_KEY = 'push-resume-users';
+const MAX_RESUME_USERS = 5;
+
+/** 이 기기의 구독이 등록되거나 되돌려졌을 때 window에 알리는 이벤트 */
+export const PUSH_CHANGE_EVENT = 'push-subscription-change';
 
 type SyncRecord = { userId: string; endpoint: string; syncedAt: number };
 
@@ -13,6 +22,32 @@ function readSyncRecord(): SyncRecord | null {
   } catch {
     return null;
   }
+}
+
+function readResumeUsers(): string[] {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(RESUME_KEY) ?? '[]');
+    return Array.isArray(value) ? value.filter((id) => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeResumeUsers(users: string[]): void {
+  try {
+    if (users.length > 0) localStorage.setItem(RESUME_KEY, JSON.stringify(users.slice(-MAX_RESUME_USERS)));
+    else localStorage.removeItem(RESUME_KEY);
+  } catch { /* 저장소를 못 쓰면 다시 켜지지 않을 뿐이다 */ }
+}
+
+/** 알림을 켠 채 로그아웃했고 아직 다시 켜지지 않았는지 */
+export function needsPushResume(userId: string): boolean {
+  return readResumeUsers().includes(userId);
+}
+
+export function forgetPushResume(userId: string): void {
+  const users = readResumeUsers();
+  if (users.includes(userId)) writeResumeUsers(users.filter((id) => id !== userId));
 }
 
 /** 이 기기의 구독을 다른 계정이 켰는지. 그렇다면 지금 계정에는 알림이 오지 않는다. */
@@ -36,6 +71,8 @@ export async function registerPushSubscription(
     try {
       localStorage.setItem(SYNC_KEY, JSON.stringify({ userId, endpoint, syncedAt: Date.now() }));
     } catch { /* 저장소를 못 쓰면 다음 방문 때 다시 등록할 뿐이다 */ }
+    forgetPushResume(userId);
+    window.dispatchEvent(new Event(PUSH_CHANGE_EVENT));
   }
   return res;
 }
@@ -54,7 +91,10 @@ async function runSync(userId: string): Promise<void> {
 
     const registration = await navigator.serviceWorker.getRegistration('/');
     const subscription = await registration?.pushManager.getSubscription();
-    if (!subscription) return;
+    if (!subscription) {
+      if (needsPushResume(userId)) await resumePush(userId);
+      return;
+    }
 
     const last = readSyncRecord();
     if (last && last.endpoint === subscription.toJSON().endpoint) {
@@ -66,6 +106,20 @@ async function runSync(userId: string): Promise<void> {
     await registerPushSubscription(subscription, userId);
   } catch (error) {
     console.warn('[Push] Subscription sync failed:', error);
+  }
+}
+
+/** 서버에 등록하지 못하면 브라우저 구독도 되돌려, 켜진 것처럼 보이지 않게 한다. */
+async function resumePush(userId: string): Promise<void> {
+  const subscription = await subscribeBrowserPush();
+  let registered = false;
+  try {
+    registered = (await registerPushSubscription(subscription, userId)).ok;
+  } finally {
+    if (!registered) {
+      await subscription.unsubscribe();
+      window.dispatchEvent(new Event(PUSH_CHANGE_EVENT));
+    }
   }
 }
 
@@ -105,7 +159,12 @@ export function removePushFromServer(userId: string): Promise<void> {
 
 /** signOut 성공 후: 브라우저 구독을 해지한다. 서버 행 삭제가 실패했더라도 알림이 오지 않는다. */
 export async function removePushFromBrowser(userId: string): Promise<void> {
-  await withinTimeout((async () => (await getOwnSubscription(userId))?.unsubscribe())());
+  await withinTimeout((async () => {
+    const subscription = await getOwnSubscription(userId);
+    if (!subscription) return;
+    writeResumeUsers([...readResumeUsers().filter((id) => id !== userId), userId]);
+    await subscription.unsubscribe();
+  })());
   if (readSyncRecord()?.userId === userId) forgetPushSync();
 }
 

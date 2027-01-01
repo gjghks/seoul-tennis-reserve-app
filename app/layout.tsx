@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import "./globals.css";
 import Providers from "@/components/Providers";
+import PushResume from "@/components/alert/PushResume";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import BottomNav from "@/components/layout/BottomNav";
@@ -139,6 +140,7 @@ export default function RootLayout({
           <NavigationProgress />
            <div className="min-h-screen flex flex-col pb-14 sm:pb-0">
              <Header />
+             <PushResume />
              <main id="main-content" className="flex-1 flex flex-col">
                {children}
              </main>

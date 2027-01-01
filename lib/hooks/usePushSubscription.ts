@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { isRegisteredToOther, registerPushSubscription } from '@/lib/pushSubscriptionSync';
+import { subscribeBrowserPush, waitForServiceWorker } from '@/lib/pushBrowser';
+import { forgetPushResume, isRegisteredToOther, PUSH_CHANGE_EVENT, registerPushSubscription } from '@/lib/pushSubscriptionSync';
 
 type PushPermissionState = 'prompt' | 'granted' | 'denied' | 'unsupported';
 
@@ -25,63 +26,6 @@ function isPushSupported(): boolean {
     'PushManager' in window &&
     'Notification' in window
   );
-}
-
-function urlBase64ToUint8Array(base64String: string): Uint8Array {
-  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
-  const rawData = atob(base64);
-  const outputArray = new Uint8Array(rawData.length);
-  for (let i = 0; i < rawData.length; i++) {
-    outputArray[i] = rawData.charCodeAt(i);
-  }
-  return outputArray;
-}
-
-function waitForActive(
-  reg: ServiceWorkerRegistration,
-  timeoutMs: number,
-): Promise<ServiceWorkerRegistration> {
-  if (reg.active) return Promise.resolve(reg);
-
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(
-      () => reject(new Error('SW activation timeout')),
-      timeoutMs,
-    );
-
-    const sw = reg.installing ?? reg.waiting;
-    if (!sw) {
-      clearTimeout(timer);
-      reject(new Error('No SW to wait on'));
-      return;
-    }
-
-    sw.addEventListener('statechange', () => {
-      if (sw.state === 'activated') {
-        clearTimeout(timer);
-        resolve(reg);
-      }
-    });
-  });
-}
-
-async function waitForServiceWorker(): Promise<ServiceWorkerRegistration> {
-  // Production: reuse the Serwist worker (/sw.js) that Providers registers on load — it already
-  // contains the push + notificationclick handlers. Registering a second worker at scope '/'
-  // (or unregistering all) would evict Serwist and wipe runtime caching/offline support.
-  if (process.env.NODE_ENV === 'production') {
-    const existing = await navigator.serviceWorker.getRegistration('/');
-    if (existing) return waitForActive(existing, 10000);
-    const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
-    return waitForActive(reg, 10000);
-  }
-
-  // Development: Serwist is disabled, so use the standalone push-only worker for local testing.
-  const existing = await navigator.serviceWorker.getRegistration('/');
-  if (existing?.active?.scriptURL.endsWith('/sw-push.js')) return existing;
-  const reg = await navigator.serviceWorker.register('/sw-push.js', { scope: '/' });
-  return waitForActive(reg, 5000);
 }
 
 async function getExistingSubscription(): Promise<PushSubscription | null> {
@@ -121,17 +65,24 @@ export function usePushSubscription(): UsePushSubscriptionReturn {
       return;
     }
 
-    setPermission(Notification.permission as PushPermissionState);
+    const refresh = () => {
+      setPermission(Notification.permission as PushPermissionState);
 
-    navigator.serviceWorker.getRegistration('/').then((reg) => {
-      if (reg?.active) {
-        return reg.pushManager.getSubscription();
-      }
-      return null;
-    })
-      .then((sub) => setIsSubscribed(!!sub && !(userId && isRegisteredToOther(userId))))
-      .catch(() => setIsSubscribed(false))
-      .finally(() => setIsLoading(false));
+      navigator.serviceWorker.getRegistration('/').then((reg) => {
+        if (reg?.active) {
+          return reg.pushManager.getSubscription();
+        }
+        return null;
+      })
+        .then((sub) => setIsSubscribed(!!sub && !(userId && isRegisteredToOther(userId))))
+        .catch(() => setIsSubscribed(false))
+        .finally(() => setIsLoading(false));
+    };
+
+    refresh();
+    // 로그인 직후 자동으로 다시 켜지면 이미 열린 화면도 따라간다.
+    window.addEventListener(PUSH_CHANGE_EVENT, refresh);
+    return () => window.removeEventListener(PUSH_CHANGE_EVENT, refresh);
   }, [userId]);
 
   const subscribe = useCallback(async (): Promise<boolean> => {
@@ -153,19 +104,7 @@ export function usePushSubscription(): UsePushSubscriptionReturn {
         return false;
       }
 
-      const registration = await waitForServiceWorker();
-      const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-      if (!vapidKey) {
-        console.error('[Push] NEXT_PUBLIC_VAPID_PUBLIC_KEY is not set');
-        return false;
-      }
-
-      const applicationServerKey = urlBase64ToUint8Array(vapidKey);
-      const subscription = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: applicationServerKey.buffer as ArrayBuffer,
-      });
-
+      const subscription = await subscribeBrowserPush();
       const res = await registerPushSubscription(subscription, user.id);
 
       if (!res.ok) {
@@ -189,6 +128,7 @@ export function usePushSubscription(): UsePushSubscriptionReturn {
     if (!isPushSupported()) return false;
 
     setIsLoading(true);
+    if (userId) forgetPushResume(userId); // 직접 껐으면 다음 로그인에 다시 켜지 않는다
     try {
       const subscription = await getExistingSubscription();
       if (!subscription) {
@@ -210,7 +150,7 @@ export function usePushSubscription(): UsePushSubscriptionReturn {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [userId]);
 
   return { isSubscribed, permission, isLoading, subscribe, unsubscribe, sendTest };
 }

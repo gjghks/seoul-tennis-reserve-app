@@ -17,6 +17,7 @@ const PERSONAL_LOCAL_STORAGE_KEYS = [
   'current_login_provider', // lib/hooks/useReservationTip.ts
   'auth_redirect', // app/login/page.tsx
   'push-subscription-sync', // lib/pushSubscriptionSync.ts
+  'push-resume-users', // lib/pushSubscriptionSync.ts
   'seoul-tennis.search.anon-id', // lib/utils/searchExperiment.ts
   'seoul-tennis.search.variant', // lib/utils/searchExperiment.ts
 ];

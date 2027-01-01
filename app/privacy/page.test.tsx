@@ -3,6 +3,7 @@ import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import PrivacyPage from './page';
 import Archive from './2026-10-01/page';
+import Archive20261230 from './2026-12-30/page';
 
 vi.mock('@/lib/cn', () => ({ useThemeClass: () => (_neo: string, minimal: string) => minimal }));
 
@@ -18,6 +19,15 @@ describe('privacy policy', () => {
     const old = render(<Archive />).container;
     expect(old).toHaveTextContent('Vercel: 웹 서비스 호스팅');
     expect(old.querySelector('a[href="/privacy"]')).not.toBeNull();
+  });
+
+  it('discloses the member ID kept after sign-out, which the previous version did not have', () => {
+    const { container } = render(<PrivacyPage />);
+    expect(container).toHaveTextContent('알림을 켠 채 로그아웃한 회원 ID');
+    expect(container.querySelector('a[href="/privacy/2026-12-30"]')).not.toBeNull();
+    const old = render(<Archive20261230 />).container;
+    expect(old).toHaveTextContent('이 방침은 2026년 12월 30일부터 적용됩니다');
+    expect(old).not.toHaveTextContent('알림을 켠 채 로그아웃한 회원 ID');
   });
 
   it('states the backup period the script really uses', () => {

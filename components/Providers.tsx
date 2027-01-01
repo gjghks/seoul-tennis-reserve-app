@@ -1,8 +1,7 @@
 'use client';
 
 import { ReactNode, useEffect } from 'react';
-import { AuthProvider, useAuth } from '@/contexts/AuthContext';
-import { syncPushSubscription } from '@/lib/pushSubscriptionSync';
+import { AuthProvider } from '@/contexts/AuthContext';
 import { ModeProvider } from '@/contexts/ModeContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { SeasonalProvider } from '@/contexts/SeasonalContext';
@@ -34,17 +33,6 @@ function useServiceWorkerRegistration() {
   }, []);
 }
 
-function PushSubscriptionSync() {
-  const { user } = useAuth();
-  const userId = user?.id;
-
-  useEffect(() => {
-    if (userId) void syncPushSubscription(userId);
-  }, [userId]);
-
-  return null;
-}
-
 interface ProvidersProps {
   children: ReactNode;
 }
@@ -54,7 +42,6 @@ export default function Providers({ children }: ProvidersProps) {
 
   return (
     <AuthProvider>
-      <PushSubscriptionSync />
       <ModeProvider>
       <ThemeProvider>
         <SeasonalProvider>
