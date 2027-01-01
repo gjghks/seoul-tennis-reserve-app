@@ -84,9 +84,11 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
 
   // 저장된 HTML은 저장할 때의 달을 보여준다. 달이 바뀐 뒤에 열면 붙은 다음 이번 달로 바꾼다.
   const thisMonth = useSyncExternalStore(noSubscription, () => monthIndex(), () => monthIndex(updatedAt));
-  const [monthOffset, setMonthOffset] = useState(0);
-  const viewYear = Math.floor((thisMonth + monthOffset) / 12);
-  const viewMonth = (thisMonth + monthOffset) % 12;
+  // 달이나 날짜를 고르면 그 달에 머문다. 고르기 전(null)에는 이번 달을 따라간다.
+  const [chosenMonth, setChosenMonth] = useState<number | null>(null);
+  const shownMonth = chosenMonth ?? thisMonth;
+  const viewYear = Math.floor(shownMonth / 12);
+  const viewMonth = shownMonth % 12;
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedDistrict, setSelectedDistrict] = useState<string>('all');
 
@@ -140,17 +142,17 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
   }, [externalCourts]);
 
   const goPrev = () => {
-    setMonthOffset(offset => offset - 1);
+    setChosenMonth(shownMonth - 1);
     setSelectedDate(null);
   };
 
   const goNext = () => {
-    setMonthOffset(offset => offset + 1);
+    setChosenMonth(shownMonth + 1);
     setSelectedDate(null);
   };
 
   const goToday = () => {
-    setMonthOffset(0);
+    setChosenMonth(monthIndex());
     setSelectedDate(getKSTDateString());
   };
 
@@ -319,7 +321,10 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
                   <button
                     key={dateKey}
                     type="button"
-                    onClick={() => setSelectedDate(isSelected ? null : dateKey)}
+                    onClick={() => {
+                      setChosenMonth(shownMonth);
+                      setSelectedDate(isSelected ? null : dateKey);
+                    }}
                     className={`aspect-square flex flex-col items-center justify-center gap-0.5 text-sm transition-all relative ${
                       isSelected
                         ? isNeoBrutalism

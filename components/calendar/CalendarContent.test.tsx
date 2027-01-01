@@ -113,3 +113,29 @@ it('달을 넘기면 해도 바뀌고, 오늘을 누르면 이번 달로 돌아�
   fireEvent.click(screen.getByRole('button', { name: '오늘' }));
   expect(heading()).toBe('2027년 1월');
 });
+
+it('화면을 켜 둔 채 달이 바뀌어도 보고 있던 달을 기준으로 움직인다', () => {
+  const heading = () => screen.getByText(/^\d{4}년 \d+월$/).textContent;
+  const open = () => {
+    vi.setSystemTime(new Date('2027-01-31T14:58:00Z')); // 1월 31일 23:58 KST
+    const view = render(page);
+    vi.setSystemTime(new Date('2027-01-31T15:02:00Z')); // 2월 1일 00:02 KST
+    const [, prev, next] = Array.from(screen.getByRole('button', { name: '오늘' }).parentElement!.querySelectorAll('button'));
+    return { view, prev, next };
+  };
+
+  const a = open();
+  fireEvent.click(a.next);
+  expect(heading()).toBe('2027년 2월');
+  a.view.unmount();
+
+  const b = open();
+  fireEvent.click(b.prev);
+  expect(heading()).toBe('2026년 12월');
+  b.view.unmount();
+
+  open();
+  clickDay(20);
+  expect(heading()).toBe('2027년 1월');
+  expect(document.body.textContent).toContain('2027.01.20');
+});
