@@ -42,6 +42,7 @@ const ALWAYS_BRIGHT: Record<string, number> = {
   'components/home/TournamentPromoCard.tsx': 12,
   'components/home/TransferPromoCard.tsx': 12,
   'components/ladder/LadderContent.tsx': 2,
+  'components/ladder/RankCard.tsx': 2,
   'components/layout/BottomNav.tsx': 4,
   'components/layout/Header.tsx': 3,
   'components/layout/HeaderAuth.tsx': 2,

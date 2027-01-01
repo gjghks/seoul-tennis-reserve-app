@@ -12,7 +12,6 @@ import EloChart from '@/components/ladder/EloChart';
 import Skeleton from '@/components/ui/Skeleton';
 import ListLoadError from '@/components/ui/ListLoadError';
 import { useReturnToFirstPage } from '@/lib/hooks/useReturnToFirstPage';
-import { DISTRICTS } from '@/lib/constants/districts';
 import { LadderMatchType, LEADERBOARD_PAGE_SIZE, LeaderboardPlayer } from '@/lib/constants/ladder';
 import ProfileGate from '@/components/profile/ProfileGate';
 
@@ -21,12 +20,10 @@ export default function LadderContent() {
   const { user, loading: authLoading } = useAuth();
   
   const [matchType, setMatchType] = useState<LadderMatchType>('singles');
-  const [district, setDistrict] = useState<string>('');
   const [offset, setOffset] = useState(0);
 
   const { players, total, isLoading: leaderboardLoading, isValidating: leaderboardValidating, error, mutate: mutateLeaderboard } = useLeaderboard({
     matchType,
-    district: district || undefined,
     limit: LEADERBOARD_PAGE_SIZE,
     offset,
   });
@@ -225,23 +222,6 @@ export default function LadderContent() {
               복식
             </button>
           </div>
-
-          <select
-            value={district}
-            onChange={(e) => { setDistrict(e.target.value); setOffset(0); }}
-            className={cn(
-              'px-3 py-2 outline-none cursor-pointer flex-1 min-w-[120px]',
-              themeClass(
-                'bg-[#22c55e] border-2 border-black rounded-[5px] font-black text-black',
-                'bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-lg font-medium text-gray-700 dark:text-slate-200 focus:ring-2 focus:ring-green-500'
-              )
-            )}
-          >
-            <option value="">모든 지역</option>
-            {DISTRICTS.map(d => (
-              <option key={d.slug} value={d.nameKo}>{d.nameKo}</option>
-            ))}
-          </select>
         </div>
 
         <div>
@@ -281,7 +261,7 @@ export default function LadderContent() {
             <>
               <div className="flex flex-col gap-3 mb-8">
                 {players.map(player => (
-                  <RankCard key={player.user_id} player={player} />
+                  <RankCard key={player.user_id} player={player} isCurrentUser={player.user_id === user?.id} />
                 ))}
               </div>
 

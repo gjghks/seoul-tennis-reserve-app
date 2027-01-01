@@ -3,6 +3,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import LadderContent from './LadderContent';
 
 let profile: { ladder_opt_in: boolean } | null;
+let players: { user_id: string }[] = [];
 const mutateProfile = vi.fn();
 vi.mock('react-simple-pull-to-refresh', () => ({ default: ({ children }: { children: React.ReactNode }) => children }));
 vi.mock('@/components/profile/ProfileGate', () => ({ default: ({ children }: { children: React.ReactNode }) => children }));
@@ -11,10 +12,10 @@ vi.mock('@/lib/cn', () => ({
   useThemeClass: () => (_neo: string, minimal: string) => minimal,
   cn: (...v: unknown[]) => v.filter(Boolean).join(' '),
 }));
-vi.mock('@/lib/hooks/useLeaderboard', () => ({ useLeaderboard: () => ({ players: [], total: 0, isLoading: false, mutate: vi.fn() }) }));
+vi.mock('@/lib/hooks/useLeaderboard', () => ({ useLeaderboard: () => ({ players, total: players.length, isLoading: false, mutate: vi.fn() }) }));
 vi.mock('@/lib/hooks/useEloHistory', () => ({ useEloHistory: () => ({ history: [], mutate: vi.fn() }) }));
 vi.mock('@/lib/hooks/useLadderProfile', () => ({ useLadderProfile: () => ({ profile, isLoading: false, mutate: mutateProfile }) }));
-vi.mock('@/components/ladder/RankCard', () => ({ default: () => null }));
+vi.mock('@/components/ladder/RankCard', () => ({ default: ({ player, isCurrentUser }: { player: { user_id: string }; isCurrentUser?: boolean }) => <p>{`${player.user_id}:${Boolean(isCurrentUser)}`}</p> }));
 
 const send = vi.fn(async (_url: string, _init: RequestInit) => ({ ok: true }));
 beforeEach(() => {
@@ -38,4 +39,19 @@ it('leaves the ladder', async () => {
   fireEvent.click(screen.getByRole('button', { name: '래더 시스템 탈퇴' }));
   await waitFor(() => expect(mutateProfile).toHaveBeenCalled());
   expect(sent()).toEqual({ ladder_opt_in: false });
+});
+
+it('순위표에서 내 카드만 강조한다', () => {
+  profile = null; // 내 래더 정보를 받지 못해도 강조한다
+  players = [{ user_id: 'other' }, { user_id: 'me' }];
+  render(<LadderContent />);
+  expect(screen.getByText('other:false')).toBeTruthy();
+  expect(screen.getByText('me:true')).toBeTruthy();
+});
+
+it('회원의 지역을 받지 않으므로 지역 필터를 보여주지 않는다', () => {
+  profile = null;
+  render(<LadderContent />);
+  expect(screen.queryByText('모든 지역')).toBeNull();
+  expect(screen.queryByRole('combobox')).toBeNull();
 });

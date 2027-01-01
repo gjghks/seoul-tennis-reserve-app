@@ -8,20 +8,18 @@ const fetcher = (url: string) => fetch(url).then(res => {
 
 interface UseLeaderboardOptions {
   matchType?: LadderMatchType;
-  district?: string;
   limit?: number;
   offset?: number;
 }
 
 export function useLeaderboard(options: UseLeaderboardOptions = {}) {
-  const { matchType = 'singles', district, limit = 50, offset = 0 } = options;
+  const { matchType = 'singles', limit = 50, offset = 0 } = options;
 
   const params = new URLSearchParams({
     match_type: matchType,
     limit: String(limit),
     offset: String(offset),
   });
-  if (district) params.set('district', district);
 
   const { data, error, isValidating, mutate } = useSWR<LeaderboardResponse>(
     `/api/ladder?${params.toString()}`,
