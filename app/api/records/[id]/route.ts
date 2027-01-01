@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isMissingRow } from '@/lib/postgrest';
+import { isAuthOutage } from '@/lib/authOutage';
 import { createServerSupabaseClient } from '@/lib/supabaseServer';
 import { createRateLimiter } from '@/lib/rateLimit';
 import { VALID_MATCH_TYPES, VALID_MATCH_FORMATS, VALID_RESULTS, VALID_LOCATION_TYPES, VALID_COURT_SURFACES } from '@/lib/constants/tennis';
@@ -19,6 +21,10 @@ export async function GET(_: Request, context: RouteContext) {
   const supabase = await createServerSupabaseClient();
 
   const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (isAuthOutage(authError)) {
+    console.error('Auth server did not answer:', authError);
+    return NextResponse.json({ error: '기록을 불러오는데 실패했습니다.' }, { status: 500 });
+  }
 
   if (authError || !user) {
     return NextResponse.json(
@@ -43,7 +49,7 @@ export async function GET(_: Request, context: RouteContext) {
     .single();
 
   if (error) {
-    if (error.code === 'PGRST116') {
+    if (isMissingRow(error)) {
       return NextResponse.json(
         { error: '기록을 찾을 수 없습니다.' },
         { status: 404 }

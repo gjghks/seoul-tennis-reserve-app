@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isMissingRow } from '@/lib/postgrest';
+import { isAuthOutage } from '@/lib/authOutage';
 import { createServerSupabaseClient } from '@/lib/supabaseServer';
 import { createRateLimiter } from '@/lib/rateLimit';
 import { VALID_MATCH_TYPES } from '@/lib/constants/tennis';
@@ -55,7 +57,7 @@ export async function GET(_: Request, context: RouteContext) {
     .single();
 
   if (error) {
-    if (error.code === 'PGRST116') {
+    if (isMissingRow(error)) {
       return NextResponse.json(
         { error: '매칭 글을 찾을 수 없습니다.' },
         { status: 404 }
@@ -68,27 +70,39 @@ export async function GET(_: Request, context: RouteContext) {
     );
   }
 
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (isAuthOutage(authError)) {
+    console.error('Auth server did not answer:', authError);
+    return NextResponse.json({ error: '매칭 글을 불러오는데 실패했습니다.' }, { status: 500 });
+  }
   let applications = null;
   let myStatus: ApplicationStatus | null = null;
   let showContact = false;
 
   if (user) {
     if (user.id === post.author_id) {
-      const { data: apps } = await supabase
+      const { data: apps, error: appsError } = await supabase
         .from('match_applications')
         .select('*')
         .eq('post_id', id)
         .order('created_at', { ascending: true });
+      if (appsError) {
+        console.error('Error fetching match applications:', appsError);
+        return NextResponse.json({ error: '매칭 글을 불러오는데 실패했습니다.' }, { status: 500 });
+      }
       applications = apps;
       showContact = true;
     } else {
-      const { data: myApp } = await supabase
+      const { data: myApp, error: myAppError } = await supabase
         .from('match_applications')
         .select('id, status')
         .eq('post_id', id)
         .eq('applicant_id', user.id)
         .maybeSingle();
+      if (myAppError) {
+        console.error('Error fetching own match application:', myAppError);
+        return NextResponse.json({ error: '매칭 글을 불러오는데 실패했습니다.' }, { status: 500 });
+      }
       myStatus = myApp?.status ?? null;
       showContact = myStatus === 'accepted';
     }

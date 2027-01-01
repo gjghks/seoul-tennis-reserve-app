@@ -1,7 +1,6 @@
 import useSWR from 'swr';
+import { fetchJson } from '@/lib/fetchJson';
 import type { EloHistoryEntry, LadderMatchType } from '@/lib/constants/ladder';
-
-const fetcher = (url: string) => fetch(url).then(res => res.json());
 
 interface UseEloHistoryOptions {
   userId?: string;
@@ -23,7 +22,7 @@ export function useEloHistory(options: UseEloHistoryOptions = {}) {
 
   const { data, error, isValidating, mutate } = useSWR<{ history: EloHistoryEntry[] }>(
     key,
-    fetcher,
+    fetchJson,
     { revalidateOnFocus: false }
   );
 

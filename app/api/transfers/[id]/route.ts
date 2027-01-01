@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isMissingRow } from '@/lib/postgrest';
+import { isAuthOutage } from '@/lib/authOutage';
 import { createServerSupabaseClient } from '@/lib/supabaseServer';
 import { createRateLimiter } from '@/lib/rateLimit';
 import { TRANSFER_COLUMNS } from '@/lib/constants/transfers';
@@ -20,14 +22,18 @@ export async function GET(_request: NextRequest, context: RouteContext) {
     .single();
 
   if (error) {
-    if (error.code === 'PGRST116') {
+    if (isMissingRow(error)) {
       return NextResponse.json({ error: '양도글을 찾을 수 없습니다.' }, { status: 404 });
     }
     console.error('Error fetching transfer:', error);
     return NextResponse.json({ error: '양도글을 불러오는데 실패했습니다.' }, { status: 500 });
   }
 
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (isAuthOutage(authError)) {
+    console.error('Auth server did not answer:', authError);
+    return NextResponse.json({ error: '양도글을 불러오는데 실패했습니다.' }, { status: 500 });
+  }
 
   let showContact = false;
   let myInterestStatus: string | null = null;
@@ -36,13 +42,17 @@ export async function GET(_request: NextRequest, context: RouteContext) {
     if (data.seller_id === user.id) {
       showContact = true;
     } else {
-      const { data: interest } = await supabase
+      const { data: interest, error: interestError } = await supabase
         .from('transfer_interests')
         .select('status')
         .eq('transfer_id', id)
         .eq('buyer_id', user.id)
         .maybeSingle();
 
+      if (interestError) {
+        console.error('Error fetching own transfer interest:', interestError);
+        return NextResponse.json({ error: '양도글을 불러오는데 실패했습니다.' }, { status: 500 });
+      }
       myInterestStatus = interest?.status ?? null;
       showContact = interest?.status === 'accepted';
     }
@@ -81,12 +91,16 @@ export async function PUT(request: NextRequest, context: RouteContext) {
     return NextResponse.json({ error: '로그인이 필요합니다.' }, { status: 401 });
   }
 
-  const { data: existing } = await supabase
+  const { data: existing, error: existingError } = await supabase
     .from('court_transfers')
     .select('seller_id')
     .eq('id', id)
     .single();
 
+  if (existingError && !isMissingRow(existingError)) {
+    console.error('Error fetching transfer to update:', existingError);
+    return NextResponse.json({ error: '양도글 수정에 실패했습니다.' }, { status: 500 });
+  }
   if (!existing) {
     return NextResponse.json({ error: '양도글을 찾을 수 없습니다.' }, { status: 404 });
   }

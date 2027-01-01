@@ -4,6 +4,9 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import useSWR from 'swr';
+import { fetchJson, isNotFound } from '@/lib/fetchJson';
+import DetailLoadError from '@/components/ui/DetailLoadError';
+import LoadError from '@/components/ui/LoadError';
 import { useRefreshLists } from '@/lib/hooks/useRefreshLists';
 import { useThemeClass, cn } from '@/lib/cn';
 import { useAuth } from '@/contexts/AuthContext';
@@ -30,8 +33,6 @@ interface TransferDetailProps {
   id: string;
 }
 
-const fetcher = (url: string) => fetch(url).then(res => res.json());
-
 function formatDate(dateStr: string) {
   const { year, month, day, weekday } = getKSTComponents(dateStr);
   return `${year}년 ${month}월 ${day}일(${'일월화수목금토'[weekday]})`;
@@ -50,11 +51,11 @@ export default function TransferDetail({ id }: TransferDetailProps) {
   const { 
     data, 
     error: transferError, 
-    isLoading: isTransferLoading,
+    isValidating: isTransferValidating,
     mutate: mutateTransfer
   } = useSWR<{ transfer: CourtTransfer, myInterestStatus: string | null }>(
     `/api/transfers/${id}`, 
-    fetcher
+    fetchJson
   );
 
   const { 
@@ -63,10 +64,14 @@ export default function TransferDetail({ id }: TransferDetailProps) {
     expressInterest, 
     withdrawInterest, 
     updateInterestStatus,
+    hasData: hasInterest,
+    isLoading: isInterestLoading,
+    isValidating: isInterestValidating,
+    error: interestError,
     mutate: mutateInterest
   } = useTransferInterest({ transferId: id, enabled: !!user });
 
-  if (isTransferLoading) {
+  if (!data && !transferError) {
     return (
       <div className="container py-12 flex justify-center">
         <Spinner size="md" />
@@ -74,12 +79,8 @@ export default function TransferDetail({ id }: TransferDetailProps) {
     );
   }
 
-  if (transferError || !data?.transfer) {
-    return (
-      <div className="container py-12 text-center text-red-500 font-bold">
-        양도글을 불러오는데 실패했습니다.
-      </div>
-    );
+  if (!data?.transfer || isNotFound(transferError)) {
+    return <DetailLoadError what="양도글을" error={transferError} isRetrying={isTransferValidating} onRetry={() => { void mutateTransfer(); }} listHref="/transfers" />;
   }
 
   const { transfer } = data;
@@ -87,6 +88,11 @@ export default function TransferDetail({ id }: TransferDetailProps) {
   const isAvailable = transfer.status === 'available';
   const isReserved = transfer.status === 'reserved';
   const isOpen = isAvailable || isReserved;
+
+  // 관심 표시를 받지 못했을 때 '없음'으로 보이지 않게 그 자리에 대신 보여준다.
+  const interestPlaceholder = interestError && !hasInterest
+    ? <LoadError message="관심 표시를 불러오지 못했습니다. 잠시 후 다시 시도해주세요." isRetrying={isInterestValidating} onRetry={() => { void mutateInterest(); }} />
+    : isInterestLoading ? <div className="py-6 flex justify-center"><Spinner size="md" /></div> : null;
 
   // 수락·철회는 글 상태와 연락처 공개까지 바꾸고, 실패도 대개 그사이 상태가 바뀐 경우라 항상 다시 불러온다.
   const refresh = () =>
@@ -232,6 +238,10 @@ export default function TransferDetail({ id }: TransferDetailProps) {
           목록으로
         </button>
 
+        {(transferError || (interestError && hasInterest)) && (
+          <LoadError compact message="새로고침하지 못했습니다. 아래는 전에 받은 내용입니다." isRetrying={isTransferValidating || isInterestValidating} onRetry={() => { void refresh(); }} />
+        )}
+
         <div
           className={cn(
             'overflow-hidden transition-all',
@@ -358,7 +368,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                       로그인하고 관심 표시하기
                     </Link>
                   </div>
-                ) : !myInterest ? (
+                ) : interestPlaceholder ?? (!myInterest ? (
                   isAvailable ? (
                     <ProfileGate feature="transfers">
                       <div className="space-y-4">
@@ -440,7 +450,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                       철회
                     </button>
                   </div>
-                )}
+                ))}
               </div>
             )}
             
@@ -452,11 +462,11 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                     'px-2 py-0.5 text-xs rounded-full',
                     themeClass('bg-black text-white', 'bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-300')
                   )}>
-                    {interests.length}명
+                    {interestPlaceholder ? '-' : `${interests.length}명`}
                   </span>
                 </h3>
 
-                {interests.length === 0 ? (
+                {interestPlaceholder ?? (interests.length === 0 ? (
                   <div className="text-center p-6 text-gray-500 dark:text-slate-400 bg-gray-50 dark:bg-slate-900 rounded-lg">
                     아직 관심 표시한 유저가 없습니다.
                   </div>
@@ -519,7 +529,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                       </div>
                     ))}
                   </div>
-                )}
+                ))}
               </div>
             )}
           </div>

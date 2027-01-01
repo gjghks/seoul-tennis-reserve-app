@@ -1,7 +1,6 @@
 import useSWR from 'swr';
+import { fetchJson } from '@/lib/fetchJson';
 import type { TransferInterest } from '@/lib/constants/transfers';
-
-const fetcher = (url: string) => fetch(url).then(res => res.json());
 
 interface UseTransferInterestOptions {
   transferId: string;
@@ -9,13 +8,13 @@ interface UseTransferInterestOptions {
 }
 
 export function useTransferInterest({ transferId, enabled = true }: UseTransferInterestOptions) {
-  const { data, error, isLoading, mutate } = useSWR<{
+  const { data, error, isLoading, isValidating, mutate } = useSWR<{
     myInterest: TransferInterest | null;
     interests: TransferInterest[];
     isSeller: boolean;
   }>(
     enabled && transferId ? `/api/transfers/${transferId}/interest` : null,
-    fetcher
+    fetchJson
   );
 
   const expressInterest = async (message?: string) => {
@@ -61,7 +60,9 @@ export function useTransferInterest({ transferId, enabled = true }: UseTransferI
     myInterest: data?.myInterest ?? null,
     interests: data?.interests ?? [],
     isSeller: data?.isSeller ?? false,
+    hasData: !!data,
     isLoading,
+    isValidating,
     error,
     mutate,
     expressInterest,

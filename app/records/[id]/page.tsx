@@ -6,14 +6,11 @@ import { useToast } from '@/contexts/ToastContext';
 import { useRefreshLists } from '@/lib/hooks/useRefreshLists';
 import RecordDetail from '@/components/records/RecordDetail';
 import useSWR from 'swr';
+import { fetchJson, isNotFound } from '@/lib/fetchJson';
 import type { GameRecord } from '@/lib/constants/tennis';
+import DetailLoadError from '@/components/ui/DetailLoadError';
+import LoadError from '@/components/ui/LoadError';
 import Spinner from '@/components/ui/Spinner';
-import Link from 'next/link';
-
-const fetcher = (url: string) => fetch(url).then(r => { 
-  if (!r.ok) throw new Error('Failed'); 
-  return r.json(); 
-});
 
 export default function RecordDetailPage() {
   const router = useRouter();
@@ -23,9 +20,9 @@ export default function RecordDetailPage() {
   const { showToast } = useToast();
   const refreshLists = useRefreshLists();
 
-  const { data, error, isLoading } = useSWR<{ record: GameRecord }>(
+  const { data, error, isValidating, mutate } = useSWR<{ record: GameRecord }>(
     id ? `/api/records/${id}` : null, 
-    fetcher
+    fetchJson
   );
 
   const handleDelete = async () => {
@@ -46,7 +43,7 @@ export default function RecordDetailPage() {
     }
   };
 
-  if (isLoading) {
+  if (!data && !error) {
     return (
       <div className={`flex items-center justify-center min-h-screen ${themeClass('bg-nb-bg', '')}`}>
         <Spinner />
@@ -54,19 +51,10 @@ export default function RecordDetailPage() {
     );
   }
 
-  if (error || !data?.record) {
+  if (!data?.record || isNotFound(error)) {
     return (
-      <div className={`min-h-screen flex flex-col items-center justify-center p-4 ${themeClass('bg-nb-bg', '')}`}>
-        <p className={`text-lg mb-4 ${themeClass('font-bold text-black dark:text-slate-100', 'text-gray-600 dark:text-slate-400')}`}>기록을 찾을 수 없습니다</p>
-        <Link 
-          href="/records" 
-          className={themeClass(
-            'px-4 py-2 bg-black text-white font-bold border-2 border-black rounded-[5px] hover:bg-gray-800 transition-colors',
-            'px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors'
-          )}
-        >
-          목록으로 돌아가기
-        </Link>
+      <div className={`min-h-screen ${themeClass('bg-nb-bg', '')}`}>
+        <DetailLoadError what="기록을" error={error} isRetrying={isValidating} onRetry={() => { void mutate(); }} listHref="/records" />
       </div>
     );
   }
@@ -74,6 +62,7 @@ export default function RecordDetailPage() {
   return (
     <div className={`min-h-screen pb-20 ${themeClass('bg-nb-bg', '')}`}>
       <div className="container mx-auto px-4 py-8 max-w-2xl">
+        {error && <LoadError compact message="새로고침하지 못했습니다. 아래는 전에 받은 내용입니다." isRetrying={isValidating} onRetry={() => { void mutate(); }} />}
         <RecordDetail 
           record={data.record} 
           onEdit={() => router.push(`/records/${id}/edit`)} 

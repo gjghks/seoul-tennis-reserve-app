@@ -5,6 +5,7 @@ import { useThemeClass, cn } from '@/lib/cn';
 import { useSeason } from '@/contexts/SeasonalContext';
 import { User } from '@supabase/supabase-js';
 import { useLadderProfile } from '@/lib/hooks/useLadderProfile';
+import LoadError from '@/components/ui/LoadError';
 import { getEloTier } from '@/lib/constants/ladder';
 
 interface LadderPromoCardProps {
@@ -15,7 +16,7 @@ interface LadderPromoCardProps {
 export default function LadderPromoCard({ user, authLoading }: LadderPromoCardProps) {
   const themeClass = useThemeClass();
   const { season } = useSeason();
-  const { profile, isLoading: profileLoading } = useLadderProfile({ enabled: !!user });
+  const { profile, isLoading: profileLoading, isValidating, error, mutate } = useLadderProfile({ enabled: !!user });
 
   const palette = {
     'default':        { bg: 'bg-purple-50',  border: 'border-purple-100',  text: 'text-purple-600',  textDark: 'text-purple-700',  hoverText: 'hover:text-purple-700',  hoverBg: 'hover:bg-purple-100',  iconBg: 'bg-purple-200',  iconMinimal: 'bg-purple-100 text-purple-600',   deco: 'bg-purple-600',  statText: 'text-purple-600',  divider: 'bg-purple-200',  dividerMinimal: 'bg-purple-100' },
@@ -77,6 +78,14 @@ export default function LadderPromoCard({ user, authLoading }: LadderPromoCardPr
           </div>
           <div className={cn(`absolute -right-4 -bottom-8 w-24 h-24 rounded-full opacity-10 ${deco}`)} />
         </div>
+      </div>
+    );
+  }
+
+  if (error && !profile?.ladder_opt_in) {
+    return (
+      <div className="container my-6 lg:my-4">
+        <LoadError compact message="내 래더 정보를 불러오지 못했습니다." isRetrying={isValidating} onRetry={() => { void mutate(); }} />
       </div>
     );
   }

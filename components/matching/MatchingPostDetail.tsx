@@ -9,6 +9,8 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import ProfileGate from '@/components/profile/ProfileGate';
 import LoginPrompt from '@/components/auth/LoginPrompt';
+import DetailLoadError from '@/components/ui/DetailLoadError';
+import LoadError from '@/components/ui/LoadError';
 import Skeleton from '@/components/ui/Skeleton';
 import { 
   MATCH_POST_STATUS_LABELS, 
@@ -17,6 +19,7 @@ import {
 } from '@/lib/constants/matching';
 import { MATCH_TYPE_LABELS } from '@/lib/constants/tennis';
 import { CONTACT_TYPE_LABELS } from '@/lib/constants/transfers';
+import { isNotFound } from '@/lib/fetchJson';
 import { getKSTComponents, getKSTDateString } from '@/lib/date';
 
 async function errorMessage(res: Response, fallback: string): Promise<string> {
@@ -29,7 +32,7 @@ export default function MatchingPostDetail({ id }: { id: string }) {
   const themeClass = useThemeClass();
   const { showToast } = useToast();
   const router = useRouter();
-  const { post, isLoading, error, mutate } = useMatchingPost(id);
+  const { post, isLoading, isValidating, error, mutate } = useMatchingPost(id);
   const refreshLists = useRefreshLists();
   
   const [showLogin, setShowLogin] = useState(false);
@@ -50,17 +53,10 @@ export default function MatchingPostDetail({ id }: { id: string }) {
     );
   }
 
-  if (error || !post) {
+  if (!post || isNotFound(error)) {
     return (
-      <div className={cn('min-h-screen py-8 text-center', themeClass('bg-nb-bg', 'bg-gray-50 dark:bg-slate-900'))}>
-        <div className="container mx-auto px-4 max-w-2xl mt-12">
-          <h1 className={cn('text-2xl mb-4', themeClass('font-black', 'font-bold'))}>
-            모집글을 찾을 수 없습니다
-          </h1>
-          <button type="button" onClick={() => router.push('/matching')} className="underline">
-            목록으로 돌아가기
-          </button>
-        </div>
+      <div className={cn('min-h-screen', themeClass('bg-nb-bg', 'bg-gray-50 dark:bg-slate-900'))}>
+        <DetailLoadError what="모집글을" error={error} isRetrying={isValidating} onRetry={() => { void mutate(); }} listHref="/matching" />
       </div>
     );
   }
@@ -218,6 +214,8 @@ export default function MatchingPostDetail({ id }: { id: string }) {
         <button type="button" onClick={() => router.push('/matching')} className={cn('mb-6 flex items-center gap-2 font-bold', themeClass('text-black dark:text-slate-100', 'text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-slate-100'))}>
           <span>←</span> 목록으로
         </button>
+
+        {error && <LoadError compact message="새로고침하지 못했습니다. 아래는 전에 받은 내용입니다." isRetrying={isValidating} onRetry={() => { void mutate(); }} />}
 
         <div className={cn(
           'p-6 mb-6',

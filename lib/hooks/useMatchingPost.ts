@@ -1,27 +1,24 @@
 'use client';
 
 import useSWR from 'swr';
+import { fetchJson } from '@/lib/fetchJson';
 import type { MatchPost } from '@/lib/constants/matching';
 
 interface MatchingPostResponse {
   post: MatchPost;
 }
 
-const fetcher = (url: string) => fetch(url).then(r => {
-  if (!r.ok) throw new Error('Failed to fetch matching post');
-  return r.json();
-});
-
 export function useMatchingPost(id: string | null) {
-  const { data, error, isLoading, mutate } = useSWR<MatchingPostResponse>(
+  const { data, error, isValidating, mutate } = useSWR<MatchingPostResponse>(
     id ? `/api/matching/${id}` : null,
-    fetcher,
+    fetchJson,
     { revalidateOnFocus: false, dedupingInterval: 10000 }
   );
 
   return {
     post: data?.post ?? null,
-    isLoading,
+    isLoading: !!id && !data && !error,
+    isValidating,
     error,
     mutate,
   };

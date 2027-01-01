@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isMissingRow } from '@/lib/postgrest';
+import { isAuthOutage } from '@/lib/authOutage';
 import { createServerSupabaseClient } from '@/lib/supabaseServer';
 import { createRateLimiter } from '@/lib/rateLimit';
 import { requireNickname } from '@/lib/nickname';
@@ -26,17 +28,25 @@ export async function GET(_request: NextRequest, context: RouteContext) {
   const { id: transferId } = await context.params;
   const supabase = await createServerSupabaseClient();
 
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (isAuthOutage(authError)) {
+    console.error('Auth server did not answer:', authError);
+    return NextResponse.json({ error: '관심 표시를 불러오는데 실패했습니다.' }, { status: 500 });
+  }
   if (!user) {
     return NextResponse.json({ myInterest: null, interests: [], isSeller: false });
   }
 
-  const { data: transfer } = await supabase
+  const { data: transfer, error: transferError } = await supabase
     .from('court_transfers')
     .select('seller_id')
     .eq('id', transferId)
     .single();
 
+  if (transferError && !isMissingRow(transferError)) {
+    console.error('Error fetching transfer interests:', transferError);
+    return NextResponse.json({ error: '관심 표시를 불러오는데 실패했습니다.' }, { status: 500 });
+  }
   if (!transfer) {
     return NextResponse.json({ error: '양도글을 찾을 수 없습니다.' }, { status: 404 });
   }
@@ -44,11 +54,15 @@ export async function GET(_request: NextRequest, context: RouteContext) {
   const isSeller = transfer.seller_id === user.id;
 
   if (isSeller) {
-    const { data: interests } = await supabase
+    const { data: interests, error } = await supabase
       .from('transfer_interests')
       .select('*')
       .eq('transfer_id', transferId)
       .order('created_at', { ascending: false });
+    if (error) {
+      console.error('Error fetching transfer interests:', error);
+      return NextResponse.json({ error: '관심 표시를 불러오는데 실패했습니다.' }, { status: 500 });
+    }
 
     return NextResponse.json({
       myInterest: null,
@@ -57,12 +71,16 @@ export async function GET(_request: NextRequest, context: RouteContext) {
     });
   }
 
-  const { data: myInterest } = await supabase
+  const { data: myInterest, error } = await supabase
     .from('transfer_interests')
     .select('*')
     .eq('transfer_id', transferId)
     .eq('buyer_id', user.id)
     .maybeSingle();
+  if (error) {
+    console.error('Error fetching transfer interests:', error);
+    return NextResponse.json({ error: '관심 표시를 불러오는데 실패했습니다.' }, { status: 500 });
+  }
 
   return NextResponse.json({
     myInterest: myInterest || null,
@@ -88,12 +106,16 @@ export async function POST(request: NextRequest, context: RouteContext) {
     return NextResponse.json({ error: '로그인이 필요합니다.' }, { status: 401 });
   }
 
-  const { data: transfer } = await supabase
+  const { data: transfer, error: transferError } = await supabase
     .from('court_transfers')
     .select('seller_id, status')
     .eq('id', transferId)
     .single();
 
+  if (transferError && !isMissingRow(transferError)) {
+    console.error('Error fetching transfer:', transferError);
+    return NextResponse.json({ error: '관심 표시에 실패했습니다.' }, { status: 500 });
+  }
   if (!transfer) {
     return NextResponse.json({ error: '양도글을 찾을 수 없습니다.' }, { status: 404 });
   }

@@ -6,15 +6,12 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useThemeClass } from '@/lib/cn';
 import RecordForm from '@/components/records/RecordForm';
 import useSWR from 'swr';
+import { fetchJson, isNotFound } from '@/lib/fetchJson';
 import type { GameRecord } from '@/lib/constants/tennis';
 import LoginPrompt from '@/components/auth/LoginPrompt';
+import DetailLoadError from '@/components/ui/DetailLoadError';
 import Spinner from '@/components/ui/Spinner';
 import Link from 'next/link';
-
-const fetcher = (url: string) => fetch(url).then(r => { 
-  if (!r.ok) throw new Error('Failed'); 
-  return r.json(); 
-});
 
 export default function EditRecordPage() {
   const router = useRouter();
@@ -24,9 +21,9 @@ export default function EditRecordPage() {
   const themeClass = useThemeClass();
   const [showLogin, setShowLogin] = useState(false);
 
-  const { data, error, isLoading } = useSWR<{ record: GameRecord }>(
+  const { data, error, isValidating, mutate } = useSWR<{ record: GameRecord }>(
     id ? `/api/records/${id}` : null, 
-    fetcher
+    fetchJson
   );
 
   if (authLoading) {
@@ -78,7 +75,7 @@ export default function EditRecordPage() {
     );
   }
 
-  if (isLoading) {
+  if (!data && !error) {
     return (
       <div className={`flex items-center justify-center min-h-screen ${themeClass('bg-nb-bg', '')}`}>
         <Spinner />
@@ -86,19 +83,10 @@ export default function EditRecordPage() {
     );
   }
 
-  if (error || !data?.record) {
+  if (!data?.record || isNotFound(error)) {
     return (
-      <div className={`min-h-screen flex flex-col items-center justify-center p-4 ${themeClass('bg-nb-bg', '')}`}>
-        <p className={`text-lg mb-4 ${themeClass('font-bold text-black dark:text-slate-100', 'text-gray-600 dark:text-slate-400')}`}>기록을 찾을 수 없습니다</p>
-        <Link 
-          href="/records" 
-          className={themeClass(
-            'px-4 py-2 bg-black text-white font-bold border-2 border-black rounded-[5px] hover:bg-gray-800 transition-colors',
-            'px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors'
-          )}
-        >
-          목록으로 돌아가기
-        </Link>
+      <div className={`min-h-screen ${themeClass('bg-nb-bg', '')}`}>
+        <DetailLoadError what="기록을" error={error} isRetrying={isValidating} onRetry={() => { void mutate(); }} listHref="/records" />
       </div>
     );
   }

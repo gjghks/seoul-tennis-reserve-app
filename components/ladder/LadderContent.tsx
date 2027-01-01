@@ -10,6 +10,7 @@ import { useEloHistory } from '@/lib/hooks/useEloHistory';
 import RankCard from '@/components/ladder/RankCard';
 import EloChart from '@/components/ladder/EloChart';
 import Skeleton from '@/components/ui/Skeleton';
+import LoadError from '@/components/ui/LoadError';
 import ListLoadError from '@/components/ui/ListLoadError';
 import { useReturnToFirstPage } from '@/lib/hooks/useReturnToFirstPage';
 import { LadderMatchType, LEADERBOARD_PAGE_SIZE, LeaderboardPlayer } from '@/lib/constants/ladder';
@@ -30,7 +31,7 @@ export default function LadderContent() {
 
   useReturnToFirstPage({ offset, setOffset, isEmpty: !leaderboardLoading && !leaderboardValidating && !error && players.length === 0, mutate: mutateLeaderboard });
 
-  const { profile, isLoading: profileLoading, mutate: mutateProfile } = useLadderProfile({
+  const { profile, isLoading: profileLoading, isValidating: profileValidating, error: profileError, mutate: mutateProfile } = useLadderProfile({
     enabled: !!user,
   });
 
@@ -134,6 +135,9 @@ export default function LadderContent() {
               </div>
             ) : profile?.ladder_opt_in ? (
               <div className="space-y-4">
+                {profileError && (
+                  <LoadError compact message="내 래더 정보를 새로고침하지 못했습니다." isRetrying={profileValidating} onRetry={() => { void mutateProfile(); }} />
+                )}
                 {currentUserPlayer && (
                   <div>
                     <h2 className={cn('text-lg font-bold mb-3', themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100'))}>나의 랭킹</h2>
@@ -155,6 +159,8 @@ export default function LadderContent() {
                   </button>
                 </div>
               </div>
+            ) : profileError ? (
+              <LoadError message="내 래더 정보를 불러오지 못했습니다. 잠시 후 다시 시도해주세요." isRetrying={profileValidating} onRetry={() => { void mutateProfile(); }} />
             ) : (
               <div className={cn(
                 'p-6 text-center transition-all',
