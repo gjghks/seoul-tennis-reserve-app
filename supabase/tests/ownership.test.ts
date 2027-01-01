@@ -35,7 +35,7 @@ async function seedEveryTable() {
     match_type: 'singles', match_format: '6game_1set', result: 'win', notes: '비공개 메모',
   });
   await insert('favorites', { user_id: victim, svc_id: 'S1', svc_name: '코트', district: '중구' });
-  await insert('reviews', { user_id: victim, court_id: 'S1', court_name: '코트', district: '중구', rating: 5, content: '열 글자가 넘는 후기입니다' });
+  await insert('reviews', { user_id: victim, court_id: 'S1', court_name: '코트', district: '중구', place_name: '코트', rating: 5, content: '열 글자가 넘는 후기입니다' });
   await insert('alert_settings', { user_id: victim, alert_type: 'favorite_available', target_id: 'S1', target_name: '코트' });
   await insert('push_subscriptions', { user_id: victim, endpoint: 'https://push.example', keys_auth: 'a', keys_p256dh: 'b' });
   await insert('feedback', { category: 'bug', content: '문의 내용입니다' });

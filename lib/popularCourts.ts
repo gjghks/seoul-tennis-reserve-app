@@ -5,6 +5,7 @@ import { bookingPressure } from '@/lib/utils/courtStatus';
 import { KOREAN_TO_SLUG } from '@/lib/constants/districts';
 
 interface ReviewRow {
+  user_id: string;
   court_id: string;
   court_name: string;
   district: string;
@@ -13,6 +14,7 @@ interface ReviewRow {
 }
 
 interface FavoriteRow {
+  user_id: string;
   svc_id: string;
   district: string;
   place_name: string | null;
@@ -139,8 +141,8 @@ export async function computePopularCourts(): Promise<PopularCourt[]> {
   const serviceClient = createServiceRoleClient();
   const [services, reviewResult, favoriteResult] = await Promise.all([
     fetchTennisDataWithStatuses().catch(() => [] as SeoulService[]),
-    anonClient.from('reviews').select('court_id, court_name, district, place_name, rating'),
-    serviceClient.from('favorites').select('svc_id, district, place_name'),
+    anonClient.from('reviews').select('user_id, court_id, court_name, district, place_name, rating'),
+    serviceClient.from('favorites').select('user_id, svc_id, district, place_name'),
   ]);
 
   const reviews = (reviewResult.data || []) as ReviewRow[];
@@ -164,6 +166,21 @@ export async function computePopularCourts(): Promise<PopularCourt[]> {
   const toLiveId = (id: string, district: string, place: string | null) =>
     seoulStats.has(id) ? id : liveIdByFacility.get(`${district}|${place?.trim()}`) ?? id;
 
+  // 한 회원은 시설마다 한 번만 센다. 코트 번호와 이름은 회원이 보낸 값이라 여러 개를 지어낼 수 있으므로,
+  // 지금 목록에 있는 코트로 이어지지 않으면 세지 않는다.
+  const counter = () => {
+    const counted = new Set<string>();
+    return (userId: string, courtId: string) => {
+      const live = seoulStats.get(courtId);
+      if (!live) return false;
+      const key = `${userId}|${live.facilityName}|${live.district}`;
+      if (counted.has(key)) return false;
+      counted.add(key);
+      return true;
+    };
+  };
+
+  const isNewReview = counter();
   const reviewStats = new Map<string, { court_name: string; district: string; total_rating: number; review_count: number }>();
   for (const review of reviews) {
     const courtId = toLiveId(review.court_id, review.district, review.place_name);
@@ -171,6 +188,8 @@ export async function computePopularCourts(): Promise<PopularCourt[]> {
     if (!Number.isFinite(rating) || rating < 1 || rating > 5) {
       continue;
     }
+
+    if (!isNewReview(review.user_id, courtId)) continue;
 
     const existing = reviewStats.get(courtId);
     if (existing) {
@@ -192,9 +211,11 @@ export async function computePopularCourts(): Promise<PopularCourt[]> {
     }
   }
 
+  const isNewFavorite = counter();
   const favoriteCounts = new Map<string, number>();
   for (const fav of favorites) {
     const courtId = toLiveId(fav.svc_id, fav.district, fav.place_name);
+    if (!isNewFavorite(fav.user_id, courtId)) continue;
     favoriteCounts.set(courtId, (favoriteCounts.get(courtId) || 0) + 1);
   }
 

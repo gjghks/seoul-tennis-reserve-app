@@ -54,3 +54,16 @@ describe.each(TABLES)('$table', ({ table, id, name, parent, insert }) => {
     await expect(db.as(member, insert, [owner, '글쓴이', ...(parent ? [crypto.randomUUID()] : [])])).rejects.toThrow('row-level security');
   });
 });
+
+it('다른 회원과 똑같아 보이는 닉네임을 만들 수 없다', async () => {
+  const member = await db.member('원래이름');
+  await db.member('Tennis_01');
+  const rename = (nickname: string | null) => db.as(member, 'update public.users set nickname = $2 where id = $1 returning nickname', [member, nickname]);
+  // 폭 없는 글자, 공백, 줄바꿈, 모양이 같은 키릴 문자, 자모로 풀어 쓴 한글
+  for (const forged of ['Tennis_01\u200B', 'Tennis_01 ', ' Tennis_01', 'Tennis_01\n', 'T\u0435nnis_01', 'Tennis\u00A001', '가나'.normalize('NFD')]) {
+    await expect(rename(forged), JSON.stringify(forged)).rejects.toThrow('users_nickname_chars');
+  }
+  await expect(rename('tennis_01')).rejects.toThrow('duplicate key');
+  expect(await rename('가힣aZ_09')).toEqual([{ nickname: '가힣aZ_09' }]);
+  expect(await rename(null)).toEqual([{ nickname: null }]);
+});

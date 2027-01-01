@@ -88,3 +88,10 @@ it('거절한 사람을 다시 결정할 수 없고, 끝난 양도는 수락 취
   expect(await withdraw(a.user)).toBeNull();
   expect(await status()).toBe('completed');
 });
+
+it('누구나 읽는 글에 다른 회원을 구매자로 적을 수 없다', async () => {
+  const { seller, transfer } = await createTransfer();
+  const victim = await db.member('피해자');
+  await expect(db.as(seller, 'update public.court_transfers set buyer_id = $2 where id = $1', [transfer, victim])).rejects.toThrow('court_transfers_no_public_buyer');
+  await expect(db.as(seller, `update public.court_transfers set buyer_name = '피해자' where id = $1`, [transfer])).rejects.toThrow('court_transfers_no_public_buyer');
+});
