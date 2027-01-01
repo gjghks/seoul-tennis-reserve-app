@@ -39,7 +39,7 @@ const PLATFORM = `
     as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   create function auth.role() returns text language sql stable
     as $$ select nullif(current_setting('request.jwt.claim.role', true), '') $$;
-  create table storage.buckets (id text primary key, name text, public boolean);
+  create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
   create table storage.objects (id uuid, bucket_id text, name text, owner uuid);
   alter table storage.objects enable row level security;
   create function storage.foldername(name text) returns text[] language sql
@@ -49,6 +49,10 @@ const PLATFORM = `
   alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
   alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
 `;
+
+/** 앱이 올린 후기 사진의 주소(lib/imageUtils.ts). 마이그레이션의 reviews_images_own_uploads와 같은 저장소다. */
+export const reviewImageUrl = (userId: string, file = '1767193200000-court.webp') =>
+  `https://fwckcxjfhxadlyxottni.supabase.co/storage/v1/object/public/review-images/${userId}/${file}`;
 
 type Row = Record<string, unknown>;
 type Role = 'anon' | 'authenticated' | 'service_role';

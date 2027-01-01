@@ -30,7 +30,7 @@ const APP_WRITES = [
     table: 'reviews', owner: 'user_id', name: null,
     insert: {
       court_id: 'S1', court_name: '코트', district: '중구', place_name: '코트', rating: 5,
-      content: '열 글자가 넘는 후기입니다', images: ['https://a.example/1.webp'],
+      content: '열 글자가 넘는 후기입니다', images: [],
     },
     update: { rating: 4, content: '열 글자가 넘는 고친 후기', images: [], ...updated },
     locked: ['id', 'created_at', 'court_id', 'place_name'],

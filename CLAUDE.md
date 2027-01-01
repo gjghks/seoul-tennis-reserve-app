@@ -298,7 +298,7 @@ components/
 | `tournament_participants` | Tournament participant entries (name, seed, partner) |
 | `tournament_matches` | Tournament bracket matches (round, score, status, winner) |
 
-All tables use Row Level Security (RLS). Storage buckets: `review-images` for review photos, `record-images` for game record photos.
+All tables use Row Level Security (RLS). Storage buckets: `review-images` for review photos, `record-images` for game record photos. Both accept only WebP/PNG up to 6 MB (Safari uploads PNG), and a review may hold at most 3 photos its author uploaded (`reviews_images_own_uploads`; change it together with `ownReviewImages` in `lib/imageUtils.ts`).
 
 **RPC Functions** (PostgreSQL server-side aggregation):
 | Function | Purpose |

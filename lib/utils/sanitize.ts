@@ -14,38 +14,6 @@ export function validateTextLength(
   return text.length >= min && text.length <= max;
 }
 
-export function sanitizeImageUrls(
-  urls: unknown,
-  maxCount: number,
-  allowedHostnames: string[]
-): string[] | null {
-  if (!Array.isArray(urls)) return null;
-  if (urls.length > maxCount) return null;
-
-  const sanitized: string[] = [];
-  for (const url of urls) {
-    if (typeof url !== 'string') return null;
-
-    if (url.startsWith('/')) {
-      sanitized.push(url);
-      continue;
-    }
-
-    try {
-      const parsed = new URL(url);
-      if (parsed.protocol !== 'https:') return null;
-      const isAllowed = allowedHostnames.some(
-        host => parsed.hostname === host || parsed.hostname.endsWith(`.${host}`)
-      );
-      if (!isAllowed) return null;
-      sanitized.push(url);
-    } catch {
-      return null;
-    }
-  }
-  return sanitized;
-}
-
 export function validateDateRange(
   from: string | null,
   to: string | null,

@@ -19,6 +19,16 @@ const OWNER_ID = '11111111-2222-4333-8444-555555555555';
 const OTHER_ID = '99999999-8888-4777-8666-555555555555';
 const reviewImageUrl = (path: string) => `${SUPABASE_URL}/storage/v1/object/public/review-images/${path}`;
 
+const INVALID_IMAGES: [string, unknown[]][] = [
+  ['another member', [reviewImageUrl(`${OTHER_ID}/1-a.webp`)]],
+  ['another bucket', [reviewImageUrl(`${OWNER_ID}/1-a.webp`).replace('review-images', 'record-images')]],
+  ['relative path', [`/${OWNER_ID}/1-a.webp`]],
+  ['outside the folder', [reviewImageUrl(`${OWNER_ID}/../x.webp`)]],
+  ['query string', [reviewImageUrl(`${OWNER_ID}/1-a.webp?x=1`)]],
+  ['not text', [{}]],
+];
+
+vi.mock('@/lib/rateLimit', () => ({ createRateLimiter: () => async () => ({ success: true, resetTime: 0 }) }));
 vi.mock('@/lib/supabaseServer', () => ({
   createServerSupabaseClient: vi.fn(async () => mockSupabaseClient),
   createAnonSupabaseClient: vi.fn(() => mockSupabaseClient),
@@ -700,6 +710,7 @@ describe('PUT /api/reviews', () => {
     ['null', null],
     ['more than 3', [kept, dropped, added, reviewImageUrl(`${OWNER_ID}/4-extra.webp`)]],
     ['foreign host', [kept, `https://evil.example.com/storage/v1/object/public/review-images/${OWNER_ID}/x.webp`]],
+    ...INVALID_IMAGES,
   ])('rejects invalid images (%s) with 400 without touching DB or storage', async (_label, images) => {
     const { update } = mockReviewTable({ previous: { images: [kept] }, updated: { images: [] } });
 
@@ -734,4 +745,36 @@ describe('PUT /api/reviews', () => {
     expect(response.status).toBe(500);
     expect(mockStorageRemove).not.toHaveBeenCalled();
   });
+});
+
+describe('POST /api/reviews images', () => {
+  const insert = vi.fn();
+  const post = async (images: unknown) => {
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', SUPABASE_URL);
+    mockSupabaseClient.auth.getUser.mockResolvedValue({ data: { user: { id: OWNER_ID } }, error: null });
+    insert.mockReset().mockReturnValue({ select: () => ({ single: async () => ({ data: { id: '1' }, error: null }) }) });
+    mockSupabaseClient.from = vi.fn().mockReturnValue({ insert });
+    const { POST } = await import('./route');
+    return POST(new NextRequest('http://localhost:3000/api/reviews', {
+      method: 'POST',
+      body: JSON.stringify({
+        court_id: 'S1', court_name: '코트', district: '중구', place_name: '테니스장', rating: 5,
+        content: '열 글자가 넘는 후기입니다', ...(images !== undefined && { images }),
+      }),
+    }));
+  };
+  afterEach(() => vi.unstubAllEnvs());
+
+  // 사진만 빼고 저장하면 작성자는 사진이 빠진 줄 모른다.
+  it.each([...INVALID_IMAGES, ['null', null], ['more than 3', Array(4).fill(reviewImageUrl(`${OWNER_ID}/1-a.webp`))]])(
+    'refuses a review with invalid images (%s) instead of dropping them', async (_, images) => {
+      expect((await post(images)).status).toBe(400);
+      expect(insert).not.toHaveBeenCalled();
+    });
+
+  it.each([[undefined, []], [[], []], [[reviewImageUrl(`${OWNER_ID}/1-a.webp`)], [reviewImageUrl(`${OWNER_ID}/1-a.webp`)]]])(
+    'saves valid images', async (images, saved) => {
+      expect((await post(images)).status).toBe(201);
+      expect(insert.mock.calls[0][0][0].images).toEqual(saved);
+    });
 });

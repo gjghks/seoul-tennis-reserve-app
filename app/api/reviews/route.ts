@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabaseClient, createAnonSupabaseClient } from '@/lib/supabaseServer';
 import { createRateLimiter } from '@/lib/rateLimit';
-import { sanitizeText, validateTextLength, sanitizeImageUrls } from '@/lib/utils/sanitize';
+import { ownReviewImages } from '@/lib/imageUtils';
+import { sanitizeText, validateTextLength } from '@/lib/utils/sanitize';
 import { ownedImagePaths, removeDroppedPostImages, removePostImages } from '@/lib/storage/postImages';
 
 const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 10 });
@@ -108,8 +109,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const supabaseHost = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co').hostname;
-    const imageUrls = sanitizeImageUrls(images, 3, [supabaseHost]) ?? [];
+    const imageUrls = images === undefined ? [] : ownReviewImages(images, user.id);
+    if (!imageUrls) {
+      return NextResponse.json(
+        { error: '이미지 정보가 올바르지 않습니다.' },
+        { status: 400 }
+      );
+    }
 
     const { data, error } = await supabase
       .from('reviews')
@@ -267,8 +273,7 @@ export async function PUT(request: NextRequest) {
     // dropped images are now deleted from storage for good.
     let imageUrls: string[] | undefined;
     if (images !== undefined) {
-      const supabaseHost = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co').hostname;
-      const sanitized = sanitizeImageUrls(images, 3, [supabaseHost]);
+      const sanitized = ownReviewImages(images, user.id);
       if (!sanitized) {
         return NextResponse.json(
           { error: '이미지 정보가 올바르지 않습니다.' },

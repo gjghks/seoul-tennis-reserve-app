@@ -107,3 +107,21 @@ export function generateImagePath(userId: string, fileName: string): string {
 export function getPublicUrl(bucketName: string, path: string, supabaseUrl: string): string {
   return `${supabaseUrl}/storage/v1/object/public/${bucketName}/${path}`;
 }
+
+const MAX_REVIEW_IMAGES = 3;
+const MAX_FILE_NAME_LENGTH = 300;
+
+/**
+ * 후기에 붙일 사진 주소. 본인이 이 사이트에 올린 사진이 아니거나 3장이 넘으면 null.
+ * DB의 reviews_images_own_uploads와 같은 규칙이다.
+ */
+export function ownReviewImages(images: unknown, userId: string): string[] | null {
+  if (!Array.isArray(images) || images.length > MAX_REVIEW_IMAGES) return null;
+  const folder = getPublicUrl('review-images', `${userId}/`, process.env.NEXT_PUBLIC_SUPABASE_URL ?? '');
+  const isOwn = (url: unknown) => {
+    if (typeof url !== 'string' || !url.startsWith(folder)) return false;
+    const name = url.slice(folder.length);
+    return name.length <= MAX_FILE_NAME_LENGTH && /^[0-9]+-[A-Za-z0-9._-]+$/.test(name);
+  };
+  return images.every(isOwn) ? images : null;
+}
