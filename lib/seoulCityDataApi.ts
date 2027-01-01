@@ -1,9 +1,13 @@
+import { parseKST } from '@/lib/date';
+
 const API_KEY = process.env.SEOUL_OPEN_DATA_KEY;
 const BASE_URL = 'http://openAPI.seoul.go.kr:8088';
 const REQUEST_TIMEOUT_MS = 8_000;
 const MAX_RETRIES = 2;
 const RETRY_DELAYS_MS = [1_000, 2_000] as const;
 const CACHE_TTL_MS = 10 * 60 * 1000;
+/** 이보다 오래된 날씨·혼잡도는 지금 값처럼 보여주지 않는다. */
+const MAX_AGE_MS = 2 * 60 * 60 * 1000;
 
 export type RoadTrafficData = Record<string, unknown>;
 export type AccidentControl = Record<string, unknown>;
@@ -491,7 +495,7 @@ export async function fetchCityData(areaName: string): Promise<CityData | null> 
     }
   }
 
-  if (cached) {
+  if (cached && Date.now() - cached.timestamp <= MAX_AGE_MS) {
     console.warn(`Serving stale city data for ${areaName} from in-memory cache after API failures`);
     return cached.data;
   }
@@ -600,9 +604,15 @@ function readUvIndex({ UV_INDEX, UV_INDEX_LVL }: { UV_INDEX?: string; UV_INDEX_L
   return [UV_INDEX, UV_INDEX_LVL].map((v) => Number.parseInt(v ?? '', 10)).find(Number.isFinite) ?? null;
 }
 
+/** 서울시가 응답은 하면서 값만 멈춘 경우. 시각이 없거나 읽을 수 없으면 오래됐다고 보지 않는다. */
+function isOutdated(time: string | undefined): boolean {
+  return !!time && Date.now() - parseKST(time).getTime() > MAX_AGE_MS;
+}
+
 export function extractWeather(cityData: CityData): CityWeatherInfo | null {
   const weather = cityData.WEATHER_STTS?.[0];
   if (!weather) return null;
+  if (isOutdated(weather.WEATHER_TIME)) return null;
 
   return {
     temp: parseNumber(weather.TEMP),
@@ -656,7 +666,7 @@ export function extractParking(cityData: CityData): CityParkingInfo[] {
 
 export function extractCongestion(cityData: CityData): CityCongestionInfo | null {
   const population = cityData.LIVE_PPLTN_STTS?.[0];
-  if (!population) return null;
+  if (!population || isOutdated(population.PPLTN_TIME)) return null;
 
   return {
     level: population.AREA_CONGEST_LVL,

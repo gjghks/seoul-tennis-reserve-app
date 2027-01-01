@@ -1,7 +1,12 @@
+import { parseKST } from '@/lib/date';
+import type { SeoulDustAlertStatus } from '@/lib/airkoreaApi';
+
 const API_KEY = process.env.SEOUL_AIR_QUALITY_KEY || process.env.SEOUL_OPEN_DATA_KEY;
 const BASE_URL = 'http://openAPI.seoul.go.kr:8088';
 const REQUEST_TIMEOUT_MS = 8_000;
 const CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes (data updates hourly)
+/** 측정한 지 이보다 오래된 값은 지금 값처럼 보여주지 않는다. */
+const MAX_AGE_MS = 3 * 60 * 60 * 1000;
 
 export interface AirQualityData {
   district: string;       // 자치구명 (e.g. "강남구")
@@ -166,6 +171,24 @@ export function getOverallDustAlert(pm25: number | null, pm10: number | null): {
   return { level: null, type: null, value: null };
 }
 
+/**
+ * 화면에 보여줄 미세먼지 경보. 공식 발령이 있으면 그 단계와 항목만 '발령 중'이라고 하고,
+ * 없으면 측정값으로 본 단계를 '경보급'처럼 부른다.
+ */
+export function resolveDustAlert(
+  official: SeoulDustAlertStatus | undefined,
+  air: Pick<AirQualityData, 'pm10' | 'pm25'> | undefined,
+): { level: '주의보' | '경보'; status: string; label: string } | null {
+  const issued = official?.hasAlert ? official.highestLevel : null;
+  const measured = getOverallDustAlert(air?.pm25 ?? null, air?.pm10 ?? null);
+  const level = issued ?? measured.level;
+  if (!level) return null;
+
+  const isFine = issued ? official?.highestItemCode === 'PM25' : measured.type === 'pm25';
+  const status = `${level}${issued ? ' 발령 중' : '급'}`;
+  return { level, status, label: `${isFine ? '초미세먼지' : '미세먼지'} ${status}` };
+}
+
 export function getDustAlertColor(level: DustAlertLevel): {
   bg: string; text: string; border: string;
   bgNeo: string; textNeo: string; borderNeo: string;
@@ -190,6 +213,17 @@ export function getDustAlertColor(level: DustAlertLevel): {
     bgNeo: 'bg-gray-200', textNeo: 'text-black/50', borderNeo: 'border-black',
     icon: '',
   };
+}
+
+/** 측정 시각("202701011900")에서 지난 시간. 시각을 읽을 수 없으면 받아온 때부터 센다. */
+function isRecent(reading: AirQualityData): boolean {
+  const [, date, hour, minute] = reading.measuredAt.match(/^(\d{8})(\d{2})(\d{2})/) ?? [];
+  const measured = date ? parseKST(`${date.replace(/(....)(..)/, '$1-$2-')} ${hour}:${minute}:00`).getTime() : Number.NaN;
+  return Date.now() - (Number.isNaN(measured) ? airQualityCache?.timestamp ?? 0 : measured) <= MAX_AGE_MS;
+}
+
+async function fetchRecentAirQuality(): Promise<Map<string, AirQualityData>> {
+  return new Map([...(await fetchAllAirQuality())].filter(([, reading]) => isRecent(reading)));
 }
 
 async function fetchAllAirQuality(): Promise<Map<string, AirQualityData>> {
@@ -238,12 +272,12 @@ async function fetchAllAirQuality(): Promise<Map<string, AirQualityData>> {
 }
 
 export async function getAirQualityByDistrict(district: string): Promise<AirQualityData | null> {
-  const allData = await fetchAllAirQuality();
+  const allData = await fetchRecentAirQuality();
   return allData.get(district) ?? null;
 }
 
 export async function getSeoulAverageAirQuality(): Promise<AirQualityData | null> {
-  const allData = await fetchAllAirQuality();
+  const allData = await fetchRecentAirQuality();
   if (allData.size === 0) return null;
 
   let totalCai = 0;

@@ -71,3 +71,48 @@ it('weather waits before asking the KMA again after a failure', async () => {
   await get('weather?nx=60&ny=127', 'weather');
   expect(fetchMock).toHaveBeenCalledTimes(calls);
 });
+
+it('air-quality caches a missing reading only briefly', async () => {
+  fetchMock.mockResolvedValue({ ok: true, text: async () => '<CODE>INFO-000</CODE><row><MSRSTN_NM>중구</MSRSTN_NM><MSRMT_YMD>202001010000</MSRMT_YMD></row>' });
+  const res = await get(`air-quality?district=${encodeURIComponent('중구')}`, 'air-quality');
+  expect(await res.json()).toMatchObject({ grade: '정보없음' });
+  expect(res.headers.get('Cache-Control')).toContain('s-maxage=300,');
+});
+
+// 응답 없이 매달린 연결: 시간 제한 신호가 있어야만 끝난다.
+const hang = (_url: string, init?: RequestInit) =>
+  new Promise((_, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('timeout'))));
+const observed = { ok: true, json: async () => ({ response: { body: { items: { item: [{ category: 'T1H', obsrValue: '-3' }] } } } }) };
+const quickTimeouts = () => vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => {
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(), 5);
+  return controller.signal;
+});
+
+it('weather gives up when the KMA never answers', async () => {
+  const timeout = quickTimeouts();
+  fetchMock.mockImplementation(hang);
+  expect(await (await get('weather?nx=60&ny=127', 'weather')).json()).toMatchObject({ temperature: null });
+  timeout.mockRestore();
+});
+
+it('weather shows the temperature even when the sky lookup never answers', async () => {
+  const timeout = quickTimeouts();
+  fetchMock.mockImplementation((url: string, init?: RequestInit) => (url.includes('getUltraSrtFcst') ? hang(url, init) : Promise.resolve(observed)));
+  expect(await (await get('weather?nx=60&ny=127', 'weather')).json()).toMatchObject({ temperature: -3, sky: null });
+  timeout.mockRestore();
+});
+
+it('city-data answers with empty values when Seoul is down, so an open page drops its old ones', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  let res: Response | undefined;
+  void get(`city-data?area=${encodeURIComponent('강남역')}&fields=weather,congestion`, 'city-data').then((r) => { res = r; });
+  while (!res) {
+    await vi.advanceTimersByTimeAsync(1_000); // 재시도 대기를 건너뛴다
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  vi.useRealTimers();
+  expect(res.status).toBe(200);
+  expect(await res.json()).toMatchObject({ weather: null, congestion: null });
+  expect(res.headers.get('Cache-Control')).toBe('public, s-maxage=60');
+});

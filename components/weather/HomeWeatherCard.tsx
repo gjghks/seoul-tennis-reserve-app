@@ -6,7 +6,7 @@ import { useThemeClass } from '@/lib/cn';
 import { precipitationKind, resolveCurrentSky } from '@/lib/utils/sky';
 import { AnimatedWeatherIcon } from '@/components/icons/weather';
 import type { AirQualityData } from '@/lib/airQualityApi';
-import { resolveAirQualityGradeColor, isAirQualityBad, resolvePmColorLight, getOverallDustAlert } from '@/lib/airQualityApi';
+import { resolveAirQualityGradeColor, isAirQualityBad, resolvePmColorLight, resolveDustAlert } from '@/lib/airQualityApi';
 import type { SeoulDustAlertStatus } from '@/lib/airkoreaApi';
 
 interface HomeWeatherCardProps {
@@ -65,16 +65,13 @@ function resolveTennisMessage(
   rainfall: number | null,
   temperature: number,
   airGrade?: string,
-  dustAlertLevel?: string | null,
-  isOfficialAlert?: boolean
+  dustAlert?: ReturnType<typeof resolveDustAlert>
 ): string {
   const kind = precipitationKind(sky);
-  const suffix = isOfficialAlert ? ' 발령 중!' : '급!';
 
   if (kind === 'snow') return '눈이 와요. 실내 코트를 확인해보세요';
   if (kind === 'rain' || (rainfall ?? 0) > 0) return '우천 시 실내 코트를 확인해보세요';
-  if (dustAlertLevel === '경보') return `미세먼지 경보${suffix} 야외 활동을 자제하세요`;
-  if (dustAlertLevel === '주의보') return `미세먼지 주의보${suffix} 실내 코트를 추천합니다`;
+  if (dustAlert) return `${dustAlert.label}! ${dustAlert.level === '경보' ? '야외 활동을 자제하세요' : '실내 코트를 추천합니다'}`;
   if (airGrade && isAirQualityBad(airGrade)) return '미세먼지 주의! 실내 코트를 추천합니다';
   if (temperature < 0) return '기온이 낮아요. 방한 준비를 하세요';
   if (temperature > 33) return '무더위 주의! 충분한 수분을 섭취하세요';
@@ -148,12 +145,11 @@ export default function HomeWeatherCard({ nx, ny }: HomeWeatherCardProps) {
   if (!data || data.temperature === null) return null;
 
   const temp = Math.round(data.temperature);
-  const dustAlert = airData ? getOverallDustAlert(airData.pm25, airData.pm10) : { level: null, type: null, value: null };
-  const isOfficialAlert = officialAlert?.hasAlert === true;
+  const dustAlert = resolveDustAlert(officialAlert, airData);
   const cw = cityWeather?.weather;
   const sky = resolveCurrentSky(data.sky, data.rainfall, cw);
   const isRainOrSnow = precipitationKind(sky) !== null || (data.rainfall ?? 0) > 0;
-  const message = resolveTennisMessage(sky, data.rainfall, data.temperature, airData?.grade, dustAlert.level, isOfficialAlert);
+  const message = resolveTennisMessage(sky, data.rainfall, data.temperature, airData?.grade, dustAlert);
 
 
   const sensibleTemp = cw?.sensibleTemp;
@@ -237,9 +233,9 @@ export default function HomeWeatherCard({ nx, ny }: HomeWeatherCardProps) {
                     PM2.5 {airData.pm25}
                   </span>
                 )}
-                {dustAlert.level && (
+                {dustAlert && (
                   <span className={`text-[10px] ml-1 font-bold ${dustAlert.level === '경보' ? 'text-red-300' : 'text-orange-300'}`}>
-                    {dustAlert.level}{isOfficialAlert ? ' 발령 중' : '급'}
+                    {dustAlert.status}
                   </span>
                 )}
               </div>

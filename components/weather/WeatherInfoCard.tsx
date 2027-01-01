@@ -8,7 +8,7 @@ import { resolveUvLabel } from '@/lib/utils/uv';
 import { useScrollFade } from '@/lib/hooks/useScrollFade';
 import { AnimatedWeatherIcon } from '@/components/icons/weather';
 import type { AirQualityData } from '@/lib/airQualityApi';
-import { resolveAirQualityGradeColor, isAirQualityBad, resolvePmColor, resolvePmColorNeo, getOverallDustAlert, getDustAlertColor } from '@/lib/airQualityApi';
+import { resolveAirQualityGradeColor, isAirQualityBad, resolvePmColor, resolvePmColorNeo, resolveDustAlert, getDustAlertColor } from '@/lib/airQualityApi';
 import type { SeoulDustAlertStatus } from '@/lib/airkoreaApi';
 import type { LivingWeatherData } from '@/lib/livingWeatherApi';
 
@@ -82,15 +82,11 @@ function resolveWarning(
   sky: string | null,
   rainfall: number | null,
   airGrade?: string,
-  dustAlertLevel?: string | null,
-  isOfficialAlert?: boolean
+  dustAlert?: ReturnType<typeof resolveDustAlert>
 ): string | null {
-  const suffix = isOfficialAlert ? ' 발령 중!' : '급!';
-
   if (precipitationKind(sky) === 'snow') return '실외 코트 강설 주의';
   if (precipitationKind(sky) === 'rain' || (rainfall ?? 0) > 0) return '실외 코트 우천 주의';
-  if (dustAlertLevel === '경보') return `미세먼지 경보${suffix} 야외 활동을 자제하세요`;
-  if (dustAlertLevel === '주의보') return `미세먼지 주의보${suffix} 실내 코트를 추천합니다`;
+  if (dustAlert) return `${dustAlert.label}! ${dustAlert.level === '경보' ? '야외 활동을 자제하세요' : '실내 코트를 추천합니다'}`;
   if (airGrade && isAirQualityBad(airGrade)) return '미세먼지 주의! 실내 코트를 추천합니다';
   return null;
 }
@@ -201,12 +197,21 @@ export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, dis
   const rainfall = primaryOk ? data.rainfall : null;
   const sky = resolveCurrentSky(primaryOk ? data.sky : null, rainfall, cityW);
 
-  const dustAlert = airData ? getOverallDustAlert(airData.pm25, airData.pm10) : { level: null, type: null, value: null };
-  const isOfficialAlert = officialAlert?.hasAlert === true;
-  const warning = isOutdoor ? resolveWarning(sky, rainfall, airData?.grade, dustAlert.level, isOfficialAlert) : null;
+  const dustAlert = resolveDustAlert(officialAlert, airData);
+  const warning = isOutdoor ? resolveWarning(sky, rainfall, airData?.grade, dustAlert) : null;
   const airGradeColor = airData?.grade ? resolveAirQualityGradeColor(airData.grade) : null;
-  const dustAlertColor = dustAlert.level ? getDustAlertColor(dustAlert.level) : null;
+  const dustAlertColor = dustAlert ? getDustAlertColor(dustAlert.level) : null;
   const showAirQuality = airData && airData.grade !== '정보없음' && airGradeColor;
+
+  const alertPill = dustAlertColor && dustAlert && (
+    <div className={themeClass(
+      `mt-1.5 inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-black rounded-[3px] border-2 max-w-full ${dustAlertColor.borderNeo} ${dustAlertColor.bgNeo} ${dustAlertColor.textNeo}`,
+      `mt-1.5 inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-semibold rounded border max-w-full ${dustAlertColor.border} ${dustAlertColor.bg} ${dustAlertColor.text}`
+    )}>
+      <span className="text-xs leading-none shrink-0">{dustAlertColor.icon}</span>
+      <span className="truncate">{dustAlert.label}</span>
+    </div>
+  );
 
   const uvData = cityWeather?.weather;
   const uvIndex = uvData?.uvIndex ?? null;
@@ -279,15 +284,7 @@ export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, dis
                   </span>
                 )}
               </div>
-              {dustAlertColor && dustAlert.level && (
-                <div className={themeClass(
-                  `mt-1.5 inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-black rounded-[3px] border-2 max-w-full ${dustAlertColor.borderNeo} ${dustAlertColor.bgNeo} ${dustAlertColor.textNeo}`,
-                  `mt-1.5 inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-semibold rounded border max-w-full ${dustAlertColor.border} ${dustAlertColor.bg} ${dustAlertColor.text}`
-                )}>
-                  <span className="text-xs leading-none shrink-0">{dustAlertColor.icon}</span>
-                  <span className="truncate">{dustAlert.type === 'pm25' ? '초미세먼지' : '미세먼지'} {dustAlert.level}{isOfficialAlert ? ' 발령 중' : '급'}</span>
-                </div>
-              )}
+              {alertPill}
               {livingWeather?.airDiffusion && livingWeather.airDiffusion.currentLevel !== null && livingWeather.airDiffusion.currentLevel >= 75 && (() => {
                 const adColor = resolveAirDiffusionColor(livingWeather.airDiffusion.currentLevel);
                 return (
@@ -304,6 +301,9 @@ export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, dis
           </>
         )}
       </div>
+
+      {/* 측정값이 없어도 공식 발령은 보여준다 */}
+      {!showAirQuality && alertPill}
 
       {showUv && (
         <div className={themeClass(

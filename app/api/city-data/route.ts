@@ -129,6 +129,10 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error('Error fetching city data:', error);
-    return NextResponse.json({ error: 'Failed to fetch city data' }, { status: 500 });
+    // 오류로 답하면 열어 둔 화면이 옛 값을 계속 보여준다.
+    return NextResponse.json(
+      { area: areaName, areaCode: '', updatedAt: new Date().toISOString(), weather: null, parking: [], congestion: null },
+      { headers: { 'Cache-Control': 'public, s-maxage=60' } },
+    );
   }
 }

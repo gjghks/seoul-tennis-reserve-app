@@ -41,7 +41,9 @@ export default function DustAlertBanner() {
   const message = isGyeongbo
     ? `서울 ${itemLabel} 경보 발령 중`
     : `서울 ${itemLabel} 주의보 발령 중`;
-  const primaryAlert = data.alerts[0];
+  const primaryAlert = data.alerts.find(
+    (alert) => alert.issueGbn === data.highestLevel && alert.itemCode === data.highestItemCode && alert.issueVal === data.highestValue,
+  );
 
   return (
     <div

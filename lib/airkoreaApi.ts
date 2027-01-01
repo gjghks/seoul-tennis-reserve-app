@@ -4,6 +4,8 @@ const API_KEY = process.env.AIRKOREA_API_KEY;
 const BASE_URL = 'https://apis.data.go.kr/B552584/UlfptcaAlarmInqireSvc';
 const REQUEST_TIMEOUT_MS = 8_000;
 const CACHE_TTL_MS = 30 * 60 * 1000;
+/** 조회가 계속 실패하면 이 시간까지만 마지막 결과를 쓴다. 이미 해제된 경보가 계속 보이지 않게 한다. */
+const MAX_STALE_MS = 3 * 60 * 60 * 1000;
 
 export interface DustAlertItem {
   sn: number;
@@ -172,7 +174,7 @@ export async function getSeoulDustAlertStatus(): Promise<SeoulDustAlertStatus> {
   } catch (error) {
     console.error('AirKorea dust alert API fetch failed:', error);
 
-    if (dustAlertCache) {
+    if (dustAlertCache && Date.now() - dustAlertCache.timestamp <= MAX_STALE_MS) {
       console.warn('Serving stale dust alert data from cache');
       return dustAlertCache.data;
     }

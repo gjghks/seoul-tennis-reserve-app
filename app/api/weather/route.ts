@@ -48,6 +48,9 @@ const CACHE_TTL = 30 * 60;
 const MAX_AGE_MS = 2 * 60 * 60 * 1000;
 /** 기상청 호출이 실패한 격자는 이 시간 동안 다시 부르지 않는다. */
 const RETRY_AFTER_MS = 5 * 60 * 1000;
+/** 기상청이 응답하지 않을 때 기다리는 시간. 하늘 상태는 없어도 되므로 기온을 오래 붙잡지 않게 짧게 둔다. */
+const REQUEST_TIMEOUT_MS = 8_000;
+const SKY_TIMEOUT_MS = 3_000;
 const failedAt = new Map<string, number>();
 const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 60 });
 
@@ -159,6 +162,7 @@ async function fetchSkyFromForecast(
 
     const response = await fetch(
       `https://apihub.kma.go.kr/api/typ02/openApi/VilageFcstInfoService_2.0/getUltraSrtFcst?${params.toString()}`,
+      { signal: AbortSignal.timeout(SKY_TIMEOUT_MS) },
     );
 
     if (!response.ok) return null;
@@ -218,6 +222,7 @@ async function loadWeather(nx: string, ny: string): Promise<WeatherPayload & { f
     const [ncstResponse, skyCode] = await Promise.all([
       fetch(
         `https://apihub.kma.go.kr/api/typ02/openApi/VilageFcstInfoService_2.0/getUltraSrtNcst?${ncstParams.toString()}`,
+        { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) },
       ),
       fetchSkyFromForecast(nx, ny, weatherKey),
     ]);

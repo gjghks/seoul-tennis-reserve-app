@@ -29,8 +29,9 @@ export async function GET(request: NextRequest) {
 
   try {
     const data = await getSeoulDustAlertStatus();
+    // 서버가 30분 동안 기억하므로 CDN에는 짧게 둔다. 길게 두면 해제된 경보가 더 오래 남는다.
     return NextResponse.json(data, {
-      headers: { 'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=7200' },
+      headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' },
     });
   } catch (error) {
     console.error('Dust alert unavailable:', error);

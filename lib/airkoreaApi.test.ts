@@ -32,3 +32,19 @@ it('asks for one year the rest of the time', async () => {
   vi.resetModules();
   expect(await requestedYears('2027-01-02T15:00:00Z')).toEqual(['2027']); // 1/3 00:00 KST
 });
+
+it('stops repeating an old alert when the lookup keeps failing', async () => {
+  const start = new Date('2027-03-01T00:00:00Z').getTime();
+  vi.useFakeTimers({ now: start, toFake: ['Date'] });
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const item = { sn: '1', districtName: '서울', itemCode: 'PM10', issueGbn: '주의보', issueVal: '160', clearDate: '--' };
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ response: { header: { resultCode: '00' }, body: { items: [item] } } }) })));
+  const { getSeoulDustAlertStatus } = await import('./airkoreaApi');
+  expect((await getSeoulDustAlertStatus()).hasAlert).toBe(true);
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('down')));
+  vi.setSystemTime(start + 2 * 3600_000);
+  expect((await getSeoulDustAlertStatus()).hasAlert).toBe(true);
+  vi.setSystemTime(start + 3 * 3600_000 + 1);
+  await expect(getSeoulDustAlertStatus()).rejects.toThrow('down');
+});

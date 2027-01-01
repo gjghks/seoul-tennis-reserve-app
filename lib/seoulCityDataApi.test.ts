@@ -1,5 +1,5 @@
-import { expect, it } from 'vitest';
-import { extractWeather, type CityData } from './seoulCityDataApi';
+import { afterEach, expect, it, vi } from 'vitest';
+import { extractCongestion, extractWeather, type CityData } from './seoulCityDataApi';
 
 const extract = (weather: object) => extractWeather({ WEATHER_STTS: [weather] } as unknown as CityData);
 
@@ -29,4 +29,44 @@ it.each([
   ['under maintenance', { UV_INDEX: '점검중', UV_INDEX_LVL: '점검중' }, null],
 ])('finds the UV index whichever field holds it: %s', (_, uv, expected) => {
   expect(extract(uv)?.uvIndex).toBe(expected);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+it('does not pass on weather observed more than two hours ago', () => {
+  vi.useFakeTimers({ now: new Date('2027-01-01T03:00:00Z'), toFake: ['Date'] }); // 12:00 KST
+  expect(extract({ TEMP: '1', WEATHER_TIME: '2027-01-01 10:00' })?.temp).toBe(1);
+  expect(extract({ TEMP: '1', WEATHER_TIME: '2027-01-01 09:50' })).toBeNull();
+});
+
+it('serves saved city data for two hours of an outage, not longer', async () => {
+  vi.resetModules();
+  vi.stubEnv('SEOUL_OPEN_DATA_KEY', 'k');
+  const start = new Date('2027-01-01T03:00:00Z').getTime();
+  vi.useFakeTimers({ now: start, toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, text: async () => JSON.stringify({ CITYDATA: { AREA_NM: '강남역', AREA_CD: 'P' } }) })));
+  const { fetchCityData } = await import('./seoulCityDataApi');
+  await fetchCityData('강남역');
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('down')));
+  const later = async (ms: number) => {
+    vi.setSystemTime(start + ms);
+    const result = fetchCityData('강남역').then((d) => d?.AREA_NM, (e: Error) => e.message);
+    await vi.runAllTimersAsync();
+    return result;
+  };
+  expect(await later(3600_000)).toBe('강남역');
+  expect(await later(2 * 3600_000 + 1)).toBe('down');
+});
+
+it('does not pass on a crowd level counted more than two hours ago', () => {
+  vi.useFakeTimers({ now: new Date('2027-01-01T03:00:00Z'), toFake: ['Date'] }); // 12:00 KST
+  const at = (PPLTN_TIME: string) => extractCongestion({ LIVE_PPLTN_STTS: [{ AREA_CONGEST_LVL: '붐빔', PPLTN_TIME }] } as unknown as CityData);
+  expect(at('2027-01-01 10:00')?.level).toBe('붐빔');
+  expect(at('2027-01-01 09:55')).toBeNull();
 });

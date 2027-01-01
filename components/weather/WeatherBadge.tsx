@@ -4,7 +4,7 @@ import useSWR from 'swr';
 import { useThemeClass } from '@/lib/cn';
 import { AnimatedWeatherIcon } from '@/components/icons/weather';
 import type { AirQualityData } from '@/lib/airQualityApi';
-import { resolveAirQualityGradeColor, isAirQualityBad, resolvePmColor, resolvePmColorNeo, resolvePmColorLight, getOverallDustAlert, getDustAlertColor } from '@/lib/airQualityApi';
+import { resolveAirQualityGradeColor, isAirQualityBad, resolvePmColor, resolvePmColorNeo, resolvePmColorLight, resolveDustAlert, getDustAlertColor } from '@/lib/airQualityApi';
 import type { SeoulDustAlertStatus } from '@/lib/airkoreaApi';
 
 interface WeatherBadgeProps {
@@ -115,10 +115,8 @@ export default function WeatherBadge({ nx, ny, isOutdoor = false, compact = fals
   const warningLabel = isOutdoor && hasPrecipitation ? weatherState.warning : null;
   const airBad = airData ? isAirQualityBad(airData.grade) : false;
   const airGradeColor = airData?.grade ? resolveAirQualityGradeColor(airData.grade) : null;
-  const dustAlert = airData ? getOverallDustAlert(airData.pm25, airData.pm10) : { level: null, type: null, value: null };
-  const dustAlertColor = dustAlert.level ? getDustAlertColor(dustAlert.level) : null;
-  const isOfficialAlert = officialAlert?.hasAlert === true;
-  const alertSuffix = isOfficialAlert ? ' 발령 중' : '급';
+  const dustAlert = resolveDustAlert(officialAlert, airData);
+  const dustAlertColor = dustAlert ? getDustAlertColor(dustAlert.level) : null;
 
   if (compact) {
     const hasAirData = airData && airData.grade !== '정보없음' && airGradeColor;
@@ -129,10 +127,10 @@ export default function WeatherBadge({ nx, ny, isOutdoor = false, compact = fals
     if (hasPrecipitation) {
       pillStyle = { bg: 'bg-blue-50 dark:bg-blue-950/40', text: 'text-blue-700 dark:text-blue-300', border: 'border-blue-200 dark:border-blue-900' };
       pillStyleNeo = { bg: 'bg-[#88aaee]', text: 'text-black', border: 'border-black' };
-    } else if (dustAlert.level === '경보') {
+    } else if (dustAlert?.level === '경보') {
       pillStyle = { bg: 'bg-red-50 dark:bg-red-950/40', text: 'text-red-700 dark:text-red-300', border: 'border-red-300 dark:border-red-900' };
       pillStyleNeo = { bg: 'bg-[#fca5a5]', text: 'text-black', border: 'border-black' };
-    } else if (dustAlert.level === '주의보') {
+    } else if (dustAlert?.level === '주의보') {
       pillStyle = { bg: 'bg-orange-50 dark:bg-orange-950/40', text: 'text-orange-700 dark:text-orange-300', border: 'border-orange-300 dark:border-orange-900' };
       pillStyleNeo = { bg: 'bg-[#facc15]', text: 'text-black', border: 'border-black' };
     } else if (airBad) {
@@ -150,8 +148,8 @@ export default function WeatherBadge({ nx, ny, isOutdoor = false, compact = fals
 
     return (
       <span className={themeClass(
-        `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] border-2 ${pillStyleNeo.border} ${pillStyleNeo.bg} ${pillStyleNeo.text} text-xs font-black`,
-        `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border ${pillStyle.border} ${pillStyle.bg} ${pillStyle.text} text-xs font-semibold`
+        `inline-flex flex-wrap max-w-full items-center gap-x-1.5 gap-y-0.5 px-3 py-1.5 rounded-[5px] border-2 ${pillStyleNeo.border} ${pillStyleNeo.bg} ${pillStyleNeo.text} text-xs font-black`,
+        `inline-flex flex-wrap max-w-full items-center gap-x-1.5 gap-y-0.5 px-3 py-1.5 rounded-2xl border ${pillStyle.border} ${pillStyle.bg} ${pillStyle.text} text-xs font-semibold`
       )}>
         <AnimatedWeatherIcon sky={data.sky} rainfall={data.rainfall} size={16} />
         <span>{Math.round(data.temperature)}°C</span>
@@ -161,17 +159,17 @@ export default function WeatherBadge({ nx, ny, isOutdoor = false, compact = fals
             <span className={themeClass('opacity-40', 'opacity-30')}>·</span>
             <span className="text-sm leading-none">{airGradeColor!.icon}</span>
             <span>{airData!.grade}</span>
-            {airData!.pm25 !== null && (
+            {!dustAlert && airData!.pm25 !== null && (
               <span className={themeClass(resolvePmColorNeo('pm25', airData!.pm25), resolvePmColorLight('pm25', airData!.pm25))}>
                 {airData!.pm25}
               </span>
             )}
-            {dustAlert.level && (
-              <span className={themeClass('font-black', 'font-bold')}>
-                {dustAlert.level}{alertSuffix}
-              </span>
-            )}
           </>
+        )}
+        {dustAlert && (
+          <span className={themeClass('font-black', 'font-bold')}>
+            {dustAlert.label}
+          </span>
         )}
       </span>
     );
@@ -207,18 +205,18 @@ export default function WeatherBadge({ nx, ny, isOutdoor = false, compact = fals
         </span>
       )}
 
-      {dustAlertColor && dustAlert.level && (
+      {dustAlertColor && dustAlert && (
         <span
           className={themeClass(
             `inline-flex items-center gap-1 px-2.5 py-1 text-xs font-black uppercase ${dustAlertColor.bgNeo} ${dustAlertColor.textNeo} border-2 ${dustAlertColor.borderNeo} rounded-[5px]`,
             `inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold ${dustAlertColor.bg} ${dustAlertColor.text} rounded-full border ${dustAlertColor.border}`
           )}
         >
-          {dustAlertColor.icon} {dustAlert.type === 'pm25' ? '초미세먼지' : '미세먼지'} {dustAlert.level}{alertSuffix}
+          {dustAlertColor.icon} {dustAlert.label}
         </span>
       )}
 
-      {airBad && !dustAlert.level && airGradeColor && (
+      {airBad && !dustAlert && airGradeColor && (
         <span
           className={themeClass(
             `inline-flex items-center gap-1 px-2.5 py-1 text-xs font-black uppercase ${airGradeColor.bgNeo} ${airGradeColor.textNeo} border-2 border-black rounded-[5px]`,
