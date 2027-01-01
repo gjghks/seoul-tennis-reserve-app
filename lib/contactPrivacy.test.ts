@@ -35,10 +35,10 @@ vi.mock('@/lib/rateLimit', () => ({ createRateLimiter: () => async () => ({ succ
 
 const contact = { contact_type: 'phone', contact_info: 'SECRET' };
 const matchBody = {
-  play_date: '2027-01-01', play_time_start: '10:00', court_name: 'c', district: 'd',
+  play_date: '2999-01-01', play_time_start: '10:00', court_name: 'c', district: 'd',
   match_type: 'singles', title: 'title',
 };
-const transferBody = { ...matchBody };
+const transferBody = { ...matchBody, ...contact };
 
 const kinds = [
   {

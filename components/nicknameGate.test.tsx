@@ -22,7 +22,7 @@ vi.mock('@/components/auth/LoginPrompt', () => ({ default: () => null }));
 vi.mock('@/lib/hooks/useUserProfile', () => ({ useUserProfile: () => ({ profile, error: profileError, mutate: retry, isLoading: false }) }));
 vi.mock('@/lib/hooks/useTennisProfile', () => ({ useTennisProfile: () => ({ profile: tennis, mutate: vi.fn(), isLoading: false }) }));
 vi.mock('@/lib/hooks/useTransferInterest', () => ({ useTransferInterest: () => ({ myInterest: null, interests: [] }) }));
-const common = { title: '공유된 글', district: '중구', court_name: '코트', play_date: '2027-01-10', play_time_start: '10:00', created_at: '2026-12-01T00:00:00Z' };
+const common = { title: '공유된 글', district: '중구', court_name: '코트', play_date: '2999-01-10', play_time_start: '10:00', created_at: '2026-12-01T00:00:00Z' };
 vi.mock('@/lib/hooks/useMatchingPost', () => ({
   useMatchingPost: () => ({ post: { ...common, id: 'p', author_id: 'a', author_name: '작성자', status: 'open', match_type: 'singles', accepted_count: 0, max_participants: 1 }, mutate: vi.fn() }),
 }));

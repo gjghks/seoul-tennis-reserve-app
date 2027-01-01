@@ -20,7 +20,7 @@ const put = (extra: object) =>
   PUT(
     new NextRequest('http://localhost/api/matching/post-1', {
       method: 'PUT',
-      body: JSON.stringify({ play_date: '2027-01-10', play_time_start: '10:00', court_name: 'c', district: 'd', match_type: 'singles', title: '제목', max_participants: 1, ...extra }),
+      body: JSON.stringify({ play_date: '2999-01-10', play_time_start: '10:00', court_name: 'c', district: 'd', match_type: 'singles', title: '제목', max_participants: 1, ...extra }),
     }),
     { params: Promise.resolve({ id: 'post-1' }) }
   );
