@@ -275,7 +275,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
               <div
                 className={cn(
                   'w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg',
-                  themeClass('bg-blue-100 border-2 border-black dark:border-[#f1f3f8]', 'bg-blue-50 text-blue-600')
+                  themeClass('bg-blue-100 text-black border-2 border-black dark:border-[#f1f3f8]', 'bg-blue-50 text-blue-600')
                 )}
               >
                 {transfer.seller_name?.[0] || '익'}
@@ -497,7 +497,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                                 disabled={isSubmitting}
                                 className={cn(
                                   'px-4 py-1.5 text-sm font-bold rounded transition-colors',
-                                  themeClass('bg-green-400 border-2 border-black hover:-translate-y-0.5 shadow-[2px_2px_0px_0px_#000]', 'bg-green-500 text-white hover:bg-green-600')
+                                  themeClass('bg-green-400 text-black border-2 border-black hover:-translate-y-0.5 shadow-[2px_2px_0px_0px_#000]', 'bg-green-500 text-white hover:bg-green-600')
                                 )}
                               >
                                 수락
@@ -509,7 +509,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                               disabled={isSubmitting}
                               className={cn(
                                 'px-4 py-1.5 text-sm font-bold rounded transition-colors',
-                                themeClass('bg-red-400 border-2 border-black hover:-translate-y-0.5 shadow-[2px_2px_0px_0px_#000]', 'bg-white dark:bg-slate-800 border border-red-500 dark:border-red-700 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40')
+                                themeClass('bg-red-400 text-black border-2 border-black hover:-translate-y-0.5 shadow-[2px_2px_0px_0px_#000]', 'bg-white dark:bg-slate-800 border border-red-500 dark:border-red-700 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40')
                               )}
                             >
                               {interest.status === 'accepted' ? '수락 취소' : '거절'}
@@ -533,7 +533,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
             <div>
               <div className="text-sm font-bold text-gray-500 dark:text-slate-400 mb-1">양도 금액</div>
               {transfer.is_free ? (
-                <div className={cn('text-3xl font-black', themeClass('text-blue-600', 'text-blue-600'))}>
+                <div className={cn('text-3xl font-black', themeClass('text-blue-600 dark:text-blue-400', 'text-blue-600 dark:text-blue-400'))}>
                   무료 나눔
                 </div>
               ) : (

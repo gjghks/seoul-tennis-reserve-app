@@ -81,7 +81,7 @@ export default function AlertSettingsSection() {
     <div className="mb-8">
       <h2 className={`text-lg mb-4 flex items-center gap-2 ${themeClass('font-black text-black dark:text-slate-100 uppercase', 'font-semibold text-gray-900 dark:text-slate-100')}`}>
         {isNeoBrutalism ? '🔔' : (
-          <svg className="w-5 h-5 text-green-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <svg className="w-5 h-5 text-green-700 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
           </svg>
         )}
@@ -98,7 +98,7 @@ export default function AlertSettingsSection() {
             <p className={themeClass('font-bold text-black dark:text-slate-100', 'font-medium text-gray-900 dark:text-slate-100')}>
               푸시 알림
             </p>
-            <p className={`text-sm ${themeClass('text-black/60', 'text-gray-500 dark:text-slate-400')}`}>
+            <p className={`text-sm ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')}`}>
               {permission === 'denied'
                 ? '브라우저 설정에서 알림을 허용해주세요'
                 : isSubscribed ? '활성화됨' : '비활성화됨'}
@@ -125,8 +125,8 @@ export default function AlertSettingsSection() {
             className={themeClass(
               `px-4 py-2 border-2 border-black rounded-[5px] font-bold transition-all ${
                 isSubscribed
-                  ? 'bg-[#fca5a5] shadow-[2px_2px_0px_0px_#000] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none'
-                  : 'bg-[#a3e635] shadow-[2px_2px_0px_0px_#000] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none'
+                  ? 'bg-[#fca5a5] text-black shadow-[2px_2px_0px_0px_#000] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none'
+                  : 'bg-[#a3e635] text-black shadow-[2px_2px_0px_0px_#000] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none'
               } disabled:opacity-50 disabled:cursor-not-allowed`,
               `px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                 isSubscribed
@@ -223,7 +223,7 @@ export default function AlertSettingsSection() {
           <p className={themeClass('font-bold text-black dark:text-slate-100', 'text-gray-500 dark:text-slate-400')}>
             설정된 알림이 없습니다
           </p>
-          <p className={`text-sm mt-1 ${themeClass('text-black/60', 'text-gray-400 dark:text-slate-500')}`}>
+          <p className={`text-sm mt-1 ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-400 dark:text-slate-500')}`}>
             코트 상세 페이지에서 알림을 설정해보세요
           </p>
         </div>
@@ -244,12 +244,12 @@ export default function AlertSettingsSection() {
                       {alert.target_name}
                     </p>
                     {href && (
-                      <svg className={`w-4 h-4 shrink-0 ${themeClass('text-black/60', 'text-gray-300 dark:text-slate-500')}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <svg className={`w-4 h-4 shrink-0 ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-300 dark:text-slate-500')}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                       </svg>
                     )}
                   </div>
-                  <p className={`text-sm ${themeClass('text-black/60', 'text-gray-500 dark:text-slate-400')}`}>
+                  <p className={`text-sm ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')}`}>
                     <AlertTypeLabel type={alert.alert_type} />
                     {' · '}
                     {alert.enabled ? '활성' : '비활성'}
@@ -262,7 +262,7 @@ export default function AlertSettingsSection() {
                     e.stopPropagation();
                     handleRemoveAlert(alert);
                   }}
-                  className={`shrink-0 p-2 transition-colors ${themeClass('text-black/60 hover:text-red-600', 'text-gray-400 dark:text-slate-500 hover:text-red-500')}`}
+                  className={`shrink-0 p-2 transition-colors ${themeClass('text-black/60 dark:text-slate-400 hover:text-red-600', 'text-gray-400 dark:text-slate-500 hover:text-red-500')}`}
                   aria-label={`${alert.target_name} 알림 삭제`}
                 >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">

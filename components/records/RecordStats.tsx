@@ -32,10 +32,10 @@ export default function RecordStats() {
 
   const winRateColor =
     stats.win_rate >= 60
-      ? 'text-green-700'
+      ? 'text-green-700 dark:text-green-400'
       : stats.win_rate >= 40
-      ? 'text-yellow-600'
-      : 'text-red-600';
+      ? 'text-yellow-600 dark:text-yellow-400'
+      : 'text-red-600 dark:text-red-400';
 
   const getResultColor = (result: MatchResult) => {
     switch (result) {

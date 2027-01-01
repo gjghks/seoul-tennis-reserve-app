@@ -219,7 +219,7 @@ export default function MatchingGuideContent() {
                             <span className={cn('inline-block text-xs font-bold px-2 py-1 rounded', themeClass('bg-black text-white', 'bg-blue-100 text-blue-700'))}>신청자 관리 예시</span>
                             <div className={cn('p-4 rounded-lg flex items-center justify-between', themeClass('bg-white dark:bg-slate-900 border-2 border-black dark:border-[#f1f3f8] shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8]', 'bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 shadow-sm'))}>
                               <div className="flex items-center gap-3">
-                                <div className={cn('w-10 h-10 rounded-full flex items-center justify-center font-bold', themeClass('bg-yellow-200 border-2 border-black', 'bg-blue-100 text-blue-700'))}>테</div>
+                                <div className={cn('w-10 h-10 rounded-full flex items-center justify-center font-bold', themeClass('bg-yellow-200 text-black border-2 border-black', 'bg-blue-100 text-blue-700'))}>테</div>
                                 <div>
                                   <div className={cn('font-bold text-sm', themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100'))}>테린이 (NTRP 2.0)</div>
                                   <div className="text-xs text-gray-500 dark:text-slate-400">&ldquo;안녕하세요! 즐테 원합니다.&rdquo;</div>
@@ -311,7 +311,7 @@ export default function MatchingGuideContent() {
             <ul className="space-y-3">
               {TIPS.map((tip) => (
                 <li key={tip.title} className="flex items-start gap-2">
-                  <span className="text-blue-600 font-bold shrink-0">✓</span>
+                  <span className="text-blue-600 dark:text-blue-400 font-bold shrink-0">✓</span>
                   <span>
                     <strong className={themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100')}>
                       {tip.title}

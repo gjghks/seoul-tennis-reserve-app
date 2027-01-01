@@ -104,7 +104,7 @@ export default function Header() {
                 className={cn(
                   'flex items-center gap-1 px-3 py-1.5 text-sm transition-colors',
                   themeClass('text-black font-bold hover:underline underline-offset-4', 'text-gray-600 dark:text-slate-400 hover:text-green-700'),
-                  isSecondaryActive && themeClass('underline', 'text-green-700')
+                  isSecondaryActive && themeClass('underline', 'text-green-700 dark:text-green-400')
                 )}
               >
                 더보기
@@ -131,7 +131,7 @@ export default function Header() {
                           'block px-4 py-2.5 text-sm transition-colors',
                           themeClass(
                             `font-bold ${active ? 'bg-[#facc15]/30' : 'hover:bg-gray-100 dark:hover:bg-slate-700'}`,
-                            `${active ? 'text-green-700 bg-green-50 dark:bg-green-950/40' : 'text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-800'}`
+                            `${active ? 'text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-950/40' : 'text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-800'}`
                           )
                         )}
                       >

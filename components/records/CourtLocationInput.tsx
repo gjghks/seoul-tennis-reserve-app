@@ -127,7 +127,7 @@ export default function CourtLocationInput({ locationType, courtId, courtName, d
   }, []);
 
   const inputClass = themeClass(
-    'w-full border-2 border-black dark:border-[#f1f3f8] rounded-[5px] p-2.5 font-bold text-black placeholder:text-black/60 focus:outline-none focus:ring-2 focus:ring-[#88aaee]',
+    'w-full border-2 border-black dark:border-[#f1f3f8] rounded-[5px] p-2.5 font-bold dark:bg-slate-900 text-black dark:text-slate-100 placeholder:text-black/60 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#88aaee]',
     'w-full border border-gray-300 dark:border-slate-700 rounded-lg p-2.5 text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500'
   );
 
@@ -186,8 +186,8 @@ export default function CourtLocationInput({ locationType, courtId, courtName, d
               'flex items-center justify-between border border-green-200 dark:border-green-900/50 rounded-lg p-2.5 bg-green-50 dark:bg-green-950/40'
             )}>
               <div>
-                <p className={themeClass('font-bold text-black', 'font-medium text-gray-900 dark:text-slate-100')}>{courtName}</p>
-                {district && <p className={themeClass('text-sm text-black/60', 'text-sm text-gray-500 dark:text-slate-400')}>{district}</p>}
+                <p className={themeClass('font-bold text-black dark:text-slate-100', 'font-medium text-gray-900 dark:text-slate-100')}>{courtName}</p>
+                {district && <p className={themeClass('text-sm text-black/60 dark:text-slate-400', 'text-sm text-gray-500 dark:text-slate-400')}>{district}</p>}
               </div>
               <button
                 type="button"
@@ -197,7 +197,7 @@ export default function CourtLocationInput({ locationType, courtId, courtName, d
                   setDebouncedSearch('');
                   noResultTrackedRef.current = '';
                 }}
-                className={themeClass('text-black/60 hover:text-red-600 font-bold', 'text-gray-400 dark:text-slate-500 hover:text-red-500')}
+                className={themeClass('text-black/60 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 font-bold', 'text-gray-400 dark:text-slate-500 hover:text-red-500')}
               >
                 변경
               </button>
@@ -272,14 +272,14 @@ export default function CourtLocationInput({ locationType, courtId, courtName, d
                               noResultTrackedRef.current = '';
                             }}
                           >
-                            <span className={themeClass('text-black', 'text-gray-900 dark:text-slate-100')}>
+                            <span className={themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100')}>
                               {renderHighlightedText(
                                 court.SVCNM,
                                 debouncedSearch,
                                 themeClass('rounded bg-[#facc15] px-0.5 text-black', 'rounded bg-green-100 dark:bg-green-900/40 px-0.5 text-green-900 dark:text-green-200')
                               )}
                             </span>
-                            <span className={themeClass('text-black/60 text-sm ml-2', 'text-gray-400 dark:text-slate-500 text-sm ml-2')}>
+                            <span className={themeClass('text-black/60 dark:text-slate-400 text-sm ml-2', 'text-gray-400 dark:text-slate-500 text-sm ml-2')}>
                               {renderHighlightedText(
                                 court.AREANM,
                                 debouncedSearch,
@@ -291,7 +291,7 @@ export default function CourtLocationInput({ locationType, courtId, courtName, d
                       ))}
                     </ul>
                   ) : (
-                    <div className={themeClass('px-3 py-2 text-sm font-bold text-black/60', 'px-3 py-2 text-sm text-gray-500 dark:text-slate-400')}>
+                    <div className={themeClass('px-3 py-2 text-sm font-bold text-black/60 dark:text-slate-400', 'px-3 py-2 text-sm text-gray-500 dark:text-slate-400')}>
                       검색 결과가 없습니다
                     </div>
                   )}

@@ -39,7 +39,7 @@ export default function RecordScoreSection({
           {isAutoInferred && (
             <span
               className={themeClass(
-                'text-xs px-2 py-0.5 bg-[#facc15] border border-black rounded-[3px] font-bold',
+                'text-xs px-2 py-0.5 bg-[#facc15] text-black border border-black rounded-[3px] font-bold',
                 'text-xs px-2 py-0.5 bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300 rounded-full font-medium'
               )}
             >

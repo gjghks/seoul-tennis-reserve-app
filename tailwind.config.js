@@ -4,6 +4,7 @@ module.exports = {
   content: [
     './app/**/*.{js,ts,jsx,tsx,mdx}',
     './components/**/*.{js,ts,jsx,tsx,mdx}',
+    './lib/utils/facilityTags.ts', // 시설 태그의 바탕색 class가 여기 적혀 있다
   ],
   theme: {
     extend: {
@@ -26,7 +27,7 @@ module.exports = {
         nb: {
           main: '#88aaee',
           'main-accent': '#4d80e6',
-          bg: '#dfe5f2',
+          bg: 'rgb(var(--nb-page) / <alpha-value>)', // 페이지 바탕. 다크 모드에서 어두워진다(globals.css)
           text: '#000000',
           border: '#000000',
           yellow: '#facc15',

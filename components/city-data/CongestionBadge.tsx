@@ -70,7 +70,7 @@ function resolveCongestionColor(level: string) {
     default:
       return {
         bg: 'bg-gray-100 dark:bg-slate-800', text: 'text-gray-500 dark:text-slate-400', dot: 'bg-gray-400',
-        bgNeo: 'bg-gray-200 dark:bg-slate-700', textNeo: 'text-black/60',
+        bgNeo: 'bg-gray-200 dark:bg-slate-700', textNeo: 'text-black/60 dark:text-slate-300',
       };
   }
 }
@@ -136,7 +136,7 @@ export default function CongestionBadge({ lat, lng, isNeoBrutalism, variant = 'c
 
   return (
     <div className={isNeoBrutalism
-      ? 'bg-white border-2 border-black dark:border-[#f1f3f8] rounded-[5px] p-4 shadow-[3px_3px_0px_0px_#000] dark:shadow-[3px_3px_0px_0px_#f1f3f8]'
+      ? 'bg-white dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] p-4 shadow-[3px_3px_0px_0px_#000] dark:shadow-[3px_3px_0px_0px_#f1f3f8]'
       : 'bg-white dark:bg-slate-800 rounded-xl p-4 border border-gray-100 dark:border-slate-800'
     }>
       <div className="flex items-stretch gap-4">
@@ -145,7 +145,7 @@ export default function CongestionBadge({ lat, lng, isNeoBrutalism, variant = 'c
             <span className="text-xl leading-none">👥</span>
             <div>
               <p className={themeClass(
-                'text-xs text-black/60 font-bold uppercase',
+                'text-xs text-black/60 dark:text-slate-400 font-bold uppercase',
                 'text-xs text-gray-400 dark:text-slate-500'
               )}>주변 혼잡도</p>
               <div className="flex items-center gap-2">
@@ -157,7 +157,7 @@ export default function CongestionBadge({ lat, lng, isNeoBrutalism, variant = 'c
                   {congestion.level}
                 </span>
                 <span className={themeClass(
-                  'text-[11px] font-bold text-black/60',
+                  'text-[11px] font-bold text-black/60 dark:text-slate-400',
                   'text-[11px] text-gray-400 dark:text-slate-500'
                 )}>
                   {area}
@@ -166,13 +166,13 @@ export default function CongestionBadge({ lat, lng, isNeoBrutalism, variant = 'c
             </div>
           </div>
           <p className={themeClass(
-            'text-xs font-bold text-black/60 mt-1',
+            'text-xs font-bold text-black/60 dark:text-slate-400 mt-1',
             'text-xs text-gray-500 dark:text-slate-400 mt-1'
           )}>
             {congestion.message}
           </p>
           <div className={themeClass(
-            'flex items-center gap-1.5 text-[11px] font-bold text-black/60 mt-1',
+            'flex items-center gap-1.5 text-[11px] font-bold text-black/60 dark:text-slate-400 mt-1',
             'flex items-center gap-1.5 text-[11px] text-gray-400 dark:text-slate-500 mt-1'
           )}>
             <span>현재 약 {formatPopulation(congestion.populationMin)}~{formatPopulation(congestion.populationMax)}명</span>
@@ -188,7 +188,7 @@ export default function CongestionBadge({ lat, lng, isNeoBrutalism, variant = 'c
             type="button"
             onClick={() => setExpanded(prev => !prev)}
             className={themeClass(
-              'mt-3 pt-3 border-t-2 border-black/15 w-full flex items-center justify-between text-xs font-black text-black/60',
+              'mt-3 pt-3 border-t-2 border-black/15 dark:border-slate-600 w-full flex items-center justify-between text-xs font-black text-black/60 dark:text-slate-400',
               'mt-3 pt-3 border-t border-gray-100 dark:border-slate-800 w-full flex items-center justify-between text-xs text-gray-400 dark:text-slate-500'
             )}
             aria-expanded={expanded}
@@ -212,19 +212,19 @@ export default function CongestionBadge({ lat, lng, isNeoBrutalism, variant = 'c
                       <div
                         key={f.time}
                         className={themeClass(
-                          'flex flex-col items-center gap-1 px-2.5 py-2 rounded-[5px] border-2 border-black/15 min-w-[60px]',
+                          'flex flex-col items-center gap-1 px-2.5 py-2 rounded-[5px] border-2 border-black/15 dark:border-slate-600 min-w-[60px]',
                           'flex flex-col items-center gap-1 px-2.5 py-2 rounded-lg border border-gray-100 dark:border-slate-800 min-w-[60px]'
                         )}
                       >
                         <span className={themeClass(
-                          'text-[10px] font-black text-black/60',
+                          'text-[10px] font-black text-black/60 dark:text-slate-400',
                           'text-[10px] text-gray-400 dark:text-slate-500'
                         )}>
                           {formatForecastTime(f.time)}
                         </span>
                         <span className={`w-2.5 h-2.5 rounded-full ${fColor.dot}`} />
                         <span className={themeClass(
-                          `text-[10px] font-black ${fColor.textNeo}`,
+                          `text-[10px] font-black text-black dark:text-slate-200`,
                           `text-[10px] font-semibold ${fColor.text}`
                         )}>
                           {f.level}

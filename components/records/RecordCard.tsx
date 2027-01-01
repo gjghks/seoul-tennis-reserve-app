@@ -22,10 +22,10 @@ export default function RecordCard({ record }: RecordCardProps) {
   const themeClass = useThemeClass();
 
   const resultColors = {
-    win: themeClass('bg-[#22c55e]', 'bg-green-100 dark:bg-green-950/40 text-green-700 dark:text-green-300'),
-    loss: themeClass('bg-[#f87171]', 'bg-red-100 dark:bg-red-950/40 text-red-700 dark:text-red-300'),
-    draw: themeClass('bg-[#d4d4d4]', 'bg-gray-100 dark:bg-slate-700 text-gray-600 dark:text-slate-300'),
-    retired: themeClass('bg-[#facc15]', 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-700 dark:text-yellow-300'),
+    win: themeClass('bg-[#22c55e] text-black', 'bg-green-100 dark:bg-green-950/40 text-green-700 dark:text-green-300'),
+    loss: themeClass('bg-[#f87171] text-black', 'bg-red-100 dark:bg-red-950/40 text-red-700 dark:text-red-300'),
+    draw: themeClass('bg-[#d4d4d4] text-black', 'bg-gray-100 dark:bg-slate-700 text-gray-600 dark:text-slate-300'),
+    retired: themeClass('bg-[#facc15] text-black', 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-700 dark:text-yellow-300'),
   };
 
   const resultBadgeStyle = cn(

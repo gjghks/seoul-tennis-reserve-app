@@ -98,12 +98,12 @@ export default function TrendsContent() {
     <PullToRefresh
       onRefresh={handleRefresh}
       pullingContent={
-        <div className={`flex items-center justify-center py-4 ${themeClass('text-black dark:text-slate-100 font-bold', 'text-green-700')}`}>
+        <div className={`flex items-center justify-center py-4 ${themeClass('text-black dark:text-slate-100 font-bold', 'text-green-700 dark:text-green-400')}`}>
           <span>↓ 당겨서 새로고침</span>
         </div>
       }
       refreshingContent={
-        <div className={`flex items-center justify-center py-4 ${themeClass('text-black dark:text-slate-100 font-bold', 'text-green-700')}`}>
+        <div className={`flex items-center justify-center py-4 ${themeClass('text-black dark:text-slate-100 font-bold', 'text-green-700 dark:text-green-400')}`}>
           <svg className="animate-spin h-5 w-5 mr-2" viewBox="0 0 24 24" aria-hidden="true">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
@@ -180,7 +180,7 @@ export default function TrendsContent() {
                     {isNeoBrutalism ? (
                       <span className="w-6 h-6 bg-[#facc15] border-2 border-black rounded-[3px] flex items-center justify-center text-xs">📊</span>
                     ) : (
-                      <svg className="w-5 h-5 text-green-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <svg className="w-5 h-5 text-green-700 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
                       </svg>
                     )}
@@ -194,12 +194,12 @@ export default function TrendsContent() {
 
                 <div className={`px-5 pb-5 space-y-2 ${themeClass('border-t-2 border-black dark:border-[#f1f3f8] pt-4', 'border-t border-gray-100 dark:border-slate-800 pt-4')}`}>
                   <div className={`flex items-start gap-2 text-sm ${themeClass('text-black dark:text-slate-200', 'text-gray-700 dark:text-slate-200')}`}>
-                    <span className={`shrink-0 w-5 h-5 flex items-center justify-center rounded-full text-xs ${themeClass('bg-[#a3e635] border border-black font-bold', 'bg-green-100 text-green-700')}`}>
+                    <span className={`shrink-0 w-5 h-5 flex items-center justify-center rounded-full text-xs ${themeClass('bg-[#a3e635] text-black border border-black font-bold', 'bg-green-100 text-green-700')}`}>
                       {isNeoBrutalism ? '✓' : '✓'}
                     </span>
                     <span>
                       비율이 가장 낮은 때:{' '}
-                      <strong className={themeClass('font-black', 'font-semibold text-green-700')}>
+                      <strong className={themeClass('font-black', 'font-semibold text-green-700 dark:text-green-400')}>
                         {heatmapData.insights.bestTimeToBook.day}요일 {TIME_SLOT_KOREAN[heatmapData.insights.bestTimeToBook.timeSlot]}
                       </strong>
                       {' '}(평균 {heatmapData.insights.bestTimeToBook.avgRate}%)
@@ -207,12 +207,12 @@ export default function TrendsContent() {
                   </div>
 
                   <div className={`flex items-start gap-2 text-sm ${themeClass('text-black dark:text-slate-200', 'text-gray-700 dark:text-slate-200')}`}>
-                    <span className={`shrink-0 w-5 h-5 flex items-center justify-center rounded-full text-xs ${themeClass('bg-[#fca5a5] border border-black font-bold', 'bg-red-100 text-red-700')}`}>
+                    <span className={`shrink-0 w-5 h-5 flex items-center justify-center rounded-full text-xs ${themeClass('bg-[#fca5a5] text-black border border-black font-bold', 'bg-red-100 text-red-700')}`}>
                       !
                     </span>
                     <span>
                       비율이 가장 높은 때:{' '}
-                      <strong className={themeClass('font-black', 'font-semibold text-red-600')}>
+                      <strong className={themeClass('font-black', 'font-semibold text-red-600 dark:text-red-400')}>
                         {heatmapData.insights.worstTimeToBook.day}요일 {TIME_SLOT_KOREAN[heatmapData.insights.worstTimeToBook.timeSlot]}
                       </strong>
                       {' '}(평균 {heatmapData.insights.worstTimeToBook.avgRate}%)
@@ -249,7 +249,7 @@ export default function TrendsContent() {
                     {isNeoBrutalism ? (
                       <span className="w-6 h-6 bg-[#facc15] border-2 border-black rounded-[3px] flex items-center justify-center text-xs">📈</span>
                     ) : (
-                      <svg className="w-5 h-5 text-green-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <svg className="w-5 h-5 text-green-700 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
                       </svg>
                     )}

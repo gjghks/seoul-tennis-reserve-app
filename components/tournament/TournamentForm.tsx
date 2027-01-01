@@ -262,7 +262,7 @@ export default function TournamentForm({ initialData, drawn = false, hasEntries 
                   <div className={cn('text-xs mt-0.5', themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400'))}>{option.desc}</div>
                 </div>
                 {state.match_type === option.value && (
-                  <span className={cn('ml-auto text-sm shrink-0', themeClass('text-black dark:text-slate-100 font-black', 'text-green-700 font-bold'))}>✓</span>
+                  <span className={cn('ml-auto text-sm shrink-0', themeClass('text-black dark:text-slate-100 font-black', 'text-green-700 dark:text-green-400 font-bold'))}>✓</span>
                 )}
               </label>
             ))}
@@ -303,7 +303,7 @@ export default function TournamentForm({ initialData, drawn = false, hasEntries 
                   <div className={cn('text-xs mt-0.5', themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400'))}>{option.desc}</div>
                 </div>
                 {state.scoring_format === option.value && (
-                  <span className={cn('ml-auto text-sm shrink-0', themeClass('text-black dark:text-slate-100 font-black', 'text-green-700 font-bold'))}>✓</span>
+                  <span className={cn('ml-auto text-sm shrink-0', themeClass('text-black dark:text-slate-100 font-black', 'text-green-700 dark:text-green-400 font-bold'))}>✓</span>
                 )}
               </label>
             ))}

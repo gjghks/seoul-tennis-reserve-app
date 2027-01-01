@@ -29,14 +29,14 @@ export default function RankCard({ player, isCurrentUser = false }: RankCardProp
     >
       <div className={cn(
         'flex items-center justify-center w-12 h-12 shrink-0 font-black text-xl',
-        typeof rankDisplay === 'string' ? 'text-2xl' : themeClass('text-black', 'text-gray-900 dark:text-slate-100')
+        typeof rankDisplay === 'string' ? 'text-2xl' : themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100')
       )}>
         {rankDisplay}
       </div>
 
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 mb-1">
-          <span className={cn('font-bold truncate', themeClass('text-black', 'text-gray-900 dark:text-slate-100'))}>
+          <span className={cn('font-bold truncate', themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100'))}>
             {player.nickname || '익명 플레이어'}
           </span>
           {player.is_provisional && (
@@ -56,7 +56,7 @@ export default function RankCard({ player, isCurrentUser = false }: RankCardProp
             <span className="w-2 h-2 rounded-full" style={{ backgroundColor: tier.color }} />
             {tier.label}
           </span>
-          <span className={themeClass('text-black/60 font-bold', 'text-gray-500 dark:text-slate-400')}>
+          <span className={themeClass('text-black/60 dark:text-slate-400 font-bold', 'text-gray-500 dark:text-slate-400')}>
             {player.elo}점
           </span>
         </div>
@@ -64,7 +64,7 @@ export default function RankCard({ player, isCurrentUser = false }: RankCardProp
 
       <div className={cn(
         'shrink-0 text-right',
-        themeClass('text-black/80 font-bold', 'text-gray-600 dark:text-slate-300')
+        themeClass('text-black/80 dark:text-slate-300 font-bold', 'text-gray-600 dark:text-slate-300')
       )}>
         <div className="text-sm">
           {player.matches_played}전

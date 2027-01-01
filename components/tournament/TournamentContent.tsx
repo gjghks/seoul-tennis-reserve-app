@@ -103,7 +103,7 @@ export default function TournamentContent() {
           className={cn(
             'ml-auto px-4 py-2 text-sm transition-all',
             themeClass(
-              'border-2 border-black dark:border-[#f1f3f8] rounded-[5px] font-bold hover:bg-[#facc15] dark:text-slate-100',
+              'border-2 border-black dark:border-[#f1f3f8] rounded-[5px] font-bold hover:bg-[#facc15] dark:text-slate-100 dark:hover:text-black',
               'border border-gray-300 dark:border-slate-700 rounded-lg font-medium text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-800 bg-white dark:bg-slate-900'
             )
           )}
@@ -129,7 +129,7 @@ export default function TournamentContent() {
         >
           <div className="flex justify-between items-start gap-2 mb-3">
             <div className="flex flex-wrap items-center gap-2">
-              <span className={cn('px-2 py-0.5 text-xs font-bold rounded', themeClass('bg-[#22c55e]/50 text-black/50 dark:text-slate-400 border border-black/20 dark:border-slate-600', 'bg-green-100/70 dark:bg-green-950/30 text-green-700/60 dark:text-green-300/60 border border-green-200 dark:border-green-900/50'))}>진행중</span>
+              <span className={cn('px-2 py-0.5 text-xs font-bold rounded', themeClass('bg-[#22c55e]/50 dark:bg-[#22c55e]/20 text-black/50 dark:text-slate-300 border border-black/20 dark:border-slate-600', 'bg-green-100/70 dark:bg-green-950/30 text-green-700/60 dark:text-green-300/60 border border-green-200 dark:border-green-900/50'))}>진행중</span>
               <span className={cn('px-2 py-0.5 text-xs font-bold rounded', themeClass('bg-black/10 dark:bg-white/10 text-black/50 dark:text-slate-400', 'bg-gray-100 dark:bg-slate-700 text-gray-500 dark:text-slate-300'))}>남복</span>
               <span className={cn('text-xs', themeClass('font-bold text-black/30 dark:text-slate-500', 'text-gray-300 dark:text-slate-500'))}>3.22</span>
             </div>
@@ -139,7 +139,7 @@ export default function TournamentContent() {
           <p className={cn('text-sm mb-4', themeClass('font-bold text-black/35 dark:text-slate-500', 'text-gray-400 dark:text-slate-500'))}>싱글엘림</p>
           <div className={cn('pt-3 border-t flex items-center justify-between', themeClass('border-black/10 dark:border-slate-700', 'border-gray-100 dark:border-slate-700'))}>
             <span className={cn('text-sm', themeClass('font-bold text-black/40 dark:text-slate-500', 'font-medium text-gray-400 dark:text-slate-500'))}>송파구</span>
-            <span className={cn('text-sm font-bold', themeClass('text-[#22c55e]/50', 'text-green-700/50'))}>6/8명</span>
+            <span className={cn('text-sm font-bold', themeClass('text-[#22c55e]/50 dark:text-[#22c55e]/80', 'text-green-700/50 dark:text-green-400/70'))}>6/8명</span>
           </div>
           {!exampleOpen && (
             <p className={cn('mt-3 text-xs text-center', themeClass('text-black/40 dark:text-slate-500 font-bold', 'text-gray-400 dark:text-slate-500'))}>눌러서 대진표 예시 보기</p>
@@ -178,7 +178,7 @@ export default function TournamentContent() {
         </div>
       ) : isLoading ? (
         <div className="py-20 flex items-center justify-center">
-          <Spinner size="md" className={themeClass('text-black dark:text-slate-100', 'text-green-700')} />
+          <Spinner size="md" className={themeClass('text-black dark:text-slate-100', 'text-green-700 dark:text-green-400')} />
         </div>
       ) : tournaments.length === 0 ? (
         <EmptyState

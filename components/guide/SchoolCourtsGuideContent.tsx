@@ -224,7 +224,7 @@ export default function SchoolCourtsGuideContent() {
             <ul className="space-y-3">
               {TIPS.map((tip) => (
                 <li key={tip.title} className="flex items-start gap-2">
-                  <span className="text-green-700 font-bold shrink-0">✓</span>
+                  <span className="text-green-700 dark:text-green-400 font-bold shrink-0">✓</span>
                   <span>
                     <strong className={themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100')}>{tip.title}</strong>
                     <span className="block text-sm mt-1">{tip.desc}</span>

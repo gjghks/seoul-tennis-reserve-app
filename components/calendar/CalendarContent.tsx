@@ -181,12 +181,12 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
     <PullToRefresh
       onRefresh={refresh}
       pullingContent={
-        <div className={`flex items-center justify-center py-4 ${themeClass('text-black dark:text-slate-100 font-bold', 'text-green-700')}`}>
+        <div className={`flex items-center justify-center py-4 ${themeClass('text-black dark:text-slate-100 font-bold', 'text-green-700 dark:text-green-400')}`}>
           <span>↓ 당겨서 새로고침</span>
         </div>
       }
       refreshingContent={
-        <div className={`flex items-center justify-center py-4 ${themeClass('text-black dark:text-slate-100 font-bold', 'text-green-700')}`}>
+        <div className={`flex items-center justify-center py-4 ${themeClass('text-black dark:text-slate-100 font-bold', 'text-green-700 dark:text-green-400')}`}>
           <svg className="animate-spin h-5 w-5 mr-2" viewBox="0 0 24 24" aria-hidden="true">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
@@ -233,7 +233,7 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
                 {isNeoBrutalism ? (
                   <span className="w-6 h-6 bg-[#facc15] border-2 border-black rounded-[3px] flex items-center justify-center text-xs">📅</span>
                 ) : (
-                  <svg className="w-5 h-5 text-green-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <svg className="w-5 h-5 text-green-700 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                   </svg>
                 )}
@@ -332,7 +332,7 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
                           : 'bg-green-600 text-white rounded-lg'
                         : today
                           ? isNeoBrutalism
-                            ? 'bg-[#facc15] border-2 border-black rounded-[3px] font-black'
+                            ? 'bg-[#facc15] text-black border-2 border-black rounded-[3px] font-black'
                             : 'bg-green-50 dark:bg-green-950/40 border border-green-300 dark:border-green-900/40 rounded-lg font-semibold'
                           : isNeoBrutalism
                             ? 'hover:bg-gray-100 dark:hover:bg-slate-700 rounded-[3px]'
@@ -403,7 +403,7 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
                 {isNeoBrutalism ? (
                   <span className="w-6 h-6 bg-[#a3e635] border-2 border-black rounded-[3px] flex items-center justify-center text-xs">🎾</span>
                 ) : (
-                  <svg className="w-5 h-5 text-green-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <svg className="w-5 h-5 text-green-700 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                   </svg>
                 )}
@@ -455,10 +455,10 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
                           <span className={`shrink-0 px-2 py-0.5 text-xs rounded ${
                             isCourtAccepting(court.SVCSTATNM)
                               ? isNeoBrutalism
-                                ? 'bg-[#a3e635] border border-black font-bold'
+                                ? 'bg-[#a3e635] text-black border border-black font-bold'
                                 : 'bg-green-100 text-green-700'
                               : isNeoBrutalism
-                                ? 'bg-gray-200 border border-black font-bold'
+                                ? 'bg-gray-200 text-black border border-black font-bold'
                                 : 'bg-gray-100 text-gray-500'
                           }`}>
                             {getStatusLabel(court)}

@@ -127,7 +127,7 @@ export default function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
         className={cn(
           'relative w-full max-w-md p-6',
           themeClass(
-            'bg-[#fffbeb] border-[3px] border-black shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]',
+            'bg-[#fffbeb] dark:bg-slate-800 border-[3px] border-black dark:border-[#f1f3f8] shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:shadow-[6px_6px_0px_0px_#f1f3f8]',
             'bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-gray-200 dark:border-slate-700'
           )
         )}
@@ -148,7 +148,7 @@ export default function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
             className={cn(
               'w-8 h-8 flex items-center justify-center text-lg',
               themeClass(
-                'border-2 border-black dark:border-[#f1f3f8] bg-white dark:bg-slate-700 hover:bg-red-100 font-black',
+                'border-2 border-black dark:border-[#f1f3f8] bg-white dark:bg-slate-700 hover:bg-red-100 dark:hover:bg-slate-600 font-black',
                 'text-gray-400 dark:text-slate-500 hover:text-gray-600 dark:hover:text-slate-300 rounded-full hover:bg-gray-100 dark:hover:bg-slate-700'
               )
             )}

@@ -274,7 +274,7 @@ export default function TournamentsGuideContent() {
                               <div className="flex items-center justify-center gap-4 mb-3">
                                 <div className="text-center">
                                   <div className={cn('font-bold', themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100'))}>김철수</div>
-                                  <div className={cn('text-2xl font-black mt-1', themeClass('text-black dark:text-slate-100', 'text-green-700'))}>4</div>
+                                  <div className={cn('text-2xl font-black mt-1', themeClass('text-black dark:text-slate-100', 'text-green-700 dark:text-green-400'))}>4</div>
                                 </div>
                                 <div className="text-gray-400 dark:text-slate-500 text-sm">vs</div>
                                 <div className="text-center">
@@ -392,7 +392,7 @@ export default function TournamentsGuideContent() {
                     )
                   )}
                 >
-                  <span className={cn('inline-block text-xs font-bold px-2 py-1 rounded shrink-0', themeClass('bg-yellow-200 border border-black', 'bg-gray-100 dark:bg-slate-700 text-gray-700 dark:text-slate-200'))}>{sf.format}</span>
+                  <span className={cn('inline-block text-xs font-bold px-2 py-1 rounded shrink-0', themeClass('bg-yellow-200 text-black border border-black', 'bg-gray-100 dark:bg-slate-700 text-gray-700 dark:text-slate-200'))}>{sf.format}</span>
                   <p className="text-sm">{sf.desc}</p>
                 </div>
               ))}

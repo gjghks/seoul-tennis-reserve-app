@@ -9,9 +9,11 @@ interface LastUpdatedProps {
   /** When true, the data is a stale fallback (e.g. Seoul API down) — show an honest delay notice. */
   stale?: boolean;
   className?: string;
+  /** 글자색. 다크 모드에서도 바탕색이 그대로인 칸 위에 놓을 때 정한다. */
+  tone?: string;
 }
 
-export default function LastUpdated({ timestamp, stale = false, className = '' }: LastUpdatedProps) {
+export default function LastUpdated({ timestamp, stale = false, className = '', tone }: LastUpdatedProps) {
   const themeClass = useThemeClass();
   const [, setTick] = useState(0);
 
@@ -70,7 +72,7 @@ export default function LastUpdated({ timestamp, stale = false, className = '' }
 
   return (
     <div
-      className={`flex items-center gap-1.5 text-xs ${themeClass('text-black/60 dark:text-slate-400 font-medium', 'text-gray-400 dark:text-slate-500')} ${className}`}
+      className={`flex items-center gap-1.5 text-xs ${themeClass('font-medium', '')} ${tone ?? themeClass('text-black/60 dark:text-slate-400', 'text-gray-400 dark:text-slate-500')} ${className}`}
       title={formatExactTime(timestamp)}
     >
       <svg

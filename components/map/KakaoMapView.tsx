@@ -221,7 +221,7 @@ export default function KakaoMapView({ courts, district, focusPlaceName, onPlace
                className={
                  isNeoBrutalism
                    ? 'bg-white border-2 border-black rounded-[5px] shadow-[2px_2px_0px_0px_#000]'
-                   : 'bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg shadow-md'
+                   : 'bg-white border border-gray-200 rounded-lg shadow-md'
                }
              >
                <span style={{ color: isNeoBrutalism ? '#000' : '#111' }}>
@@ -251,7 +251,7 @@ export default function KakaoMapView({ courts, district, focusPlaceName, onPlace
                 className={
                   isNeoBrutalism
                     ? 'bg-white border-2 border-black rounded-[5px] shadow-[3px_3px_0px_0px_#000]'
-                  : 'bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl shadow-lg'
+                  : 'bg-white border border-gray-200 rounded-xl shadow-lg'
               }
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>

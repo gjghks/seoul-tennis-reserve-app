@@ -143,7 +143,7 @@ export default function ParkingSection({ lat, lng, isNeoBrutalism }: ParkingSect
           <span className="text-lg">🅿️</span>
           주변 주차장
           <span className={themeClass(
-            'inline-flex items-center justify-center w-6 h-6 rounded-[3px] border-2 border-black bg-[#88aaee] text-xs font-black',
+            'inline-flex items-center justify-center w-6 h-6 rounded-[3px] border-2 border-black bg-[#88aaee] text-black text-xs font-black',
             'inline-flex items-center justify-center w-6 h-6 rounded-full bg-green-100 dark:bg-green-950/40 text-green-700 dark:text-green-300 text-xs font-bold'
           )}>
             {sortedParking.length}
@@ -191,7 +191,7 @@ export default function ParkingSection({ lat, lng, isNeoBrutalism }: ParkingSect
                         <span>·</span>
                         <span>수용 {p.capacity}대</span>
                         <span>·</span>
-                        <span className={isFree ? (isNeoBrutalism ? 'text-[#16a34a] font-black' : 'text-green-700 font-semibold') : ''}>
+                        <span className={isFree ? (isNeoBrutalism ? 'text-[#16a34a] dark:text-[#4ade80] font-black' : 'text-green-700 dark:text-green-400 font-semibold') : ''}>
                           {rateText}
                         </span>
                       </div>
@@ -228,7 +228,7 @@ export default function ParkingSection({ lat, lng, isNeoBrutalism }: ParkingSect
               type="button"
               onClick={() => setShowAll(prev => !prev)}
               className={themeClass(
-                'w-full py-3 text-center text-xs font-black text-black/60 border-t-2 border-black/15 hover:bg-black/5 transition-colors',
+                'w-full py-3 text-center text-xs font-black text-black/60 dark:text-slate-400 border-t-2 border-black/15 dark:border-slate-700 hover:bg-black/5 dark:hover:bg-slate-800 transition-colors',
                 'w-full py-3 text-center text-xs text-gray-400 dark:text-slate-500 border-t border-gray-100 dark:border-slate-800 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors'
               )}
             >

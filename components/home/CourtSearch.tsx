@@ -339,7 +339,7 @@ export default function CourtSearch() {
                       handleSelectCourt(court.AREANM, court.SVCID);
                     }}
                     className={themeClass(
-                      `w-full border-b-2 border-black/15 px-4 py-3 text-left transition-colors last:border-b-0 ${isActive ? 'bg-[#facc15]/30' : 'hover:bg-[#facc15]/30'}`,
+                      `w-full border-b-2 border-black/15 px-4 py-3 text-left transition-colors last:border-b-0 ${isActive ? 'bg-[#facc15]/30 dark:bg-[#facc15]/10' : 'hover:bg-[#facc15]/30 dark:hover:bg-[#facc15]/10'}`,
                       `w-full border-b border-gray-100 dark:border-slate-700 px-4 py-3 text-left transition-colors last:border-b-0 ${isActive ? 'bg-green-50 dark:bg-green-950/40' : 'hover:bg-green-50 dark:hover:bg-green-950/40'}`
                     )}
                   >

@@ -102,7 +102,7 @@ export default function AboutPage() {
             <ul className="space-y-2.5">
               {COURT_DETAIL_FEATURES.map((feature) => (
                 <li key={feature.title} className="flex items-start gap-2">
-                  <span className="text-green-700 font-bold shrink-0">✓</span>
+                  <span className="text-green-700 dark:text-green-400 font-bold shrink-0">✓</span>
                   <span><strong>{feature.title}</strong> — {feature.desc}</span>
                 </li>
               ))}
@@ -117,7 +117,7 @@ export default function AboutPage() {
             <ul className="space-y-2.5">
               {CONVENIENCE_FEATURES.map((feature) => (
                 <li key={feature.title} className="flex items-start gap-2">
-                  <span className="text-green-700 font-bold shrink-0">✓</span>
+                  <span className="text-green-700 dark:text-green-400 font-bold shrink-0">✓</span>
                   <span><strong>{feature.title}</strong> — {feature.desc}</span>
                 </li>
               ))}

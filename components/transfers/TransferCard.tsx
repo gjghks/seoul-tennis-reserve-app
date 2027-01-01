@@ -96,7 +96,7 @@ export default function TransferCard({ transfer }: TransferCardProps) {
               <span
                 className={cn(
                   'font-black text-lg',
-                  themeClass('text-blue-600', 'text-blue-600')
+                  themeClass('text-blue-600 dark:text-blue-400', 'text-blue-600 dark:text-blue-400')
                 )}
               >
                 무료

@@ -263,7 +263,7 @@ export default function RecordsGuideContent() {
                 </li>
                 <li>
                   <strong>기록 시작</strong>: 메뉴의{' '}
-                  <span className="font-bold text-blue-600">경기 기록</span>{' '}
+                  <span className="font-bold text-blue-600 dark:text-blue-400">경기 기록</span>{' '}
                   탭으로 이동하여 첫 기록을 남겨보세요.
                 </li>
               </ol>
@@ -325,7 +325,7 @@ export default function RecordsGuideContent() {
             <ul className="space-y-3">
               {TIPS.map((tip) => (
                 <li key={tip.title} className="flex items-start gap-2">
-                  <span className="text-green-700 font-bold shrink-0">✓</span>
+                  <span className="text-green-700 dark:text-green-400 font-bold shrink-0">✓</span>
                   <span>
                     <strong className={themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100')}>
                       {tip.title}
@@ -487,7 +487,7 @@ function StatsDemo({ isOpen }: { isOpen: boolean }) {
       <div className="grid grid-cols-2 gap-3">
         {[
           { label: '전체 경기', value: `${animTotal}전` },
-          { label: '승률', value: `${animWinRate}%`, className: 'text-green-700' },
+          { label: '승률', value: `${animWinRate}%`, className: 'text-green-700 dark:text-green-400' },
           {
             label: '승/패',
             value: `${DEMO_STATS.wins}승 ${DEMO_STATS.losses}패 ${DEMO_STATS.draws}무`,
@@ -624,7 +624,7 @@ function MiniTrendChart({ enabled }: { enabled: boolean }) {
     >
       <div className="mb-2 flex items-center justify-between">
         <h4 className="text-xs font-bold text-gray-500 dark:text-slate-400">실력 추이</h4>
-        <span className="text-[10px] font-bold text-green-700">상승 중 ↑</span>
+        <span className="text-[10px] font-bold text-green-700 dark:text-green-400">상승 중 ↑</span>
       </div>
 
       <div className="relative w-full" style={{ aspectRatio: `${MINI_W} / ${MINI_H}` }}>

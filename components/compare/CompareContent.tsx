@@ -34,12 +34,12 @@ export default function CompareContent({ savedStats }: CompareContentProps) {
     <PullToRefresh
       onRefresh={refresh}
       pullingContent={
-        <div className={`flex items-center justify-center py-4 ${themeClass('text-black dark:text-slate-100 font-bold', 'text-green-700')}`}>
+        <div className={`flex items-center justify-center py-4 ${themeClass('text-black dark:text-slate-100 font-bold', 'text-green-700 dark:text-green-400')}`}>
           <span>↓ 당겨서 새로고침</span>
         </div>
       }
       refreshingContent={
-        <div className={`flex items-center justify-center py-4 ${themeClass('text-black dark:text-slate-100 font-bold', 'text-green-700')}`}>
+        <div className={`flex items-center justify-center py-4 ${themeClass('text-black dark:text-slate-100 font-bold', 'text-green-700 dark:text-green-400')}`}>
           <svg className="animate-spin h-5 w-5 mr-2" viewBox="0 0 24 24" aria-hidden="true">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
@@ -172,7 +172,7 @@ export default function CompareContent({ savedStats }: CompareContentProps) {
                       {d.totalCourts}
                     </span>
                     {d.externalCourts > 0 && (
-                      <span className={`ml-1 text-xs ${themeClass('font-bold text-[#2563eb]', 'text-blue-600')}`}>
+                      <span className={`ml-1 text-xs ${themeClass('font-bold text-[#2563eb] dark:text-blue-400', 'text-blue-600 dark:text-blue-400')}`}>
                         (외부 {d.externalCourts})
                       </span>
                     )}
@@ -189,7 +189,7 @@ export default function CompareContent({ savedStats }: CompareContentProps) {
                         />
                       </div>
                       <span className={`font-bold text-sm ${d.availableCourts > 0
-                        ? themeClass('text-[#16a34a]', 'text-green-700')
+                        ? themeClass('text-[#16a34a] dark:text-[#4ade80]', 'text-green-700 dark:text-green-400')
                         : themeClass('text-black/60 dark:text-slate-400', 'text-gray-400 dark:text-slate-500')
                       }`}>
                         {d.availableCourts}
@@ -274,7 +274,7 @@ export default function CompareContent({ savedStats }: CompareContentProps) {
                 href={`/guide/${d.slug}`}
                 className={`px-3 py-1.5 text-sm font-bold transition-all ${themeClass(
                   'bg-[#a3e635] text-black border-2 border-black rounded-[5px] shadow-[2px_2px_0px_0px_#000] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none',
-                  'bg-gray-100 dark:bg-slate-700 text-gray-700 dark:text-slate-200 rounded-lg hover:bg-green-100 hover:text-green-700'
+                  'bg-gray-100 dark:bg-slate-700 text-gray-700 dark:text-slate-200 rounded-lg hover:bg-green-100 dark:hover:bg-slate-600 hover:text-green-700'
                 )}`}
               >
                 {d.nameKo}

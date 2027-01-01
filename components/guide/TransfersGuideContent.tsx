@@ -250,7 +250,7 @@ export default function TransfersGuideContent() {
             <ul className="space-y-3">
               {SAFETY_TIPS.map((tip) => (
                 <li key={tip.title} className="flex items-start gap-2">
-                  <span className="text-red-600 font-bold shrink-0">⚠️</span>
+                  <span className="text-red-600 dark:text-red-400 font-bold shrink-0">⚠️</span>
                   <span>
                     <strong className={themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100')}>
                       {tip.title}

@@ -91,14 +91,14 @@ export default function LadderGuideContent() {
                   onClick={() => setDemoWins(w => w + 1)}
                   className={cn('px-4 py-2 rounded-lg font-bold', themeClass('bg-white dark:bg-slate-900 border-2 border-black dark:border-[#f1f3f8] hover:-translate-y-[2px] shadow-[2px_2px_0px_0px_#000] dark:shadow-[2px_2px_0px_0px_#f1f3f8]', 'bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-700 shadow-sm'))}
                 >
-                  <span className="text-green-700 mr-2">승리</span>+25
+                  <span className="text-green-700 dark:text-green-400 mr-2">승리</span>+25
                 </button>
                 <button
                   type="button"
                   onClick={() => setDemoLosses(l => l + 1)}
                   className={cn('px-4 py-2 rounded-lg font-bold', themeClass('bg-white dark:bg-slate-900 border-2 border-black dark:border-[#f1f3f8] hover:-translate-y-[2px] shadow-[2px_2px_0px_0px_#000] dark:shadow-[2px_2px_0px_0px_#f1f3f8]', 'bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-700 shadow-sm'))}
                 >
-                  <span className="text-red-600 mr-2">패배</span>-15
+                  <span className="text-red-600 dark:text-red-400 mr-2">패배</span>-15
                 </button>
                 <button
                   type="button"
@@ -176,7 +176,7 @@ export default function LadderGuideContent() {
             <ul className="space-y-3">
               {TIPS.map((tip) => (
                 <li key={tip.title} className="flex items-start gap-2">
-                  <span className="text-purple-600 font-bold shrink-0">✓</span>
+                  <span className="text-purple-600 dark:text-purple-400 font-bold shrink-0">✓</span>
                   <span>
                     <strong className={themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100')}>
                       {tip.title}

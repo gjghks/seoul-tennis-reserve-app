@@ -334,7 +334,7 @@ function CompareBar({
         <span className={`text-sm font-bold ${themeClass('text-black dark:text-slate-100', 'text-gray-700 dark:text-slate-200')}`}>{label}</span>
         <span className={`text-sm font-bold ${
           isAboveAvg
-            ? themeClass('text-[#16a34a]', 'text-green-700')
+            ? themeClass('text-[#16a34a] dark:text-[#4ade80]', 'text-green-700 dark:text-green-400')
             : themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')
         }`}>
           {value}{unit}

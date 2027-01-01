@@ -130,7 +130,7 @@ export default function TransfersContent() {
                   district === d.nameKo
                     ? themeClass('bg-black text-white', 'bg-gray-900 text-white')
                     : themeClass(
-                        'bg-white border-2 border-black dark:border-[#f1f3f8] hover:bg-gray-100',
+                        'bg-white dark:bg-slate-800 dark:text-slate-100 border-2 border-black dark:border-[#f1f3f8] hover:bg-gray-100 dark:hover:bg-slate-700',
                         'bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-400 hover:bg-gray-50 dark:hover:bg-slate-700'
                       )
                 )}
@@ -263,7 +263,7 @@ export default function TransfersContent() {
                         <div key={s.step} className="flex items-center gap-1 flex-1">
                           <div className={cn(
                             'flex flex-col items-center flex-1',
-                            s.active ? themeClass('text-black/60 dark:text-slate-300', 'text-green-700/70') : themeClass('text-black/25 dark:text-slate-500', 'text-gray-300 dark:text-slate-600')
+                            s.active ? themeClass('text-black/60 dark:text-slate-300', 'text-green-700/70 dark:text-green-400/70') : themeClass('text-black/25 dark:text-slate-500', 'text-gray-300 dark:text-slate-600')
                           )}>
                             <span className="text-base">{s.icon}</span>
                             <span className={cn('text-[9px] mt-0.5', s.active ? 'font-bold' : 'font-medium')}>{s.step}</span>

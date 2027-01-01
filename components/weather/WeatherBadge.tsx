@@ -127,24 +127,24 @@ export default function WeatherBadge({ nx, ny, isOutdoor = false, compact = fals
     let pillStyleNeo: { bg: string; text: string; border: string };
 
     if (hasPrecipitation) {
-      pillStyle = { bg: 'bg-blue-50', text: 'text-blue-700', border: 'border-blue-200' };
+      pillStyle = { bg: 'bg-blue-50 dark:bg-blue-950/40', text: 'text-blue-700 dark:text-blue-300', border: 'border-blue-200 dark:border-blue-900' };
       pillStyleNeo = { bg: 'bg-[#88aaee]', text: 'text-black', border: 'border-black' };
     } else if (dustAlert.level === '경보') {
-      pillStyle = { bg: 'bg-red-50', text: 'text-red-700', border: 'border-red-300' };
+      pillStyle = { bg: 'bg-red-50 dark:bg-red-950/40', text: 'text-red-700 dark:text-red-300', border: 'border-red-300 dark:border-red-900' };
       pillStyleNeo = { bg: 'bg-[#fca5a5]', text: 'text-black', border: 'border-black' };
     } else if (dustAlert.level === '주의보') {
-      pillStyle = { bg: 'bg-orange-50', text: 'text-orange-700', border: 'border-orange-300' };
+      pillStyle = { bg: 'bg-orange-50 dark:bg-orange-950/40', text: 'text-orange-700 dark:text-orange-300', border: 'border-orange-300 dark:border-orange-900' };
       pillStyleNeo = { bg: 'bg-[#facc15]', text: 'text-black', border: 'border-black' };
     } else if (airBad) {
       const isVeryBad = airData?.grade === '매우나쁨';
       pillStyle = isVeryBad
-        ? { bg: 'bg-red-50', text: 'text-red-700', border: 'border-red-200' }
-        : { bg: 'bg-orange-50', text: 'text-orange-700', border: 'border-orange-200' };
+        ? { bg: 'bg-red-50 dark:bg-red-950/40', text: 'text-red-700 dark:text-red-300', border: 'border-red-200 dark:border-red-900' }
+        : { bg: 'bg-orange-50 dark:bg-orange-950/40', text: 'text-orange-700 dark:text-orange-300', border: 'border-orange-200 dark:border-orange-900' };
       pillStyleNeo = isVeryBad
         ? { bg: 'bg-[#fca5a5]', text: 'text-black', border: 'border-black' }
         : { bg: 'bg-[#facc15]', text: 'text-black', border: 'border-black' };
     } else {
-      pillStyle = { bg: 'bg-green-50', text: 'text-green-700', border: 'border-green-200' };
+      pillStyle = { bg: 'bg-green-50 dark:bg-green-950/40', text: 'text-green-700 dark:text-green-300', border: 'border-green-200 dark:border-green-900' };
       pillStyleNeo = { bg: 'bg-[#a3e635]', text: 'text-black', border: 'border-black' };
     }
 

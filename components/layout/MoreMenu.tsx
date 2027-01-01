@@ -206,14 +206,14 @@ export default function MoreMenu({ isOpen, onClose }: MoreMenuProps) {
               {myPageItem.icon}
             </div>
             <div className="min-w-0 flex-1">
-              <p className={`text-sm font-semibold truncate ${themeClass('text-black', 'text-gray-900 dark:text-slate-100')}`}>
+              <p className={`text-sm font-semibold truncate ${themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100')}`}>
                 {user ? '마이페이지' : '로그인'}
               </p>
-              <p className={`text-xs truncate ${themeClass('text-black/60', 'text-gray-500 dark:text-slate-400')}`}>
+              <p className={`text-xs truncate ${themeClass('text-black/60 dark:text-slate-300', 'text-gray-500 dark:text-slate-400')}`}>
                 {user ? myPageItem.description : '로그인하고 더 많은 기능을 이용하세요'}
               </p>
             </div>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className={`w-4 h-4 shrink-0 ${themeClass('text-black/30', 'text-gray-400 dark:text-slate-500')}`} aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className={`w-4 h-4 shrink-0 ${themeClass('text-black/30 dark:text-slate-400', 'text-gray-400 dark:text-slate-500')}`} aria-hidden="true">
               <polyline points="9 18 15 12 9 6" />
             </svg>
           </Link>
@@ -261,12 +261,12 @@ export default function MoreMenu({ isOpen, onClose }: MoreMenuProps) {
                   onClick={onClose}
                   className={`flex items-center gap-3 p-3 transition-colors ${themeClass(
                     `rounded-[10px] ${active ? 'bg-[var(--nb-accent-bg-active)] font-bold' : 'hover:bg-gray-100 dark:hover:bg-slate-800'}`,
-                    `rounded-xl ${active ? 'bg-[var(--minimal-active-bg)] text-[var(--minimal-active-text)]' : 'hover:bg-gray-50 dark:hover:bg-slate-800'}`
+                    `rounded-xl ${active ? 'bg-[var(--minimal-active-bg)] text-[var(--minimal-active-text)] dark:bg-green-950/40 dark:text-green-300' : 'hover:bg-gray-50 dark:hover:bg-slate-800'}`
                   )}`}
                 >
                   <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${themeClass(
                     'bg-black/10 dark:bg-white/10',
-                    active ? 'bg-green-100 dark:bg-green-950/40 text-green-700' : 'bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-slate-400'
+                    active ? 'bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-400' : 'bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-slate-400'
                   )}`}>
                     {item.icon}
                   </div>

@@ -137,7 +137,7 @@ export default function FavoriteCourtSection() {
   if (favorites.length === 0) {
     return (
       <section className="container">
-        <div className={`${themeClass('bg-white border-[3px] border-black dark:border-[#f1f3f8] rounded-[10px] shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8] p-5', 'bg-white dark:bg-slate-800 rounded-xl p-5 border border-gray-100 dark:border-slate-800 shadow-sm')} `}>
+        <div className={`${themeClass('bg-white dark:bg-slate-800 border-[3px] border-black dark:border-[#f1f3f8] rounded-[10px] shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8] p-5', 'bg-white dark:bg-slate-800 rounded-xl p-5 border border-gray-100 dark:border-slate-800 shadow-sm')} `}>
           <EmptyState
             icon="💚"
             title="내 즐겨찾기"
@@ -157,10 +157,10 @@ export default function FavoriteCourtSection() {
   return (
     <section className="container">
       <div className="mb-4">
-        <h2 className={`mb-1 ${themeClass('text-lg font-black text-black uppercase tracking-tight', 'text-base font-semibold text-gray-900 dark:text-slate-100')} `}>
+        <h2 className={`mb-1 ${themeClass('text-lg font-black text-black dark:text-slate-100 uppercase tracking-tight', 'text-base font-semibold text-gray-900 dark:text-slate-100')} `}>
           내 즐겨찾기
         </h2>
-        <p className={`text-sm ${themeClass('text-black/60 font-medium', 'text-gray-500 dark:text-slate-400')} `}>
+        <p className={`text-sm ${themeClass('text-black/60 dark:text-slate-400 font-medium', 'text-gray-500 dark:text-slate-400')} `}>
           즐겨찾기한 테니스장의 예약 현황
         </p>
       </div>
@@ -184,7 +184,7 @@ export default function FavoriteCourtSection() {
                     ? `border-[3px] border-black dark:border-[#f1f3f8] rounded-[10px] p-4 transition-all hover:translate-x-[3px] hover:translate-y-[3px] ${
                         fav.isAvailable
                           ? 'bg-[#a3e635] shadow-[4px_4px_0px_0px_#000] hover:shadow-none'
-                          : 'bg-white shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8] hover:shadow-none'
+                          : 'bg-white dark:bg-slate-800 shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8] hover:shadow-none'
                       }`
                     : `rounded-xl p-4 border transition-all hover:shadow-md ${
                         fav.isAvailable
@@ -213,10 +213,10 @@ export default function FavoriteCourtSection() {
                     className="!p-1 !shadow-none"
                   />
                 </div>
-                <h3 className={`font-bold mb-1 line-clamp-1 ${themeClass('text-black', 'text-gray-900 dark:text-slate-100')} `}>
+                <h3 className={`font-bold mb-1 line-clamp-1 ${themeClass(fav.isAvailable ? 'text-black' : 'text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100')} `}>
                   {fav.title}
                 </h3>
-                <p className={`text-sm line-clamp-1 ${themeClass('text-black/60', 'text-gray-500 dark:text-slate-400')} `}>
+                <p className={`text-sm line-clamp-1 ${themeClass(fav.isAvailable ? 'text-black/60' : 'text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')} `}>
                   {fav.subtitle}
                 </p>
               </Link>

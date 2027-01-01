@@ -114,7 +114,7 @@ export default function MatchingPostCard({ post }: MatchingPostCardProps) {
               'text-sm font-bold',
               isFull
                 ? themeClass('text-[#ff90e8]', 'text-red-500')
-                : themeClass('text-[#22c55e]', 'text-green-700')
+                : themeClass('text-[#22c55e]', 'text-green-700 dark:text-green-400')
             )}>
               {post.accepted_count} / {post.max_participants}명
             </span>

@@ -112,16 +112,16 @@ export default function ProfileGate({ children, feature }: ProfileGateProps) {
       return (
         <svg className="w-16 h-16 mx-auto mb-4" viewBox="0 0 64 64" fill="none" aria-hidden="true">
           <g style={{ animation: 'gentle-float 3s ease-in-out infinite' }}>
-            <circle cx="20" cy="24" r="8" className={themeClass('stroke-black stroke-[2.5]', 'stroke-blue-400 stroke-[1.5]')} fill="none" />
-            <path d="M8 50c0-6.6 5.4-12 12-12s12 5.4 12 12" className={themeClass('stroke-black stroke-[2.5]', 'stroke-blue-400 stroke-[1.5]')} fill="none" strokeLinecap="round" />
+            <circle cx="20" cy="24" r="8" className={themeClass('stroke-black dark:stroke-slate-100 stroke-[2.5]', 'stroke-blue-400 stroke-[1.5]')} fill="none" />
+            <path d="M8 50c0-6.6 5.4-12 12-12s12 5.4 12 12" className={themeClass('stroke-black dark:stroke-slate-100 stroke-[2.5]', 'stroke-blue-400 stroke-[1.5]')} fill="none" strokeLinecap="round" />
             
-            <circle cx="44" cy="24" r="8" className={themeClass('stroke-black stroke-[2.5]', 'stroke-blue-400 stroke-[1.5]')} fill="none" />
-            <path d="M32 50c0-6.6 5.4-12 12-12s12 5.4 12 12" className={themeClass('stroke-black stroke-[2.5]', 'stroke-blue-400 stroke-[1.5]')} fill="none" strokeLinecap="round" />
+            <circle cx="44" cy="24" r="8" className={themeClass('stroke-black dark:stroke-slate-100 stroke-[2.5]', 'stroke-blue-400 stroke-[1.5]')} fill="none" />
+            <path d="M32 50c0-6.6 5.4-12 12-12s12 5.4 12 12" className={themeClass('stroke-black dark:stroke-slate-100 stroke-[2.5]', 'stroke-blue-400 stroke-[1.5]')} fill="none" strokeLinecap="round" />
             
-            <path d="M26 36h12" className={themeClass('stroke-black stroke-[2.5]', 'stroke-blue-500 stroke-[2]')} strokeLinecap="round" strokeDasharray="4 4" />
+            <path d="M26 36h12" className={themeClass('stroke-black dark:stroke-slate-100 stroke-[2.5]', 'stroke-blue-500 stroke-[2]')} strokeLinecap="round" strokeDasharray="4 4" />
           </g>
-          <circle cx="10" cy="14" r="2" className={themeClass('fill-black', 'fill-blue-400')} style={{ animation: 'fav-sparkle 2.5s ease-in-out infinite', animationDelay: '0s' }} />
-          <circle cx="54" cy="18" r="2.5" className={themeClass('fill-black', 'fill-blue-400')} style={{ animation: 'fav-sparkle 2.5s ease-in-out infinite', animationDelay: '0.7s' }} />
+          <circle cx="10" cy="14" r="2" className={themeClass('fill-black dark:fill-slate-100', 'fill-blue-400')} style={{ animation: 'fav-sparkle 2.5s ease-in-out infinite', animationDelay: '0s' }} />
+          <circle cx="54" cy="18" r="2.5" className={themeClass('fill-black dark:fill-slate-100', 'fill-blue-400')} style={{ animation: 'fav-sparkle 2.5s ease-in-out infinite', animationDelay: '0.7s' }} />
         </svg>
       );
     }
@@ -129,31 +129,31 @@ export default function ProfileGate({ children, feature }: ProfileGateProps) {
       return (
         <svg className="w-16 h-16 mx-auto mb-4" viewBox="0 0 64 64" fill="none" aria-hidden="true">
           <g style={{ animation: 'gentle-float 3s ease-in-out infinite' }}>
-            <path d="M16 16h32v12c0 8.8-7.2 16-16 16s-16-7.2-16-16V16z" className={themeClass('fill-[#c084fc] stroke-black stroke-[2.5]', 'fill-purple-100 stroke-purple-400 stroke-[1.5]')} />
-            <path d="M16 20H8v6c0 4.4 3.6 8 8 8h2" className={themeClass('stroke-black stroke-[2.5]', 'stroke-purple-400 stroke-[1.5]')} fill="none" strokeLinecap="round" />
-            <path d="M48 20h8v6c0 4.4-3.6 8-8 8h-2" className={themeClass('stroke-black stroke-[2.5]', 'stroke-purple-400 stroke-[1.5]')} fill="none" strokeLinecap="round" />
-            <path d="M32 44v10" className={themeClass('stroke-black stroke-[2.5]', 'stroke-purple-400 stroke-[1.5]')} strokeLinecap="round" />
-            <path d="M20 54h24" className={themeClass('stroke-black stroke-[2.5]', 'stroke-purple-400 stroke-[1.5]')} strokeLinecap="round" />
-            <rect x="26" y="24" width="4" height="12" className={themeClass('fill-black', 'fill-purple-500')} />
-            <rect x="34" y="20" width="4" height="16" className={themeClass('fill-black', 'fill-purple-500')} />
+            <path d="M16 16h32v12c0 8.8-7.2 16-16 16s-16-7.2-16-16V16z" className={themeClass('fill-[#c084fc] stroke-black dark:stroke-slate-100 stroke-[2.5]', 'fill-purple-100 stroke-purple-400 stroke-[1.5]')} />
+            <path d="M16 20H8v6c0 4.4 3.6 8 8 8h2" className={themeClass('stroke-black dark:stroke-slate-100 stroke-[2.5]', 'stroke-purple-400 stroke-[1.5]')} fill="none" strokeLinecap="round" />
+            <path d="M48 20h8v6c0 4.4-3.6 8-8 8h-2" className={themeClass('stroke-black dark:stroke-slate-100 stroke-[2.5]', 'stroke-purple-400 stroke-[1.5]')} fill="none" strokeLinecap="round" />
+            <path d="M32 44v10" className={themeClass('stroke-black dark:stroke-slate-100 stroke-[2.5]', 'stroke-purple-400 stroke-[1.5]')} strokeLinecap="round" />
+            <path d="M20 54h24" className={themeClass('stroke-black dark:stroke-slate-100 stroke-[2.5]', 'stroke-purple-400 stroke-[1.5]')} strokeLinecap="round" />
+            <rect x="26" y="24" width="4" height="12" className={themeClass('fill-black dark:fill-slate-100', 'fill-purple-500')} />
+            <rect x="34" y="20" width="4" height="16" className={themeClass('fill-black dark:fill-slate-100', 'fill-purple-500')} />
           </g>
-          <circle cx="14" cy="16" r="2" className={themeClass('fill-black', 'fill-purple-400')} style={{ animation: 'fav-sparkle 2.5s ease-in-out infinite', animationDelay: '0s' }} />
-          <circle cx="50" cy="12" r="2.5" className={themeClass('fill-black', 'fill-purple-400')} style={{ animation: 'fav-sparkle 2.5s ease-in-out infinite', animationDelay: '0.7s' }} />
+          <circle cx="14" cy="16" r="2" className={themeClass('fill-black dark:fill-slate-100', 'fill-purple-400')} style={{ animation: 'fav-sparkle 2.5s ease-in-out infinite', animationDelay: '0s' }} />
+          <circle cx="50" cy="12" r="2.5" className={themeClass('fill-black dark:fill-slate-100', 'fill-purple-400')} style={{ animation: 'fav-sparkle 2.5s ease-in-out infinite', animationDelay: '0.7s' }} />
         </svg>
       );
     }
     return (
       <svg className="w-16 h-16 mx-auto mb-4" viewBox="0 0 64 64" fill="none" aria-hidden="true">
         <g style={{ animation: 'gentle-float 3s ease-in-out infinite' }}>
-          <rect x="12" y="16" width="28" height="20" rx="2" className={themeClass('fill-[#fb923c] stroke-black stroke-[2.5]', 'fill-orange-100 stroke-orange-400 stroke-[1.5]')} />
-          <rect x="24" y="28" width="28" height="20" rx="2" className={themeClass('fill-white stroke-black stroke-[2.5]', 'fill-white stroke-orange-500 stroke-[1.5]')} />
-          <path d="M32 42l4 4 4-4" className={themeClass('stroke-black stroke-[2]', 'stroke-orange-500 stroke-[1.5]')} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M36 34v12" className={themeClass('stroke-black stroke-[2]', 'stroke-orange-500 stroke-[1.5]')} strokeLinecap="round" />
-          <path d="M24 22l-4-4-4 4" className={themeClass('stroke-black stroke-[2]', 'stroke-orange-400 stroke-[1.5]')} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M20 18v12" className={themeClass('stroke-black stroke-[2]', 'stroke-orange-400 stroke-[1.5]')} strokeLinecap="round" />
+          <rect x="12" y="16" width="28" height="20" rx="2" className={themeClass('fill-[#fb923c] stroke-black dark:stroke-slate-100 stroke-[2.5]', 'fill-orange-100 stroke-orange-400 stroke-[1.5]')} />
+          <rect x="24" y="28" width="28" height="20" rx="2" className={themeClass('fill-white stroke-black dark:stroke-slate-100 stroke-[2.5]', 'fill-white stroke-orange-500 stroke-[1.5]')} />
+          <path d="M32 42l4 4 4-4" className={themeClass('stroke-black dark:stroke-slate-100 stroke-[2]', 'stroke-orange-500 stroke-[1.5]')} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M36 34v12" className={themeClass('stroke-black dark:stroke-slate-100 stroke-[2]', 'stroke-orange-500 stroke-[1.5]')} strokeLinecap="round" />
+          <path d="M24 22l-4-4-4 4" className={themeClass('stroke-black dark:stroke-slate-100 stroke-[2]', 'stroke-orange-400 stroke-[1.5]')} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M20 18v12" className={themeClass('stroke-black dark:stroke-slate-100 stroke-[2]', 'stroke-orange-400 stroke-[1.5]')} strokeLinecap="round" />
         </g>
-        <circle cx="10" cy="30" r="2" className={themeClass('fill-black', 'fill-orange-400')} style={{ animation: 'fav-sparkle 2.5s ease-in-out infinite', animationDelay: '0s' }} />
-        <circle cx="54" cy="20" r="2.5" className={themeClass('fill-black', 'fill-orange-400')} style={{ animation: 'fav-sparkle 2.5s ease-in-out infinite', animationDelay: '0.7s' }} />
+        <circle cx="10" cy="30" r="2" className={themeClass('fill-black dark:fill-slate-100', 'fill-orange-400')} style={{ animation: 'fav-sparkle 2.5s ease-in-out infinite', animationDelay: '0s' }} />
+        <circle cx="54" cy="20" r="2.5" className={themeClass('fill-black dark:fill-slate-100', 'fill-orange-400')} style={{ animation: 'fav-sparkle 2.5s ease-in-out infinite', animationDelay: '0.7s' }} />
       </svg>
     );
   };
@@ -163,22 +163,22 @@ export default function ProfileGate({ children, feature }: ProfileGateProps) {
       <div className={cn(
         'mt-2 mb-4 p-6 text-center',
         themeClass(
-          `border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8] ${config.bgClass}`,
-          `border border-${config.minimalColor}-200 rounded-xl shadow-sm ${config.minimalBg}`
+          `border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8] ${config.bgClass} dark:bg-slate-800`,
+          `border border-${config.minimalColor}-200 dark:border-slate-700 rounded-xl shadow-sm ${config.minimalBg} dark:bg-slate-800`
         )
       )}>
         {getFeatureSVG()}
-        <p className={themeClass('font-black text-lg mb-2', `text-${config.minimalColor}-900 font-bold text-lg mb-2`)}>
+        <p className={themeClass('font-black text-lg mb-2', `text-${config.minimalColor}-900 dark:text-slate-100 font-bold text-lg mb-2`)}>
           {config.label} 기능을 이용하려면 로그인이 필요합니다
         </p>
-        <p className={themeClass('text-black/80 font-medium mb-6', `text-${config.minimalColor}-700 mb-6`)}>
+        <p className={themeClass('text-black/80 dark:text-slate-300 font-medium mb-6', `text-${config.minimalColor}-700 dark:text-slate-300 mb-6`)}>
           {config.description}
         </p>
         <div className="flex flex-col items-center gap-3">
           <Link
             href="/login"
             className={themeClass(
-              'inline-block px-6 py-2.5 bg-white border-2 border-black dark:border-[#f1f3f8] font-bold shadow-[3px_3px_0px_0px_#000] dark:shadow-[3px_3px_0px_0px_#f1f3f8] hover:translate-x-[3px] hover:translate-y-[3px] hover:shadow-none transition-all',
+              'inline-block px-6 py-2.5 bg-white text-black border-2 border-black dark:border-[#f1f3f8] font-bold shadow-[3px_3px_0px_0px_#000] dark:shadow-[3px_3px_0px_0px_#f1f3f8] hover:translate-x-[3px] hover:translate-y-[3px] hover:shadow-none transition-all',
               `inline-block px-6 py-2.5 bg-${config.minimalColor}-600 text-white rounded-lg font-medium hover:bg-${config.minimalColor}-700 transition-colors`
             )}
           >
@@ -213,24 +213,24 @@ export default function ProfileGate({ children, feature }: ProfileGateProps) {
       <div className={cn(
         'mt-2 mb-4 p-6',
         themeClass(
-          `border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8] ${config.bgClass}`,
-          `border border-${config.minimalColor}-200 rounded-xl shadow-sm ${config.minimalBg}`
+          `border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8] ${config.bgClass} dark:bg-slate-800`,
+          `border border-${config.minimalColor}-200 dark:border-slate-700 rounded-xl shadow-sm ${config.minimalBg} dark:bg-slate-800`
         )
       )}>
         <div className="text-center mb-6">
-          <p className={themeClass('font-black text-lg mb-2', `text-${config.minimalColor}-900 font-bold text-lg mb-2`)}>
+          <p className={themeClass('font-black text-lg mb-2', `text-${config.minimalColor}-900 dark:text-slate-100 font-bold text-lg mb-2`)}>
             {config.label} 기능을 사용하려면 프로필을 완성해주세요
           </p>
           <div className="flex justify-center gap-4 text-sm mt-3">
             <span className={themeClass(
-              cn('font-bold flex items-center gap-1', !missingNickname ? 'text-black opacity-50 line-through' : 'text-black'),
-              cn('flex items-center gap-1', !missingNickname ? 'text-gray-400 line-through' : `text-${config.minimalColor}-700 font-medium`)
+              cn('font-bold flex items-center gap-1', !missingNickname ? 'text-black dark:text-slate-100 opacity-50 line-through' : 'text-black dark:text-slate-100'),
+              cn('flex items-center gap-1', !missingNickname ? 'text-gray-400 line-through' : `text-${config.minimalColor}-700 dark:text-slate-200 font-medium`)
             )}>
               {!missingNickname ? '☑' : '☐'} 닉네임 설정
             </span>
             <span className={themeClass(
-              cn('font-bold flex items-center gap-1', !missingNtrp ? 'text-black opacity-50 line-through' : 'text-black'),
-              cn('flex items-center gap-1', !missingNtrp ? 'text-gray-400 line-through' : `text-${config.minimalColor}-700 font-medium`)
+              cn('font-bold flex items-center gap-1', !missingNtrp ? 'text-black dark:text-slate-100 opacity-50 line-through' : 'text-black dark:text-slate-100'),
+              cn('flex items-center gap-1', !missingNtrp ? 'text-gray-400 line-through' : `text-${config.minimalColor}-700 dark:text-slate-200 font-medium`)
             )}>
               {!missingNtrp ? '☑' : '☐'} NTRP 설정
             </span>
@@ -289,24 +289,24 @@ export default function ProfileGate({ children, feature }: ProfileGateProps) {
                           'w-full text-left p-3 border-2 border-black dark:border-slate-700 rounded-[5px] transition-all',
                           `w-full text-left p-3 border rounded-lg transition-colors ${
                             formData.ntrp_rating === opt.value
-                              ? `bg-${config.minimalColor}-50 border-${config.minimalColor}-500`
+                              ? `bg-${config.minimalColor}-50 dark:bg-slate-700 border-${config.minimalColor}-500`
                               : 'border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-gray-50 dark:hover:bg-slate-700'
                           }`
                         ),
                         formData.ntrp_rating === opt.value
-                          ? themeClass('bg-[#a3e635] shadow-[2px_2px_0px_0px_#000]', '')
+                          ? themeClass('bg-[#a3e635] text-black shadow-[2px_2px_0px_0px_#000]', '')
                           : themeClass('bg-white dark:bg-slate-800 hover:bg-gray-50 dark:hover:bg-slate-700', '')
                       )}
                     >
                       <div className="flex items-center gap-2">
-                        <span className={themeClass('font-black text-sm dark:text-slate-100', 'font-bold text-sm text-gray-900 dark:text-slate-100')}>
+                        <span className={themeClass(cn('font-black text-sm', formData.ntrp_rating !== opt.value && 'dark:text-slate-100'), 'font-bold text-sm text-gray-900 dark:text-slate-100')}>
                           {opt.value}
                         </span>
-                        <span className={themeClass('font-bold text-sm dark:text-slate-200', 'font-medium text-sm text-gray-700 dark:text-slate-200')}>
+                        <span className={themeClass(cn('font-bold text-sm', formData.ntrp_rating !== opt.value && 'dark:text-slate-200'), 'font-medium text-sm text-gray-700 dark:text-slate-200')}>
                           {opt.label}
                         </span>
                       </div>
-                      <p className={themeClass('text-xs text-black/60 dark:text-slate-400 mt-0.5', 'text-xs text-gray-500 dark:text-slate-400 mt-0.5')}>
+                      <p className={themeClass(cn('text-xs text-black/60 mt-0.5', formData.ntrp_rating !== opt.value && 'dark:text-slate-400'), 'text-xs text-gray-500 dark:text-slate-400 mt-0.5')}>
                         {opt.description}
                       </p>
                     </button>

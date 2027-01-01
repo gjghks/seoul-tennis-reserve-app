@@ -50,7 +50,7 @@ export default function RecordsPromoCard({ user, authLoading }: RecordsPromoCard
               <div className="flex items-center gap-4">
                 <Link 
                   href="/login" 
-                  className={`inline-flex items-center text-sm font-bold ${themeClass(`${text} hover:underline`, `${text} ${hoverText}`)}`}
+                  className={`inline-flex items-center text-sm font-bold ${themeClass(`${text} dark:text-slate-100 hover:underline`, `${text} dark:text-slate-100 ${hoverText} dark:hover:text-white`)}`}
                 >
                   로그인하고 시작하기
                   <svg className="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -65,7 +65,7 @@ export default function RecordsPromoCard({ user, authLoading }: RecordsPromoCard
                 </Link>
               </div>
             </div>
-            <div className={`w-12 h-12 flex items-center justify-center rounded-full ${themeClass(`${iconBg} border-2 border-black`, iconMinimal)}`}>
+            <div className={`w-12 h-12 flex items-center justify-center rounded-full ${themeClass(`${iconBg} text-black border-2 border-black`, iconMinimal)}`}>
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
               </svg>
@@ -82,20 +82,20 @@ export default function RecordsPromoCard({ user, authLoading }: RecordsPromoCard
       <div className="container my-6 lg:my-4">
         <div className={`relative overflow-hidden rounded-xl p-5 ${themeClass(
           `${emptyNeoBg} dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] shadow-[4px_4px_0_0_rgba(0,0,0,1)] dark:shadow-[4px_4px_0_0_#f1f3f8]`,
-          emptyMinBg
+          `${emptyMinBg} dark:from-slate-800 dark:to-slate-800 dark:border-slate-700`
         )}`}>
           <div className="flex items-center justify-between relative z-10">
             <div>
-              <h3 className={`text-lg font-bold mb-1 ${themeClass('text-black dark:text-slate-100', 'text-gray-900')}`}>
+              <h3 className={`text-lg font-bold mb-1 ${themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100')}`}>
                 첫 경기를 기록해보세요!
               </h3>
-              <p className={`text-sm mb-3 ${themeClass('text-gray-700 dark:text-slate-300 font-medium', 'text-gray-600')}`}>
+              <p className={`text-sm mb-3 ${themeClass('text-gray-700 dark:text-slate-300 font-medium', 'text-gray-600 dark:text-slate-400')}`}>
                 아직 기록된 경기가 없습니다.
               </p>
               <div className="flex items-center gap-4">
                 <Link 
                   href="/records/new" 
-                  className={`inline-flex items-center px-4 py-2 text-sm font-bold rounded-lg transition-colors ${themeClass(`${bg} ${textDark} border-2 border-black ${hoverBg}`, `${bg} ${text} ${hoverBg}`)}`}
+                  className={`inline-flex items-center px-4 py-2 text-sm font-bold rounded-lg transition-colors ${themeClass(`${bg} dark:bg-slate-700 ${textDark} dark:text-slate-100 border-2 border-black dark:border-[#f1f3f8] ${hoverBg} dark:hover:bg-slate-600`, `${bg} dark:bg-slate-700 ${text} dark:text-slate-100 ${hoverBg} dark:hover:bg-slate-600`)}`}
                 >
                   <svg className="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -104,7 +104,7 @@ export default function RecordsPromoCard({ user, authLoading }: RecordsPromoCard
                 </Link>
                 <Link
                   href="/guide/records"
-                  className={`text-xs ${themeClass('text-black/40 dark:text-slate-500 font-bold hover:text-black/60 dark:hover:text-slate-300', 'text-gray-400 hover:text-gray-600')}`}
+                  className={`text-xs ${themeClass('text-black/40 dark:text-slate-500 font-bold hover:text-black/60 dark:hover:text-slate-300', 'text-gray-400 dark:text-slate-400 hover:text-gray-600 dark:hover:text-slate-200')}`}
                 >
                   사용법 보기
                 </Link>
@@ -141,7 +141,7 @@ export default function RecordsPromoCard({ user, authLoading }: RecordsPromoCard
             <div className="flex items-center gap-4 mt-2">
               <div>
                 <div className={`text-xs ${themeClass('text-gray-500 dark:text-slate-400 font-bold uppercase', 'text-gray-500 dark:text-slate-400')}`}>승률</div>
-                <div className={`text-xl font-black ${statText}`}>
+                <div className={`text-xl font-black ${statText} dark:text-slate-100`}>
                   {stats.win_rate}%
                 </div>
               </div>
@@ -173,7 +173,7 @@ export default function RecordsPromoCard({ user, authLoading }: RecordsPromoCard
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
             <Link 
               href="/records" 
-               className={`inline-flex justify-center items-center px-4 py-2 text-sm font-bold rounded-lg transition-colors ${themeClass(`${bg} ${textDark} border-2 border-black ${hoverBg}`, `${bg} ${text} ${hoverBg}`)}`}
+               className={`inline-flex justify-center items-center px-4 py-2 text-sm font-bold rounded-lg transition-colors ${themeClass(`${bg} dark:bg-slate-700 ${textDark} dark:text-slate-100 border-2 border-black dark:border-[#f1f3f8] ${hoverBg} dark:hover:bg-slate-600`, `${bg} dark:bg-slate-700 ${text} dark:text-slate-100 ${hoverBg} dark:hover:bg-slate-600`)}`}
             >
               전체 기록 보기
               <svg className="w-4 h-4 ml-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">

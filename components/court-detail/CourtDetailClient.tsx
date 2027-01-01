@@ -386,7 +386,7 @@ export default function CourtDetailClient({ court: savedCourt, district, distric
           <div className={`mb-3 overflow-hidden ${isNeoBrutalism ? 'bg-white dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[3px_3px_0px_0px_#000] dark:shadow-[3px_3px_0px_0px_#f1f3f8]' : 'bg-white dark:bg-slate-800 rounded-2xl border border-gray-100 dark:border-slate-700'}`}>
             <div className="p-5 border-b border-gray-100 dark:border-slate-700">
               <h2 className={`font-bold ${themeClass('text-black dark:text-slate-100 uppercase', 'text-gray-900 dark:text-slate-100')} flex items-center gap-2`}>
-                <span className={`inline-flex items-center justify-center w-5 h-5 text-sm ${themeClass('', 'text-green-700')}`}>🏟️</span>
+                <span className={`inline-flex items-center justify-center w-5 h-5 text-sm ${themeClass('', 'text-green-700 dark:text-green-400')}`}>🏟️</span>
                 코트 시설 정보
               </h2>
             </div>
@@ -488,7 +488,7 @@ export default function CourtDetailClient({ court: savedCourt, district, distric
         <div className="bg-white dark:bg-slate-800 rounded-2xl border border-gray-100 dark:border-slate-700 overflow-hidden mb-6">
           <div className="p-5 border-b border-gray-100 dark:border-slate-700">
             <h2 className="font-bold text-gray-900 dark:text-slate-100 flex items-center gap-2">
-              <svg className="w-5 h-5 text-green-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <svg className="w-5 h-5 text-green-700 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
               시설 정보
@@ -502,7 +502,7 @@ export default function CourtDetailClient({ court: savedCourt, district, distric
                   <button
                     type="button"
                     onClick={scrollToMap}
-                    className="text-green-700 font-medium text-sm hover:underline cursor-pointer flex items-center gap-1"
+                    className="text-green-700 dark:text-green-400 font-medium text-sm hover:underline cursor-pointer flex items-center gap-1"
                   >
                     {court.PLACENM}
                     <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -539,7 +539,7 @@ export default function CourtDetailClient({ court: savedCourt, district, distric
             {!isNeoBrutalism && (
               <div className="p-5 border-b border-gray-100 dark:border-slate-700">
                 <h2 className="font-bold text-gray-900 dark:text-slate-100 flex items-center gap-2">
-                  <svg className="w-5 h-5 text-green-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <svg className="w-5 h-5 text-green-700 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                   </svg>

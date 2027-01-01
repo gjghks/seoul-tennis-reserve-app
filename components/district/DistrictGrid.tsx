@@ -71,7 +71,7 @@ const DistrictCard = memo(function DistrictCard({
         style={{ animationDelay: `${index * 30}ms` } as React.CSSProperties}
       >
         <div className="w-full flex items-center justify-between gap-2">
-          <h3 className={`font-bold text-sm sm:text-base uppercase tracking-tight truncate ${total === 0 ? 'text-black/60 dark:text-slate-400' : 'text-black dark:text-slate-100'}`}>
+          <h3 className={`font-bold text-sm sm:text-base uppercase tracking-tight truncate ${total === 0 ? 'text-black/60 dark:text-slate-400' : hasAvailable ? 'text-black' : 'text-black dark:text-slate-100'}`}>
             {district.nameKo}
           </h3>
           {loading ? (
@@ -84,7 +84,7 @@ const DistrictCard = memo(function DistrictCard({
               </span>
             </span>
           ) : showsExternal ? (
-            <span className="text-[10px] sm:text-xs font-bold text-amber-600 uppercase shrink-0">
+            <span className="text-[10px] sm:text-xs font-bold text-amber-600 dark:text-amber-300 uppercase shrink-0">
               외부예약
             </span>
           ) : total > 0 ? (
@@ -119,7 +119,7 @@ const DistrictCard = memo(function DistrictCard({
             {available}개
           </span>
         ) : showsExternal ? (
-          <span className="text-[10px] sm:text-xs text-amber-600 shrink-0">
+          <span className="text-[10px] sm:text-xs text-amber-600 dark:text-amber-300 shrink-0">
             외부예약
           </span>
         ) : total > 0 ? (

@@ -47,7 +47,7 @@ function getTrendDirection(timeline: SkillProgressChartProps['trend']) {
   const secondAvg = withData.slice(half).reduce((s, i) => s + i.winRate, 0) / (withData.length - half);
   const diff = secondAvg - firstAvg;
 
-  if (diff > 5) return { label: '상승 중 ↑', color: 'text-green-700' };
+  if (diff > 5) return { label: '상승 중 ↑', color: 'text-green-700 dark:text-green-400' };
   if (diff < -5) return { label: '하락 중 ↓', color: 'text-red-500' };
   return { label: '유지 중 →', color: 'text-gray-600 dark:text-slate-400' };
 }
@@ -122,7 +122,7 @@ export default function SkillProgressChart({ trend }: SkillProgressChartProps) {
             </linearGradient>
           </defs>
 
-          <rect x={PLOT_LEFT} y={PLOT_TOP} width={PLOT_W} height={PLOT_H} rx="3" fill={isNeoBrutalism ? '#fafafa' : '#f9fafb'} />
+          <rect x={PLOT_LEFT} y={PLOT_TOP} width={PLOT_W} height={PLOT_H} rx="3" fill={isNeoBrutalism ? '#fafafa' : '#f9fafb'} className="dark:fill-slate-900" />
 
           {[25, 50, 75].map((pct) => {
             const y = PLOT_BOTTOM - (pct / 100) * PLOT_H;
@@ -134,6 +134,7 @@ export default function SkillProgressChart({ trend }: SkillProgressChartProps) {
                 x2={PLOT_RIGHT}
                 y2={y}
                 stroke={isNeoBrutalism ? '#e5e5e5' : '#e5e7eb'}
+                className="dark:stroke-slate-700"
                 strokeWidth="0.5"
                 strokeDasharray="3 3"
               />
@@ -154,6 +155,7 @@ export default function SkillProgressChart({ trend }: SkillProgressChartProps) {
                 d={linePath}
                 fill="none"
                 stroke={lineColor}
+                className={isNeoBrutalism ? 'dark:stroke-[#a3e635]' : undefined}
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -196,6 +198,7 @@ export default function SkillProgressChart({ trend }: SkillProgressChartProps) {
                       y={point.y - 8}
                       textAnchor="middle"
                       fill={isNeoBrutalism ? '#000000' : '#374151'}
+                      className="dark:fill-slate-200"
                       fontSize="8"
                       fontWeight="700"
                     >

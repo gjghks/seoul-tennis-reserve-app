@@ -1482,8 +1482,13 @@ html, body {
    body bg) darkens automatically. Component-level hardcoded
    utilities use Tailwind `dark:` variants.
    ============================================ */
+:root {
+  --nb-page: 223 229 242;
+}
+
 .dark {
   color-scheme: dark;
+  --nb-page: 17 21 31;
 
   --bg-primary: #0b1220;
   --bg-secondary: #131c2e;
@@ -1511,6 +1516,15 @@ html, body {
 }
 
 /* ── Minimal (default) theme — dark ── */
+.dark[data-theme="default"] .btn-secondary {
+  background: var(--bg-card);
+}
+.dark[data-theme="default"] .btn-secondary:hover {
+  color: var(--text-primary);
+}
+.dark[data-theme="default"] .skeleton {
+  background: #1e293b;
+}
 .dark[data-theme="default"] .card {
   background: var(--bg-card);
   border-color: #283449;

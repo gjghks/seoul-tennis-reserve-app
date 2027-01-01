@@ -61,7 +61,7 @@ export default function ContactPage() {
               <span className="text-2xl">📧</span>
               <a
                 href="mailto:gjghks84@gmail.com"
-                className={`text-lg font-semibold hover:underline ${themeClass('text-black dark:text-slate-100', 'text-green-700')}`}
+                className={`text-lg font-semibold hover:underline ${themeClass('text-black dark:text-slate-100', 'text-green-700 dark:text-green-400')}`}
               >
                 gjghks84@gmail.com
               </a>

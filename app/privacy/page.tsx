@@ -240,7 +240,7 @@ export default function PrivacyPage() {
             <p>
               담당: 서울 테니스 운영자
               <br />
-              이메일: <a href={`mailto:${EMAIL}`} className={`font-medium hover:underline ${themeClass('text-black dark:text-slate-100', 'text-green-700')}`}>{EMAIL}</a>
+              이메일: <a href={`mailto:${EMAIL}`} className={`font-medium hover:underline ${themeClass('text-black dark:text-slate-100', 'text-green-700 dark:text-green-400')}`}>{EMAIL}</a>
             </p>
             <p>개인정보 침해에 대한 상담이나 분쟁 해결이 필요하면 다음 기관에 문의할 수 있습니다.</p>
             <Items items={[

@@ -10,15 +10,15 @@ export default function ReservationNotice({ checkedAt }: { checkedAt?: string })
 
   return (
     <p className={themeClass(
-      'text-xs text-black/60 font-medium text-center mt-2',
+      'text-xs text-black/60 dark:text-slate-400 font-medium text-center mt-2',
       'text-xs text-gray-400 text-center mt-2'
     )}>
       예약 시 서울시 통합회원 로그인 필요{' '}
       <Link
         href="/guide/reservation"
         className={themeClass(
-          'underline underline-offset-2 hover:text-black/80',
-          'underline underline-offset-2 hover:text-gray-600'
+          'underline underline-offset-2 hover:text-black/80 dark:hover:text-slate-200',
+          'underline underline-offset-2 hover:text-gray-600 dark:hover:text-slate-200'
         )}
       >
         예약 가이드

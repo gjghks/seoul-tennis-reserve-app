@@ -95,7 +95,7 @@ export default function EloChart({ history, enabled = true }: EloChartProps) {
       <div className="mb-2 flex items-center justify-between">
         <h4 className="text-xs font-bold text-gray-500 dark:text-slate-400">ELO 추이</h4>
         {plotPoints.length > 1 && (
-          <span className={cn('text-[10px] font-bold', isRising ? 'text-green-700' : 'text-red-600')}>
+          <span className={cn('text-[10px] font-bold', isRising ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400')}>
             {isRising ? '상승 중 ↑' : '하락 중 ↓'}
           </span>
         )}
@@ -114,7 +114,7 @@ export default function EloChart({ history, enabled = true }: EloChartProps) {
             </linearGradient>
           </defs>
 
-          <rect x={MINI_PLOT_LEFT} y={MINI_PLOT_TOP} width={MINI_PLOT_W} height={MINI_PLOT_H} rx="3" fill="#f9fafb" />
+          <rect x={MINI_PLOT_LEFT} y={MINI_PLOT_TOP} width={MINI_PLOT_W} height={MINI_PLOT_H} rx="3" fill="#f9fafb" className="dark:fill-slate-900" />
 
           {[0, 0.5, 1].map((pct) => {
             const y = MINI_PLOT_BOTTOM - pct * MINI_PLOT_H;
@@ -126,6 +126,7 @@ export default function EloChart({ history, enabled = true }: EloChartProps) {
                 x2={MINI_PLOT_RIGHT}
                 y2={y}
                 stroke="#e5e7eb"
+                className="dark:stroke-slate-700"
                 strokeWidth="0.5"
                 strokeDasharray="3 3"
               />
@@ -187,6 +188,7 @@ export default function EloChart({ history, enabled = true }: EloChartProps) {
                   y={point.y - 8}
                   textAnchor="middle"
                   fill={themeClass('#000000', '#374151')}
+                  className="dark:fill-slate-200"
                   fontSize="8"
                   fontWeight="700"
                 >

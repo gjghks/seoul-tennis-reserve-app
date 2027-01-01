@@ -103,7 +103,7 @@ export default function UserProfileSection() {
           {themeClass(
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-6 h-6">
               <title>Person Icon</title>
-              <path d="M12 12C14.21 12 16 10.21 16 8C16 5.79 14.21 4 12 4C9.79 4 8 5.79 8 8C8 10.21 9.79 12 12 12ZM12 14C9.33 14 4 15.34 4 18V20H20V18C20 15.34 14.67 14 12 14Z" fill="black"/>
+              <path d="M12 12C14.21 12 16 10.21 16 8C16 5.79 14.21 4 12 4C9.79 4 8 5.79 8 8C8 10.21 9.79 12 12 12ZM12 14C9.33 14 4 15.34 4 18V20H20V18C20 15.34 14.67 14 12 14Z" fill="currentColor"/>
             </svg>,
             null
           )}
@@ -178,7 +178,7 @@ export default function UserProfileSection() {
                 type="button"
                 onClick={() => setIsEditing(true)}
                 className={themeClass(
-                  'px-4 py-2 bg-[#88aaee] border-2 border-black font-bold shadow-[2px_2px_0px_0px_#000] hover:translate-y-[1px] hover:shadow-[1px_1px_0px_0px_#000] transition-all',
+                  'px-4 py-2 bg-[#88aaee] text-black border-2 border-black font-bold shadow-[2px_2px_0px_0px_#000] hover:translate-y-[1px] hover:shadow-[1px_1px_0px_0px_#000] transition-all',
                   'px-4 py-2 bg-green-600 text-white rounded-md text-sm font-medium hover:bg-green-700 transition-colors'
                 )}
               >
@@ -272,7 +272,7 @@ export default function UserProfileSection() {
                 onClick={handleSave}
                 disabled={isSaving || !!nicknameError || !formData.nickname}
                 className={themeClass(
-                  'flex-1 py-2 bg-[#88aaee] border-2 border-black font-bold shadow-[2px_2px_0px_0px_#000] hover:translate-y-[1px] hover:shadow-[1px_1px_0px_0px_#000] transition-all disabled:opacity-50',
+                  'flex-1 py-2 bg-[#88aaee] text-black border-2 border-black font-bold shadow-[2px_2px_0px_0px_#000] hover:translate-y-[1px] hover:shadow-[1px_1px_0px_0px_#000] transition-all disabled:opacity-50',
                   'flex-1 py-2 bg-green-600 text-white rounded-md text-sm font-medium hover:bg-green-700 transition-colors disabled:opacity-50'
                 )}
               >

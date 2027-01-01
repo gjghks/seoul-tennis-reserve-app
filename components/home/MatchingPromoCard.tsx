@@ -37,7 +37,7 @@ export default function MatchingPromoCard({ user, authLoading }: MatchingPromoCa
       <div className="container my-6 lg:my-4">
         <div className={cn(
           'relative overflow-hidden rounded-xl p-5',
-          themeClass(`${bg} dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] shadow-[4px_4px_0_0_rgba(0,0,0,1)] dark:shadow-[4px_4px_0_0_#f1f3f8]`, `${bg} border ${border} shadow-sm`)
+          themeClass(`${bg} dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] shadow-[4px_4px_0_0_rgba(0,0,0,1)] dark:shadow-[4px_4px_0_0_#f1f3f8]`, `${bg} dark:bg-slate-800 border ${border} dark:border-slate-700 shadow-sm`)
         )}>
           <div className="flex items-center justify-between relative z-10">
             <div>
@@ -52,7 +52,7 @@ export default function MatchingPromoCard({ user, authLoading }: MatchingPromoCa
                   href="/login"
                   className={cn(
                     'inline-flex items-center text-sm font-bold',
-                    themeClass(`${text} hover:underline`, `${text} ${hoverText}`)
+                    themeClass(`${text} dark:text-slate-100 hover:underline`, `${text} dark:text-slate-100 ${hoverText} dark:hover:text-white`)
                   )}
                 >
                   로그인하고 시작하기
@@ -62,7 +62,7 @@ export default function MatchingPromoCard({ user, authLoading }: MatchingPromoCa
                 </Link>
                 <Link
                   href="/guide/matching"
-                  className={cn('text-xs', themeClass('text-black/40 dark:text-slate-500 font-bold hover:text-black/60 dark:hover:text-slate-300', 'text-gray-400 hover:text-gray-600'))}
+                  className={cn('text-xs', themeClass('text-black/40 dark:text-slate-500 font-bold hover:text-black/60 dark:hover:text-slate-300', 'text-gray-400 dark:text-slate-400 hover:text-gray-600 dark:hover:text-slate-200'))}
                 >
                   사용법 보기
                 </Link>
@@ -82,7 +82,7 @@ export default function MatchingPromoCard({ user, authLoading }: MatchingPromoCa
     <div className="container my-6 lg:my-4">
       <div className={cn(
         'relative overflow-hidden rounded-xl p-5',
-        themeClass(`${bg} dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] shadow-[4px_4px_0_0_rgba(0,0,0,1)] dark:shadow-[4px_4px_0_0_#f1f3f8]`, `${bg} border ${border} shadow-sm`)
+        themeClass(`${bg} dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] shadow-[4px_4px_0_0_rgba(0,0,0,1)] dark:shadow-[4px_4px_0_0_#f1f3f8]`, `${bg} dark:bg-slate-800 border ${border} dark:border-slate-700 shadow-sm`)
       )}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
           <div>
@@ -101,7 +101,7 @@ export default function MatchingPromoCard({ user, authLoading }: MatchingPromoCa
               href="/matching"
               className={cn(
                 'inline-flex justify-center items-center px-4 py-2 text-sm font-bold rounded-lg transition-colors',
-                themeClass(`${bg} dark:bg-slate-700 ${textDark} dark:text-slate-100 border-2 border-black dark:border-[#f1f3f8] ${hoverBg} dark:hover:bg-slate-600`, `${bg} ${text} ${hoverBg}`)
+                themeClass(`${bg} dark:bg-slate-700 ${textDark} dark:text-slate-100 border-2 border-black dark:border-[#f1f3f8] ${hoverBg} dark:hover:bg-slate-600`, `${bg} dark:bg-slate-700 ${text} dark:text-slate-100 ${hoverBg} dark:hover:bg-slate-600`)
               )}
             >
               매칭 바로가기
@@ -111,7 +111,7 @@ export default function MatchingPromoCard({ user, authLoading }: MatchingPromoCa
             </Link>
             <Link
               href="/guide/matching"
-              className={cn('inline-flex justify-center items-center px-4 py-2 text-xs transition-colors', themeClass('text-black/40 dark:text-slate-500 font-bold hover:text-black/60 dark:hover:text-slate-300', 'text-gray-400 hover:text-gray-600'))}
+              className={cn('inline-flex justify-center items-center px-4 py-2 text-xs transition-colors', themeClass('text-black/40 dark:text-slate-500 font-bold hover:text-black/60 dark:hover:text-slate-300', 'text-gray-400 dark:text-slate-400 hover:text-gray-600 dark:hover:text-slate-200'))}
             >
               사용법 보기
             </Link>

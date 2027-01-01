@@ -258,7 +258,7 @@ export default function MapDiscoveryContent({ courts: savedCourts, updatedAt }: 
           )
         }`}
       >
-        전체 {districtCourts.length}개 · <span className={themeClass('text-[#16a34a]', 'text-green-700')}>예약가능 {totalAvailable}개</span>
+        전체 {districtCourts.length}개 · <span className={themeClass('text-[#16a34a] dark:text-[#4ade80]', 'text-green-700 dark:text-green-400')}>예약가능 {totalAvailable}개</span>
       </div>
 
       {/* Locate me button */}
@@ -280,7 +280,7 @@ export default function MapDiscoveryContent({ courts: savedCourts, updatedAt }: 
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
           </svg>
         ) : (
-          <svg className={themeClass('w-5 h-5 text-black dark:text-slate-100', 'w-5 h-5 text-green-700')} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <svg className={themeClass('w-5 h-5 text-black dark:text-slate-100', 'w-5 h-5 text-green-700 dark:text-green-400')} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="3" />
             <path d="M12 2v4m0 12v4m10-10h-4M6 12H2" />
           </svg>
@@ -339,7 +339,7 @@ export default function MapDiscoveryContent({ courts: savedCourts, updatedAt }: 
               className={
                 isNeoBrutalism
                   ? 'bg-white border-2 border-black rounded-[5px] shadow-[3px_3px_0px_0px_#000]'
-                  : 'bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl shadow-lg'
+                  : 'bg-white border border-gray-200 rounded-xl shadow-lg'
               }
             >
               {/* Header */}

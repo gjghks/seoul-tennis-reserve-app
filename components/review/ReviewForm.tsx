@@ -298,7 +298,7 @@ export default function ReviewForm({
             <button
               type="button"
               onClick={() => setShowLoginPrompt(true)}
-              className={themeClass('text-[#22c55e] font-bold underline underline-offset-2', 'text-green-700 font-medium hover:underline')}
+              className={themeClass('text-[#22c55e] font-bold underline underline-offset-2', 'text-green-700 dark:text-green-400 font-medium hover:underline')}
             >
               로그인
             </button>

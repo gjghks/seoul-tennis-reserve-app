@@ -269,7 +269,7 @@ export default function MatchingPostDetail({ id }: { id: string }) {
               <div>
                 <div className={cn('text-xs', themeClass('font-bold text-black/50 dark:text-slate-400', 'text-gray-500 dark:text-slate-400'))}>모집 현황</div>
                 <div className={cn('font-bold', themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100'))}>
-                  <span className={post.accepted_count >= post.max_participants ? 'text-red-500' : 'text-green-700'}>
+                  <span className={post.accepted_count >= post.max_participants ? 'text-red-500' : 'text-green-700 dark:text-green-400'}>
                     {post.accepted_count}
                   </span>
                    / {post.max_participants}명
@@ -358,15 +358,15 @@ export default function MatchingPostDetail({ id }: { id: string }) {
           )}>
             <div className="w-full mb-2"><h3 className={cn('text-lg', themeClass('font-black text-black dark:text-slate-100', 'font-bold text-gray-900 dark:text-slate-100'))}>관리</h3></div>
             {post.status === 'open' && (
-              <button type="button" onClick={() => handleUpdateStatus('closed')} disabled={isUpdatingStatus} className={cn('px-4 py-2 text-sm', themeClass('bg-[#ffc400] font-black border-2 border-black rounded-[5px]', 'bg-yellow-100 text-yellow-800 font-bold rounded-lg'))}>모집 마감</button>
+              <button type="button" onClick={() => handleUpdateStatus('closed')} disabled={isUpdatingStatus} className={cn('px-4 py-2 text-sm', themeClass('bg-[#ffc400] text-black font-black border-2 border-black rounded-[5px]', 'bg-yellow-100 text-yellow-800 font-bold rounded-lg'))}>모집 마감</button>
             )}
             {post.status === 'closed' && !isFull && !isPast && (
-              <button type="button" onClick={() => handleUpdateStatus('open')} disabled={isUpdatingStatus} className={cn('px-4 py-2 text-sm', themeClass('bg-[#22c55e] font-black border-2 border-black rounded-[5px]', 'bg-green-100 text-green-800 font-bold rounded-lg'))}>모집 재개</button>
+              <button type="button" onClick={() => handleUpdateStatus('open')} disabled={isUpdatingStatus} className={cn('px-4 py-2 text-sm', themeClass('bg-[#22c55e] text-black font-black border-2 border-black rounded-[5px]', 'bg-green-100 text-green-800 font-bold rounded-lg'))}>모집 재개</button>
             )}
             {(post.status === 'open' || post.status === 'closed') && (
               <>
-                <button type="button" onClick={() => handleUpdateStatus('completed')} disabled={isUpdatingStatus} className={cn('px-4 py-2 text-sm', themeClass('bg-gray-300 font-black border-2 border-black dark:border-[#f1f3f8] rounded-[5px]', 'bg-gray-200 text-gray-800 font-bold rounded-lg'))}>경기 완료</button>
-                <button type="button" onClick={() => handleUpdateStatus('cancelled')} disabled={isUpdatingStatus} className={cn('px-4 py-2 text-sm', themeClass('bg-[#ff90e8] font-black border-2 border-black rounded-[5px]', 'bg-red-100 text-red-800 font-bold rounded-lg'))}>경기 취소</button>
+                <button type="button" onClick={() => handleUpdateStatus('completed')} disabled={isUpdatingStatus} className={cn('px-4 py-2 text-sm', themeClass('bg-gray-300 text-black font-black border-2 border-black dark:border-[#f1f3f8] rounded-[5px]', 'bg-gray-200 text-gray-800 font-bold rounded-lg'))}>경기 완료</button>
+                <button type="button" onClick={() => handleUpdateStatus('cancelled')} disabled={isUpdatingStatus} className={cn('px-4 py-2 text-sm', themeClass('bg-[#ff90e8] text-black font-black border-2 border-black rounded-[5px]', 'bg-red-100 text-red-800 font-bold rounded-lg'))}>경기 취소</button>
               </>
             )}
             <div className="w-full mt-2 pt-4 border-t border-gray-200 dark:border-slate-700">
@@ -414,7 +414,7 @@ export default function MatchingPostDetail({ id }: { id: string }) {
                           type="button"
                           onClick={() => handleApplicationStatus(app.id, 'accepted')}
                           disabled={isDeciding || isFull || !(post.status === 'open' || post.status === 'closed')}
-                          className={cn('flex-1 py-2 text-sm', themeClass('bg-[#22c55e] font-black border-2 border-black rounded-[5px]', 'bg-green-600 text-white font-bold rounded-lg'))}
+                          className={cn('flex-1 py-2 text-sm', themeClass('bg-[#22c55e] text-black font-black border-2 border-black rounded-[5px]', 'bg-green-600 text-white font-bold rounded-lg'))}
                         >
                           수락
                         </button>

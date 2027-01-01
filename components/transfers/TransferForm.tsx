@@ -284,7 +284,7 @@ export default function TransferForm() {
               </div>
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label htmlFor="asking_price" className="block text-sm font-bold text-gray-700">
+                  <label htmlFor="asking_price" className="block text-sm font-bold text-gray-700 dark:text-slate-200">
                     양도가 <span className="text-red-500">*</span>
                   </label>
                   <label className="flex items-center gap-1.5 text-sm cursor-pointer">

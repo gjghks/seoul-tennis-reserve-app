@@ -209,7 +209,7 @@ function StatsPreview() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
           {[
             { label: '전체 경기', value: `${animTotal}전` },
-            { label: '승률', value: `${animWinRate}%`, valueClass: 'text-green-700' },
+            { label: '승률', value: `${animWinRate}%`, valueClass: 'text-green-700 dark:text-green-400' },
             { label: '승/패', value: `${DEMO_STATS.wins}승 ${DEMO_STATS.losses}패 ${DEMO_STATS.draws}무`, valueClass: 'text-sm' },
             { label: '평균 비용', value: `${animAvgCost.toLocaleString('ko-KR')}원` },
           ].map((item, i) => (
@@ -263,7 +263,7 @@ function StatsPreview() {
             href="/guide/records"
             className={cn(
               'inline-flex items-center gap-1 text-xs font-bold shrink-0 transition-colors',
-              themeClass('text-black/50 dark:text-slate-400 hover:text-black dark:hover:text-slate-100', 'text-green-700 hover:text-green-700')
+              themeClass('text-black/50 dark:text-slate-400 hover:text-black dark:hover:text-slate-100', 'text-green-700 dark:text-green-400 hover:text-green-700')
             )}
           >
             모든 기능 체험
