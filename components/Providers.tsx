@@ -7,6 +7,7 @@ import { ModeProvider } from '@/contexts/ModeContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { SeasonalProvider } from '@/contexts/SeasonalContext';
 import { TennisDataProvider } from '@/contexts/TennisDataContext';
+import ClearMemberData from '@/contexts/ClearMemberData';
 import { ToastProvider } from '@/contexts/ToastContext';
 import { PWAInstallProvider } from '@/contexts/PWAInstallContext';
 import Toast from '@/components/ui/Toast';
@@ -60,6 +61,7 @@ export default function Providers({ children }: ProvidersProps) {
           <ToastProvider>
             <PWAInstallProvider>
               <TennisDataProvider>
+                <ClearMemberData />
                 {children}
               </TennisDataProvider>
               <Toast />

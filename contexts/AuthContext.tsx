@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useState, useCallback, useMemo, R
 import { supabase } from '@/lib/supabase';
 import { User } from '@supabase/supabase-js';
 import { forgetPushSync, removePushFromBrowser, removePushFromServer } from '@/lib/pushSubscriptionSync';
-import { clearSignedInCaches } from '@/lib/signOutCleanup';
+import { clearSignedInCaches, reloadPage } from '@/lib/signOutCleanup';
 import { LOGIN_PROVIDER_KEY } from '@/lib/hooks/useReservationTip';
 
 interface AuthContextType {
@@ -72,6 +72,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.location.href = `https://kauth.kakao.com/oauth/logout?client_id=${kakaoClientId}&logout_redirect_uri=${encodeURIComponent(logoutRedirectUri)}`;
       return;
     }
+    // 메모리에 남은 회원 데이터를 확실히 비운다.
+    reloadPage();
   }, [user]);
 
   const value = useMemo(() => ({ user, loading, signOut }), [user, loading, signOut]);

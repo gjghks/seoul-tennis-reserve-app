@@ -3,7 +3,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { AuthProvider, useAuth } from './AuthContext';
 
 const m = vi.hoisted(() => ({
-  signOut: vi.fn(), server: vi.fn(), browser: vi.fn(), forget: vi.fn(), clear: vi.fn(),
+  signOut: vi.fn(), server: vi.fn(), browser: vi.fn(), forget: vi.fn(), clear: vi.fn(), reload: vi.fn(),
   auth: { notify: (() => {}) as (event: string, session: unknown) => void },
 }));
 vi.mock('@/lib/supabase', () => ({
@@ -17,7 +17,7 @@ vi.mock('@/lib/supabase', () => ({
   } },
 }));
 vi.mock('@/lib/pushSubscriptionSync', () => ({ removePushFromServer: m.server, removePushFromBrowser: m.browser, forgetPushSync: m.forget }));
-vi.mock('@/lib/signOutCleanup', () => ({ clearSignedInCaches: m.clear }));
+vi.mock('@/lib/signOutCleanup', () => ({ clearSignedInCaches: m.clear, reloadPage: m.reload }));
 
 let result: { current: ReturnType<typeof useAuth> };
 beforeEach(async () => {
@@ -32,6 +32,9 @@ it('cleans the device after signing out', async () => {
   expect(m.server.mock.invocationCallOrder[0]).toBeLessThan(m.signOut.mock.invocationCallOrder[0]);
   expect(m.browser).toHaveBeenCalledWith('u1');
   expect(m.clear).toHaveBeenCalled();
+  // 메모리에 남은 회원 데이터까지 비우도록, 정리가 모두 끝난 뒤 페이지를 새로 연다.
+  expect(m.reload).toHaveBeenCalledTimes(1);
+  expect(m.clear.mock.invocationCallOrder[0]).toBeLessThan(m.reload.mock.invocationCallOrder[0]);
 });
 
 it('keeps push working when sign-out fails', async () => {
@@ -39,6 +42,7 @@ it('keeps push working when sign-out fails', async () => {
   await expect(result.current.signOut()).rejects.toThrow('offline');
   expect(m.browser).not.toHaveBeenCalled();
   expect(m.forget).toHaveBeenCalled();
+  expect(m.reload).not.toHaveBeenCalled();
 });
 
 it('keeps the same user object when the tab returns and the session is announced again', () => {

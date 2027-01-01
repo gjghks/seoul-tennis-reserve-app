@@ -14,3 +14,7 @@ export async function clearSignedInCaches(): Promise<void> {
     console.warn('Failed to clear caches on sign-out:', error);
   }
 }
+
+export function reloadPage(): void {
+  window.location.reload();
+}
