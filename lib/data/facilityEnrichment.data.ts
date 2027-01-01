@@ -1339,15 +1339,19 @@ const FACILITY_DATA: FacilityEnrichment[] = [
     "normalizedName": "안양천하드코트",
     "district": "영등포구",
     "address": "양화동 4-1 일대",
-    "courtCount": 7,
+    "courtCount": 9,
     "surfaces": [
       {
         "type": "하드코트",
-        "count": null
+        "count": 6
+      },
+      {
+        "type": "인조잔디",
+        "count": 3
       }
     ],
-    "surfaceCategory": "hard",
-    "surfaceDisplay": "하드코트",
+    "surfaceCategory": "mixed",
+    "surfaceDisplay": "하드코트 6면, 인조잔디 3면",
     "area": 6500,
     "siteArea": 6500,
     "builtYear": 2021,

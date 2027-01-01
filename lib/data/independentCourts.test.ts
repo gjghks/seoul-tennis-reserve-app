@@ -33,6 +33,17 @@ describe('getIndependentCourts temporary closures', () => {
   });
 });
 
+describe('강남 courts on 2027-01-02 (ice)', () => {
+  it.each(['INDEP_GN001', 'INDEP_GN002', 'INDEP_GN003'])('%s is closed for that day only and says so the day before', (id) => {
+    const text = (now: string) => getIndependentCourts(new Date(now)).find(c => c.SVCID === id)?.DTLCONT ?? '';
+    expect(statusOf(new Date('2027-01-01T14:59:00Z'), id)).toBe('외부예약');
+    expect(text('2027-01-01T14:59:00Z')).toMatch(/^◎ 휴장 안내\r\n- 2027-01-02/);
+    expect(statusOf(new Date('2027-01-01T15:00:00Z'), id)).toBe(TEMPORARY_CLOSURE_STATUS);
+    expect(statusOf(new Date('2027-01-02T15:00:00Z'), id)).toBe('외부예약');
+    expect(text('2027-01-02T15:00:00Z')).toMatch(/^◎ 시설현황/);
+  });
+});
+
 describe('curated court facts', () => {
   it('lists 용산어린이정원 as paid (since 2026-11-01)', () => {
     const court = getIndependentCourts().find(c => c.SVCID === 'INDEP_YS001');
@@ -73,5 +84,37 @@ describe('curated court facts', () => {
     const court = getIndependentCourts().find(c => c.SVCNM.startsWith('아차산'));
     expect(court?.V_MAX).toBe('23:00');
     expect(court?.DTLCONT).toContain('06:00~23:00');
+  });
+
+  const textOf = (id: string) => getIndependentCourts(new Date('2027-03-02T03:00:00Z')).find(c => c.SVCID === id)?.DTLCONT ?? '';
+
+  // 2027-01-01에 운영 기관의 공식 페이지·공지와 대조한 내용
+  it.each([
+    ['INDEP_JN001', '신정, 설/추석연휴, 공단 창립기념일(12.1) 휴장', null],
+    ['INDEP_JN001', '샤워장은 2027-02-28까지 동절기 미운영', null],
+    ['INDEP_JN002', '신정, 설/추석연휴, 공단 창립기념일(12.1) 휴장', null],
+    ['INDEP_YD001', '하드코트 6면(A~F) + 인조잔디 3면(G~I)', '대관 5면'],
+    ['INDEP_GN003', '온라인 선착순 (약관상 강남구 등록 스포츠클럽 우선)', '직장인'],
+    ['INDEP_GN004', '주중 18,000원 / 주말 20,000원, 조명 포함 주중 34,000원 / 주말 36,000원', '8,000원/2시간'],
+    ['INDEP_GN004', '(대치유수지.kr)', '대치유수지체육공원.kr'],
+    ['INDEP_YC001', '예약일 기준 1주일 후 이용분까지', '이용일 기준'],
+    ['INDEP_YC001', '신정, 설/추석 연휴, 노동절 휴장', null],
+    ['INDEP_YC002', '양천구청 체육과 02-2620-3419', '3416'],
+    ['INDEP_YC002', '주말 14:00~18:00은 1·2코트 주말리그·대회 운영', '무료강좌'],
+    ['INDEP_SC002', '이용 전월 10일 오전 9시부터, 1인 1일 4시간까지 (한시적)', '2시간 제한'],
+    ['INDEP_SP001', '19번 코트는 2026년 11월 1일부터 보수 완료 시까지 중단', null],
+    ['INDEP_SP003', '주말·공휴일 5,200원', null],
+    ['INDEP_DB002', '예약자 본인 참석 필수', null],
+  ])('%s: %s', (id, expected, removed) => {
+    expect(textOf(id)).toContain(expected);
+    if (removed) expect(textOf(id)).not.toContain(removed);
+  });
+
+  it.each(['INDEP_SP003', 'INDEP_SP004', 'INDEP_SP005', 'INDEP_SP006'])('tells the closing days of %s', (id) => {
+    expect(textOf(id)).toContain('신정, 설/추석 연휴 휴관');
+  });
+
+  it('calls the office that answers for 안양천 신정교 (양천구)', () => {
+    expect(getIndependentCourts().find(c => c.SVCID === 'INDEP_YC002')?.TELNO).toBe('02-2620-3419');
   });
 });
