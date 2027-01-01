@@ -1,5 +1,5 @@
 import { SeoulService } from '@/lib/seoulApi';
-import { isIndependentCourt } from '@/lib/data/independentCourts';
+import { isIndependentCourt, TEMPORARY_CLOSURE_STATUS } from '@/lib/data/independentCourts';
 import { bookingPressure, isCourtAvailable, isExternalReservation } from '@/lib/utils/courtStatus';
 import { facilityKeyOf } from '@/lib/utils/tennisDistrictStats';
 import { DISTRICTS, KOREAN_TO_SLUG } from '@/lib/constants/districts';
@@ -69,7 +69,7 @@ export function computeDistrictStats(services: SeoulService[]): DistrictGuideSta
   for (const s of services) {
     const key = facilityKeyOf(s);
     const available = isCourtAvailable(s.SVCSTATNM);
-    const rated = !isExternalReservation(s.SVCSTATNM);
+    const rated = !isExternalReservation(s.SVCSTATNM) && s.SVCSTATNM !== TEMPORARY_CLOSURE_STATUS;
     const external = isIndependentCourt(s.SVCID);
     const free = s.PAYATNM === '무료';
     const prev = facilities.get(key);

@@ -3,7 +3,7 @@ import { cleanCourtName } from '@/lib/utils/courtName';
 import http from 'node:http';
 import { getKSTDateString, parseKST } from '@/lib/date';
 import { createClient } from '@supabase/supabase-js';
-import { getIndependentCourts } from '@/lib/data/independentCourts';
+import { getIndependentCourts, TEMPORARY_CLOSURE_STATUS } from '@/lib/data/independentCourts';
 import { confirmOpenedCourts, resolveStatuses } from '@/lib/receptionStatus';
 import { getEnrichmentOperatingHours, getEnrichmentImageUrl } from '@/lib/data/facilityEnrichment';
 
@@ -584,7 +584,8 @@ export async function applyScrapedStatuses(services: SeoulService[]): Promise<Se
 
         return services.map((service) => {
             const cachedStatus = statusMap.get(service.SVCID);
-            if (!cachedStatus) {
+            // 수집기는 휴장을 모르고 '외부예약'을 저장하므로, 예고된 휴장을 덮지 않는다.
+            if (!cachedStatus || service.SVCSTATNM === TEMPORARY_CLOSURE_STATUS) {
                 return service;
             }
 

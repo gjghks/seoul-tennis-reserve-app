@@ -136,3 +136,9 @@ it('당겨서 새로고침하면 목록을 다시 받는다', async () => {
   await act(() => pull.refresh());
   expect(live.mutate).toHaveBeenCalledTimes(1);
 });
+
+it('오늘 화면은 휴장한 외부 시설을 휴장이라고 알린다', () => {
+  render(<TodayContent courts={[court('INDEP_GN001', '휴장'), court('INDEP_GN004', '외부예약')]} updatedAt={SAVED_AT} />);
+  expect(text()).toContain('시설 · 휴장');
+  expect(text()).not.toContain('시설 · 외부예약');
+});

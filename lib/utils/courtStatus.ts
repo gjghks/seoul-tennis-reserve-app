@@ -1,4 +1,4 @@
-import { isIndependentCourt } from '@/lib/data/independentCourts';
+import { isIndependentCourt, TEMPORARY_CLOSURE_STATUS } from '@/lib/data/independentCourts';
 
 /** Status value for courts with external (non-Seoul) reservation systems */
 export const EXTERNAL_RESERVATION_STATUS = '외부예약';
@@ -77,5 +77,6 @@ export function getGroupStatusLabel(courts: readonly StatusCourt[]): string {
   const accepting = courts.filter((court) => isCourtAccepting(court.SVCSTATNM));
   if (!courts.every((court) => isIndependentCourt(court.SVCID))) return `접수중 ${accepting.length}/${courts.length}개`;
   if (accepting.length > 0) return `오늘 가능 ${accepting.length}/${courts.length}개`;
+  if (courts.every((court) => court.SVCSTATNM === TEMPORARY_CLOSURE_STATUS)) return TEMPORARY_CLOSURE_STATUS;
   return courts.some(hasTodayOnlyStatus) ? '오늘 마감' : EXTERNAL_RESERVATION_STATUS;
 }

@@ -9,6 +9,7 @@ import Spinner from '@/components/ui/Spinner';
 import { useMemo, useState } from 'react';
 import { isIndependentCourt } from '@/lib/data/independentCourts';
 import { useFreshCourts } from '@/lib/hooks/useFreshCourts';
+import { TEMPORARY_CLOSURE_STATUS } from '@/lib/data/independentCourts';
 import { getStatusLabel, hasTodayOnlyStatus, isCourtAvailable } from '@/lib/utils/courtStatus';
 import { getKSTComponents, toDateTimeLocalValue } from '@/lib/date';
 
@@ -338,7 +339,7 @@ export default function TodayContent({ courts: savedCourts, updatedAt: savedAt }
                                 {court.SVCNM}
                               </h3>
                               <p className={`text-xs ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')} `}>
-                                {court.PLACENM}{hasTodayOnlyStatus(court) && ` · ${getStatusLabel(court)}`}
+                                {court.PLACENM}{(hasTodayOnlyStatus(court) || court.SVCSTATNM === TEMPORARY_CLOSURE_STATUS) && ` · ${getStatusLabel(court)}`}
                               </p>
                             </div>
                             {court.SVCURL && (

@@ -488,3 +488,11 @@ describe('getCompetitionStars — threshold buckets', () => {
     expect(getCompetitionStars(rate)).toBe(expected);
   });
 });
+
+it('leaves a court closed for the day out of the availability rate', () => {
+  const row = (SVCID: string, PLACENM: string, SVCSTATNM: string) =>
+    ({ SVCID, PLACENM, SVCNM: PLACENM, SVCSTATNM, AREANM: '강남구', PAYATNM: '유료', V_MIN: '', V_MAX: '' }) as never;
+  const closed = row('INDEP_GN001', '봉은테니스장', '휴장');
+  expect(computeDistrictStats([closed])).toMatchObject({ availableRate: null, ratedCourts: 0, unavailableReason: null });
+  expect(computeDistrictStats([closed, row('S1', '공원', '접수중')])).toMatchObject({ availableRate: 100, ratedCourts: 1 });
+});
