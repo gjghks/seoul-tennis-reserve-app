@@ -30,6 +30,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.3.13",
     "@code-yeongyu/comment-checker": "^0.7.0",
+    "@electric-sql/pglite": "0.3.16",
     "@fal-ai/client": "^1.9.4",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",

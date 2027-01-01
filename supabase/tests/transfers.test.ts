@@ -1,0 +1,90 @@
+// @vitest-environment node
+import { expect, it } from 'vitest';
+import { setupTestDb } from './testDb';
+
+const db = setupTestDb();
+
+async function createTransfer() {
+  const seller = await db.member('판매자');
+  const [{ id: transfer }] = await db.as<{ id: string }>(seller, `
+    insert into public.court_transfers (seller_id, play_date, play_time_start, court_name, district, title)
+    values ($1, '2027-02-01', '10:00', '코트', '중구', '양도해요') returning id`, [seller]);
+  await db.as(seller, `insert into public.transfer_contacts values ($1, 'kakao', 'my-id')`, [transfer]);
+  const interest = async (nickname: string) => {
+    const user = await db.member(nickname);
+    const [{ id }] = await db.as<{ id: string }>(user,
+      'insert into public.transfer_interests (transfer_id, buyer_id) values ($1, $2) returning id', [transfer, user]);
+    return { user, id };
+  };
+  const decide = async (id: string, status: string, as = seller) =>
+    (await db.as<{ r: unknown }>(as, 'select public.transfer_decide_interest($1, $2, $3) as r', [transfer, id, status]))[0].r;
+  const withdraw = async (user: string) =>
+    (await db.as<{ r: unknown }>(user, 'select public.transfer_withdraw_interest($1) as r', [transfer]))[0].r;
+  const status = async () => (await db.admin<{ status: string }>('select status from public.court_transfers where id = $1', [transfer]))[0].status;
+  const contact = (user: string) => db.as(user, 'select contact_info from public.transfer_contacts where transfer_id = $1', [transfer]);
+  return { seller, transfer, interest, decide, withdraw, status, contact };
+}
+
+it('한 명만 수락할 수 있고, 수락된 사람만 연락처를 본다', async () => {
+  const { seller, interest, decide, status, contact } = await createTransfer();
+  const [a, b] = [await interest('첫째'), await interest('둘째')];
+  expect(await contact(a.user)).toEqual([]);
+  expect(await decide(a.id, 'accepted')).toEqual({ buyer_id: a.user, was_accepted: false });
+  expect(await status()).toBe('reserved');
+  await expect(decide(b.id, 'accepted')).rejects.toThrow('taken');
+  // 함수를 거치지 않고 표를 직접 고쳐도 막힌다.
+  await expect(db.as(seller, `update public.transfer_interests set status = 'accepted' where id = $1`, [b.id])).rejects.toThrow('one_accepted');
+  expect(await contact(a.user)).toEqual([{ contact_info: 'my-id' }]);
+  expect(await contact(b.user)).toEqual([]);
+  await expect(db.anon('select * from public.transfer_contacts')).rejects.toThrow('permission denied');
+});
+
+it('수락을 취소하면 다시 구할 수 있고 연락처는 닫힌다', async () => {
+  const { interest, decide, status, contact } = await createTransfer();
+  const [a, b] = [await interest('첫째'), await interest('둘째')];
+  await decide(a.id, 'accepted');
+  expect(await decide(a.id, 'rejected')).toEqual({ buyer_id: a.user, was_accepted: true });
+  expect(await status()).toBe('available');
+  expect(await contact(a.user)).toEqual([]);
+  await decide(b.id, 'accepted');
+  expect(await status()).toBe('reserved');
+});
+
+it('수락된 사람이 철회하면 글이 열리고 판매자를 알려준다', async () => {
+  const { seller, interest, decide, withdraw, status } = await createTransfer();
+  const [a, b] = [await interest('첫째'), await interest('둘째')];
+  await decide(a.id, 'accepted');
+  expect(await withdraw(b.user)).toBeNull();
+  expect(await status()).toBe('reserved');
+  expect(await withdraw(a.user)).toBe(seller);
+  expect(await status()).toBe('available');
+  await expect(withdraw(a.user)).rejects.toThrow('not_found');
+});
+
+it('끝난 양도는 수락할 수 없고, 판매자가 아니면 결정할 수 없다', async () => {
+  const { seller, transfer, interest, decide } = await createTransfer();
+  const a = await interest('첫째');
+  await expect(decide(a.id, 'accepted', a.user)).rejects.toThrow('not_found');
+  expect(await db.as(a.user, `update public.transfer_interests set status = 'accepted' where id = $1 returning id`, [a.id])).toEqual([]);
+  await db.as(seller, `update public.court_transfers set status = 'completed' where id = $1`, [transfer]);
+  await expect(decide(a.id, 'accepted')).rejects.toThrow('not_open');
+});
+
+it('스스로 수락된 상태로 관심을 표시할 수 없다', async () => {
+  const { transfer } = await createTransfer();
+  const cheat = await db.member('꼼수');
+  await expect(db.as(cheat, `insert into public.transfer_interests (transfer_id, buyer_id, status) values ($1, $2, 'accepted')`, [transfer, cheat]))
+    .rejects.toThrow('row-level security');
+});
+
+it('거절한 사람을 다시 결정할 수 없고, 끝난 양도는 수락 취소나 철회로 다시 열리지 않는다', async () => {
+  const { seller, transfer, interest, decide, withdraw, status } = await createTransfer();
+  const [a, b] = [await interest('첫째'), await interest('둘째')];
+  await decide(b.id, 'rejected');
+  await expect(decide(b.id, 'accepted')).rejects.toThrow('decided');
+  await decide(a.id, 'accepted');
+  await db.as(seller, `update public.court_transfers set status = 'completed' where id = $1`, [transfer]);
+  await expect(decide(a.id, 'rejected')).rejects.toThrow('not_open');
+  expect(await withdraw(a.user)).toBeNull();
+  expect(await status()).toBe('completed');
+});

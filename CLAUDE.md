@@ -313,6 +313,8 @@ All tables use Row Level Security (RLS). Storage buckets: `review-images` for re
 | `set_member_name()` (trigger) | Forces the owner's nickname on matching/transfer posts and applications, and refuses an owner change |
 | `get_heatmap_data()` | Day-of-week × time-slot booking rate for heatmap |
 
+Database rules are tested in `supabase/tests/` (part of `npm run test:run`): `setupTestDb()` runs `schema.sql` and every migration in an in-memory Postgres 17 (PGlite, pinned to 0.3.x to match production) and lets a test act as a member, anon or the server. Add a test there with every migration that changes a function, trigger, policy or grant. It has one connection, so simultaneous requests cannot be tested.
+
 Schema is maintained in two places:
 - `supabase/schema.sql` — Base schema (may lag behind migrations)
 - `supabase/migrations/` — Incremental changes (source of truth for recent additions)

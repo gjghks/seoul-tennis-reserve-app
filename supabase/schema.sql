@@ -19,6 +19,22 @@ create policy "Users can view their own data" on public.users
 create policy "Users can update their own data" on public.users
   for update using (auth.uid() = id);
 
+-- Sign-up: every auth user gets a public profile row
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+as $$
+begin
+  insert into public.users (id, email)
+  values (new.id, new.email);
+  return new;
+end;
+$$;
+
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function public.handle_new_user();
+
 -- Reviews table for tennis court reviews
 create table public.reviews (
   id uuid default uuid_generate_v4() primary key,
