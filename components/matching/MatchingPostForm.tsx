@@ -8,6 +8,7 @@ import { DISTRICTS } from '@/lib/constants/districts';
 import { MATCH_TYPE_OPTIONS } from '@/lib/constants/tennis';
 import { MATCH_SKILL_FILTER_OPTIONS, PARTICIPANTS_OPTIONS } from '@/lib/constants/matching';
 import { getKSTDateString } from '@/lib/date';
+import { endTimeAfterStartChange } from '@/lib/playTime';
 import { useRefreshLists } from '@/lib/hooks/useRefreshLists';
 
 export default function MatchingPostForm() {
@@ -22,6 +23,7 @@ export default function MatchingPostForm() {
   const [playDate, setPlayDate] = useState(() => getKSTDateString());
   const [playTimeStart, setPlayTimeStart] = useState('09:00');
   const [playTimeEnd, setPlayTimeEnd] = useState('11:00');
+  const [endChosen, setEndChosen] = useState(false);
   const [district, setDistrict] = useState(DISTRICTS[0].nameKo);
   const [courtName, setCourtName] = useState('');
   const [matchType, setMatchType] = useState<string>(MATCH_TYPE_OPTIONS[0].value);
@@ -146,13 +148,18 @@ export default function MatchingPostForm() {
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label htmlFor="playTimeStart" className={labelClass}>시작 시간 <span className="text-red-500">*</span></label>
-              <select id="playTimeStart" value={playTimeStart} onChange={(e) => setPlayTimeStart(e.target.value)} className={inputClass} required>
+              <select id="playTimeStart" value={playTimeStart} onChange={(e) => {
+                  setPlayTimeStart(e.target.value);
+                  const end = endTimeAfterStartChange(e.target.value, playTimeEnd, endChosen);
+                  if (end !== playTimeEnd) setEndChosen(false);
+                  setPlayTimeEnd(end);
+                }} className={inputClass} required>
                 {TIME_OPTIONS.map(t => <option key={t} value={t}>{t}</option>)}
               </select>
             </div>
             <div>
               <label htmlFor="playTimeEnd" className={labelClass}>종료 시간</label>
-              <select id="playTimeEnd" value={playTimeEnd} onChange={(e) => setPlayTimeEnd(e.target.value)} className={inputClass}>
+              <select id="playTimeEnd" value={playTimeEnd} onChange={(e) => { setPlayTimeEnd(e.target.value); setEndChosen(true); }} className={inputClass}>
                 <option value="">선택 안함</option>
                 {TIME_OPTIONS.map(t => <option key={t} value={t}>{t}</option>)}
               </select>
@@ -296,7 +303,7 @@ export default function MatchingPostForm() {
             onChange={(e) => setDescription(e.target.value)}
             placeholder="추가적인 설명이나 조건을 적어주세요. (연락처, 계좌 등 개인정보는 위 연락처 필드를 이용해주세요)"
             className={cn(inputClass, 'min-h-[120px] resize-y')}
-            maxLength={1000}
+            maxLength={500}
           />
         </div>
       </div>

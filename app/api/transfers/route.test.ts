@@ -28,3 +28,12 @@ it.each([[undefined], [null], [''], ['  ']])('refuses a new transfer without a c
   expect(res.status).toBe(400);
   expect(await res.json()).toEqual({ error: '연락처를 입력해주세요.' });
 });
+
+it('refuses a new transfer that ends before it starts', async () => {
+  const res = await POST(new NextRequest('http://localhost/api/transfers', {
+    method: 'POST',
+    body: JSON.stringify({ title: '양도합니다', court_name: '코트', district: '중구', play_date: '2999-01-01', play_time_start: '14:00', play_time_end: '11:00', contact_info: 'id' }),
+  }));
+  expect(res.status).toBe(400);
+  expect(await res.json()).toEqual({ error: '종료 시간을 시작 시간 뒤로 골라주세요.' });
+});

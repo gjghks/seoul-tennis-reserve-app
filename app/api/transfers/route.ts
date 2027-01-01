@@ -5,6 +5,7 @@ import { requireNickname } from '@/lib/nickname';
 import { TRANSFER_COLUMNS, TRANSFER_PAGE_SIZE, VALID_TRANSFER_STATUSES } from '@/lib/constants/transfers';
 import { parseContact, writeContact } from '@/lib/postContacts';
 import { getKSTDateString } from '@/lib/date';
+import { isPlayTimeRange } from '@/lib/playTime';
 import type { TransferStatus } from '@/lib/constants/transfers';
 
 const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 15 });
@@ -134,6 +135,10 @@ export async function POST(request: NextRequest) {
 
     if (String(play_date) < getKSTDateString()) {
       return NextResponse.json({ error: '지난 날짜로는 글을 올릴 수 없습니다.' }, { status: 400 });
+    }
+
+    if (play_time_end && !isPlayTimeRange(play_time_start, play_time_end)) {
+      return NextResponse.json({ error: '종료 시간을 시작 시간 뒤로 골라주세요.' }, { status: 400 });
     }
 
     if (typeof title !== 'string' || title.length < 2 || title.length > 100) {

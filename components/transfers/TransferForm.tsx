@@ -129,6 +129,7 @@ export default function TransferForm() {
               </label>
               <input
                 id="title"
+                maxLength={100}
                 name="title"
                 type="text"
                 required
@@ -388,6 +389,7 @@ export default function TransferForm() {
               </label>
               <textarea
                 id="description"
+                maxLength={500}
                 name="description"
                 rows={5}
                 placeholder="코트 종류, 거래 방식 등 필요한 내용을 적어주세요."

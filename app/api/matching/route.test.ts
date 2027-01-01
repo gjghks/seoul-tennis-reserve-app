@@ -38,3 +38,14 @@ it('refuses a new post for a day that has already passed in KST', async () => {
   expect(res.status).toBe(400);
   expect(await res.json()).toEqual({ error: '지난 날짜로는 글을 올릴 수 없습니다.' });
 });
+
+it('refuses a new post that ends before it starts', async () => {
+  getUser.mockResolvedValueOnce({ data: { user: { id: 'me' } }, error: null });
+  const { POST } = await import('./route');
+  const res = await POST(new NextRequest('http://localhost/api/matching', {
+    method: 'POST',
+    body: JSON.stringify({ play_date: '2999-01-01', play_time_start: '14:00:00', play_time_end: '11:00:00', court_name: '코트', district: '중구', match_type: 'singles', title: '한 게임' }),
+  }));
+  expect(res.status).toBe(400);
+  expect(await res.json()).toEqual({ error: '종료 시간을 시작 시간 뒤로 골라주세요.' });
+});
