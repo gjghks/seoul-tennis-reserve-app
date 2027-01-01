@@ -74,5 +74,5 @@ it('shows that a retry is running', async () => {
   show();
   await screen.findByRole('alert');
   fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
-  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  await screen.findByRole('button', { name: '다시 시도 중' });
 });

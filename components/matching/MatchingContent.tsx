@@ -8,6 +8,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useMatchingPosts } from '@/lib/hooks/useMatchingPosts';
 import MatchingPostCard from '@/components/matching/MatchingPostCard';
 import Skeleton from '@/components/ui/Skeleton';
+import ListLoadError from '@/components/ui/ListLoadError';
+import { useReturnToFirstPage } from '@/lib/hooks/useReturnToFirstPage';
 import { DISTRICTS } from '@/lib/constants/districts';
 import { MatchType, MATCH_TYPE_OPTIONS } from '@/lib/constants/tennis';
 import { VALID_POST_STATUSES, MATCH_POST_STATUS_LABELS, MatchPostStatus } from '@/lib/constants/matching';
@@ -26,14 +28,16 @@ export default function MatchingContent() {
   const [myMode, setMyMode] = useState(false);
   const [exampleOpen, setExampleOpen] = useState(false);
 
-  const { posts, total, isLoading, error, mutate } = useMatchingPosts({
+  const { posts, total, isLoading, isValidating, error, mutate } = useMatchingPosts({
     limit: PAGE_SIZE,
     offset,
     my: myMode || undefined,
     district: myMode ? undefined : (district || undefined),
     matchType: myMode ? undefined : ((matchType as MatchType) || undefined),
-    status: myMode ? undefined : ((status as MatchPostStatus) || undefined),
+    status: myMode ? undefined : (status as MatchPostStatus | 'all'),
   });
+
+  useReturnToFirstPage({ offset, setOffset, isEmpty: !isLoading && !isValidating && !error && posts.length === 0, mutate });
 
   const totalPages = Math.ceil(total / PAGE_SIZE);
   const currentPage = Math.floor(offset / PAGE_SIZE) + 1;
@@ -168,7 +172,7 @@ export default function MatchingContent() {
               )
             )}
           >
-            <option value="">모든 상태</option>
+            <option value="all">모든 상태 (취소 제외)</option>
             {VALID_POST_STATUSES.map(s => (
               <option key={s} value={s}>{MATCH_POST_STATUS_LABELS[s]}</option>
             ))}
@@ -275,15 +279,11 @@ export default function MatchingContent() {
           </div>
         </div>
 
-        {error ? (
-          <div className={cn(
-            'text-center py-12',
-            themeClass('bg-white dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8]', 'bg-white dark:bg-slate-800 rounded-2xl border border-gray-100 dark:border-slate-700')
-          )}>
-            <div className={cn('text-lg mb-2', themeClass('font-black text-black dark:text-slate-100', 'font-bold text-gray-900 dark:text-slate-100'))}>오류가 발생했습니다</div>
-            <p className={themeClass('text-black/60 font-bold dark:text-slate-400', 'text-gray-500 dark:text-slate-400')}>{error.message}</p>
-          </div>
-        ) : isLoading ? (
+        {error && !isLoading && (
+          <ListLoadError what="매칭 글" hasList={posts.length > 0} isRetrying={isValidating} onRetry={handleRefresh} onFirstPage={offset > 0 ? () => setOffset(0) : undefined} />
+        )}
+
+        {isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {[1, 2, 3, 4, 5, 6].map((i) => (
               <div key={i} className={cn(
@@ -300,7 +300,7 @@ export default function MatchingContent() {
               </div>
             ))}
           </div>
-        ) : posts.length === 0 ? (
+        ) : posts.length === 0 ? !error && (
           <div className={cn(
             'text-center py-16',
             themeClass('bg-white dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8]', 'bg-white dark:bg-slate-800 rounded-2xl border border-gray-100 dark:border-slate-700 shadow-sm')

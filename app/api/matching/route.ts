@@ -1,3 +1,4 @@
+import { PAGE_BEYOND_END } from '@/lib/postgrest';
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabaseServer';
 import { createRateLimiter } from '@/lib/rateLimit';
@@ -19,7 +20,7 @@ export async function GET(request: NextRequest) {
   const district = searchParams.get('district');
   const matchType = searchParams.get('match_type');
   const date = searchParams.get('date');
-  const status = (searchParams.get('status') || 'open') as MatchPostStatus;
+  const status = (searchParams.get('status') || 'open') as MatchPostStatus | 'all';
   const myPosts = searchParams.get('my') === 'true';
   const limitParam = searchParams.get('limit');
   const offsetParam = searchParams.get('offset');
@@ -52,6 +53,7 @@ export async function GET(request: NextRequest) {
 
     const { data, count, error } = await myQuery.range(offset, offset + limit - 1);
 
+    if (error?.code === PAGE_BEYOND_END) return NextResponse.json({ posts: [], total: 0 });
     if (error) {
       console.error('Error fetching my match posts:', error);
       return NextResponse.json({ error: '내 매칭을 불러오는데 실패했습니다.' }, { status: 500 });
@@ -72,8 +74,11 @@ export async function GET(request: NextRequest) {
     .order('play_date', { ascending: true })
     .order('play_time_start', { ascending: true });
 
-  if (VALID_POST_STATUSES.includes(status)) {
+  if (status !== 'all' && VALID_POST_STATUSES.includes(status)) {
     query = query.eq('status', status);
+  } else {
+    // 모든 상태: 취소된 글은 고를 때만 보여준다.
+    query = query.neq('status', 'cancelled');
   }
 
   if (district) {
@@ -89,6 +94,7 @@ export async function GET(request: NextRequest) {
 
   const { data, count, error } = await query.range(offset, offset + limit - 1);
 
+  if (error?.code === PAGE_BEYOND_END) return NextResponse.json({ posts: [], total: 0 });
   if (error) {
     console.error('Error fetching match posts:', error);
     return NextResponse.json(

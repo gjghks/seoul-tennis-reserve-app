@@ -10,6 +10,8 @@ import { DISTRICTS } from '@/lib/constants/districts';
 import { TRANSFER_PAGE_SIZE, type TransferStatus } from '@/lib/constants/transfers';
 import TransferCard from './TransferCard';
 import Skeleton from '@/components/ui/Skeleton';
+import ListLoadError from '@/components/ui/ListLoadError';
+import { useReturnToFirstPage } from '@/lib/hooks/useReturnToFirstPage';
 import ProfileGate from '@/components/profile/ProfileGate';
 
 export default function TransfersContent() {
@@ -29,8 +31,7 @@ export default function TransfersContent() {
     my: myMode || undefined,
   });
 
-  // 마지막 글이 지워져 지금 쪽이 비면 첫 쪽으로 돌아간다.
-  if (!isLoading && !isValidating && !error && offset > 0 && transfers.length === 0) setOffset(0);
+  useReturnToFirstPage({ offset, setOffset, isEmpty: !isLoading && !isValidating && !error && transfers.length === 0, mutate });
 
   const currentPage = offset / TRANSFER_PAGE_SIZE + 1;
   const totalPages = Math.ceil(total / TRANSFER_PAGE_SIZE);
@@ -286,20 +287,16 @@ export default function TransfersContent() {
               </div>
             </div>
 
+            {error && !isLoading && (
+              <ListLoadError what="양도 글" hasList={transfers.length > 0} isRetrying={isValidating} onRetry={handleRefresh} onFirstPage={offset > 0 ? () => setOffset(0) : undefined} />
+            )}
             {isLoading ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {[1, 2, 3, 4].map((i) => (
                   <Skeleton key={i} className="h-40 rounded-xl" />
                 ))}
               </div>
-            ) : error ? (
-              <div className="py-20 text-center" role="alert">
-                <h3 className={cn('text-lg font-bold mb-2', themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100'))}>
-                  {error.message}
-                </h3>
-                <button type="button" onClick={handleRefresh} className={pageButtonClass}>다시 시도</button>
-              </div>
-            ) : transfers.length === 0 ? (
+            ) : transfers.length === 0 ? !error && (
               <div className="py-20 text-center">
                 <div className="text-4xl mb-4">🎾</div>
                 <h3 className={cn('text-lg font-bold mb-2', themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100'))}>
@@ -317,7 +314,7 @@ export default function TransfersContent() {
               </div>
             )}
 
-            {!error && totalPages > 1 && (
+            {totalPages > 1 && (
               <div className="flex justify-center items-center gap-4 py-8">
                 <button type="button" onClick={() => setOffset(offset - TRANSFER_PAGE_SIZE)} disabled={currentPage === 1} className={pageButtonClass}>
                   이전

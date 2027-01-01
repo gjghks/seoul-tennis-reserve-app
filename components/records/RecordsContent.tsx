@@ -10,6 +10,8 @@ import RecordCard from '@/components/records/RecordCard';
 import RecordStats from '@/components/records/RecordStats';
 import EmptyRecords from '@/components/records/EmptyRecords';
 import Skeleton from '@/components/ui/Skeleton';
+import ListLoadError from '@/components/ui/ListLoadError';
+import { useReturnToFirstPage } from '@/lib/hooks/useReturnToFirstPage';
 
 const PAGE_SIZE = 20;
 
@@ -17,7 +19,9 @@ export default function RecordsContent() {
   const themeClass = useThemeClass();
   const { isNeoBrutalism } = useTheme();
   const [offset, setOffset] = useState(0);
-  const { records, total, isLoading, error, mutate } = useGameRecords({ limit: PAGE_SIZE, offset });
+  const { records, total, isLoading, isValidating, error, mutate } = useGameRecords({ limit: PAGE_SIZE, offset });
+
+  useReturnToFirstPage({ offset, setOffset, isEmpty: !isLoading && !isValidating && !error && records.length === 0, mutate });
 
   const totalPages = Math.ceil(total / PAGE_SIZE);
   const currentPage = Math.floor(offset / PAGE_SIZE) + 1;
@@ -91,23 +95,14 @@ export default function RecordsContent() {
             <RecordStats />
           </div>
 
+          {error && !isLoading && (
+            <ListLoadError what="경기 기록" hasList={records.length > 0} isRetrying={isValidating} onRetry={handleRefresh} onFirstPage={offset > 0 ? () => setOffset(0) : undefined} />
+          )}
           {isLoading ? (
             <div className="space-y-3">
               <Skeleton variant="card" height={112} count={3} className={themeClass('', '!rounded-xl')} />
             </div>
-          ) : error ? (
-            <div className={cn(
-              'p-8 text-center',
-              themeClass(
-                'bg-white dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] rounded-[5px]',
-                'bg-white dark:bg-slate-800 rounded-2xl border border-gray-100 dark:border-slate-800'
-              )
-            )}>
-              <p className={cn('mb-4', themeClass('text-red-600 dark:text-red-400 font-bold', 'text-red-500'))}>
-                기록을 불러오는데 실패했습니다.
-              </p>
-            </div>
-          ) : records.length === 0 ? (
+          ) : records.length === 0 ? !error && (
             <EmptyRecords />
           ) : (
             <>

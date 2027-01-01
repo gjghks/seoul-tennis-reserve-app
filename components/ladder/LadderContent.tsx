@@ -10,6 +10,8 @@ import { useEloHistory } from '@/lib/hooks/useEloHistory';
 import RankCard from '@/components/ladder/RankCard';
 import EloChart from '@/components/ladder/EloChart';
 import Skeleton from '@/components/ui/Skeleton';
+import ListLoadError from '@/components/ui/ListLoadError';
+import { useReturnToFirstPage } from '@/lib/hooks/useReturnToFirstPage';
 import { DISTRICTS } from '@/lib/constants/districts';
 import { LadderMatchType, LEADERBOARD_PAGE_SIZE, LeaderboardPlayer } from '@/lib/constants/ladder';
 import ProfileGate from '@/components/profile/ProfileGate';
@@ -22,12 +24,14 @@ export default function LadderContent() {
   const [district, setDistrict] = useState<string>('');
   const [offset, setOffset] = useState(0);
 
-  const { players, total, isLoading: leaderboardLoading, error, mutate: mutateLeaderboard } = useLeaderboard({
+  const { players, total, isLoading: leaderboardLoading, isValidating: leaderboardValidating, error, mutate: mutateLeaderboard } = useLeaderboard({
     matchType,
     district: district || undefined,
     limit: LEADERBOARD_PAGE_SIZE,
     offset,
   });
+
+  useReturnToFirstPage({ offset, setOffset, isEmpty: !leaderboardLoading && !leaderboardValidating && !error && players.length === 0, mutate: mutateLeaderboard });
 
   const { profile, isLoading: profileLoading, mutate: mutateProfile } = useLadderProfile({
     enabled: !!user,
@@ -241,15 +245,10 @@ export default function LadderContent() {
         </div>
 
         <div>
-          {error ? (
-            <div className={cn(
-              'text-center py-12',
-              themeClass('bg-white dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8]', 'bg-white dark:bg-slate-800 rounded-2xl border border-gray-100 dark:border-slate-700')
-            )}>
-              <div className={cn('text-lg mb-2', themeClass('font-black text-black dark:text-slate-100', 'font-bold text-gray-900 dark:text-slate-100'))}>오류가 발생했습니다</div>
-              <p className={themeClass('text-black/60 font-bold dark:text-slate-400', 'text-gray-500 dark:text-slate-400')}>{error.message}</p>
-            </div>
-          ) : leaderboardLoading ? (
+          {error && !leaderboardLoading && (
+            <ListLoadError what="랭킹" hasList={players.length > 0} isRetrying={leaderboardValidating} onRetry={() => { void mutateLeaderboard(); }} onFirstPage={offset > 0 ? () => setOffset(0) : undefined} />
+          )}
+          {leaderboardLoading ? (
             <div className="flex flex-col gap-3">
               {[1, 2, 3, 4, 5].map((i) => (
                 <div key={i} className={cn(
@@ -269,7 +268,7 @@ export default function LadderContent() {
                 </div>
               ))}
             </div>
-          ) : players.length === 0 ? (
+          ) : players.length === 0 ? !error && (
             <div className={cn(
               'text-center py-16',
               themeClass('bg-white dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8]', 'bg-white dark:bg-slate-800 rounded-2xl border border-gray-100 dark:border-slate-700 shadow-sm')

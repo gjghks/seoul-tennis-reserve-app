@@ -10,7 +10,7 @@ vi.mock('@/lib/supabaseServer', () => ({
   createServerSupabaseClient: async () => ({ from, rpc, auth: { getUser: async () => ({ data: { user: { id: 'me' } }, error: null }) } }),
 }));
 
-import { POST } from './route';
+import { GET, POST } from './route';
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -33,4 +33,17 @@ it('only saves the record and leaves the ladder rating to the database', async (
   expect(from.mock.calls).toEqual([['game_records']]);
   expect(insert.mock.calls[0][0][0]).not.toHaveProperty('ladder_rated');
   expect(rpc).not.toHaveBeenCalled();
+});
+
+it.each([
+  ['PGRST103', 200, { records: [], total: 0 }],
+  ['08006', 500, { error: '기록을 불러오는데 실패했습니다.' }],
+])('목록 조회 오류 %s', async (code, status, body) => {
+  const query: Record<string, unknown> = {};
+  for (const m of ['select', 'eq', 'order']) query[m] = () => query;
+  query.range = async () => ({ data: null, count: null, error: { code, message: 'x' } });
+  from.mockReturnValue(query);
+  const res = await GET(new NextRequest('http://localhost/api/records?offset=40'));
+  expect(res.status).toBe(status);
+  expect(await res.json()).toEqual(body);
 });

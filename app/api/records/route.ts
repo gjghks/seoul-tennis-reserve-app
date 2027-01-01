@@ -1,3 +1,4 @@
+import { PAGE_BEYOND_END } from '@/lib/postgrest';
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabaseServer';
 import { createRateLimiter } from '@/lib/rateLimit';
@@ -55,6 +56,7 @@ export async function GET(request: NextRequest) {
 
   const { data, count, error } = await query.range(offset, offset + limit - 1);
 
+  if (error?.code === PAGE_BEYOND_END) return NextResponse.json({ records: [], total: 0 });
   if (error) {
     console.error('Error fetching records:', error);
     return NextResponse.json(

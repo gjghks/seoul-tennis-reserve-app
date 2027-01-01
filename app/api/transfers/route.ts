@@ -1,3 +1,4 @@
+import { PAGE_BEYOND_END } from '@/lib/postgrest';
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabaseServer';
 import { createRateLimiter } from '@/lib/rateLimit';
@@ -11,7 +12,6 @@ import type { TransferStatus } from '@/lib/constants/transfers';
 const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 15 });
 
 /** 그사이 글이 줄어 요청한 쪽이 없을 때 PostgREST가 주는 오류. 화면은 빈 목록을 받으면 첫 쪽으로 돌아간다. */
-const PAGE_BEYOND_END = 'PGRST103';
 
 export async function GET(request: NextRequest) {
   const supabase = await createServerSupabaseClient();
