@@ -1,6 +1,7 @@
 import React from 'react';
 import { ContentItem } from './types';
 import { highlight } from './highlight';
+import TableRenderer from './TableRenderer';
 
 const formatPenaltyText = (text: string): React.ReactNode => {
   const hasPenaltyPattern = /\d차\s*위반시\s*:/.test(text) && text.length > 200;
@@ -67,6 +68,14 @@ function ContentItemComponent({ item, idx }: { item: ContentItem; idx: number })
   const indentClass = item.indent === 2 ? 'ml-6' : item.indent === 1 ? 'ml-3' : '';
   const itemKey = `${item.type}-${item.text}-${item.indent}-${idx}`;
   
+  if (item.type === 'table' && item.rows) {
+    return (
+      <li key={itemKey} className="mb-4 list-none">
+        <TableRenderer rows={item.rows} />
+      </li>
+    );
+  }
+
   if (item.type === 'heading') {
     return (
       <li key={itemKey} className="mt-4 mb-2 first:mt-0 list-none" role="presentation">

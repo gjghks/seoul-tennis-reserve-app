@@ -28,6 +28,9 @@ export const INFO_PATTERN = /(운영시간\s*:|이용요금\s*:|조명시설\s*:
 export const NUMBERED_KEYWORDS = '결제|이용요금|예약|환불|주의|안내|노쇼|양도|이용질서|대기자|부정|안전|오픈|원칙|제도|금지|규정|정리|사용료|매일';
 export const STRUCTURED_HEADING_PATTERN = new RegExp(`^\\d+\\.\\s*(${NUMBERED_KEYWORDS})(?:\\s|$|\\()`);
 
+/** '4. 예약자 본인 이용 원칙 (양도 금지)'처럼 번호로 시작해 안내·원칙 등으로 끝나는 짧은 제목. */
+export const NUMBERED_TITLE_PATTERN = /^\d{1,2}\.\s*[^.:]{2,40}(안내|원칙|규정|제도)(\s*\([^)]*\))?$/;
+
 export const CAUTION_SUBHEADING_PATTERNS = [
   /^코트\s*(?:이용\s*)?(?:예약\s*)?(?:질서\s*)?관련$/,
   /^유의사항$/,

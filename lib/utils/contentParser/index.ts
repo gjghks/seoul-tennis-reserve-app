@@ -1,7 +1,6 @@
 export { restoreHtmlTags, isHtmlRenderingReliable, getSanitizedHtml } from './htmlUtils';
-export { parseTabTable } from './tableParser';
 export { parseContent } from './contentParser';
-export { mergeToTargetCount, cleanupTagRemnants, extractTitle } from './textUtils';
+export { cleanupTagRemnants, extractTitle } from './textUtils';
 export {
   SECTION_KEYWORDS,
   TEXT_HEADER_PATTERN,

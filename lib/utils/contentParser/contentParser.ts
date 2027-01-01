@@ -5,6 +5,7 @@ import {
   INFO_PATTERN,
   NUMBERED_KEYWORDS,
   STRUCTURED_HEADING_PATTERN,
+  NUMBERED_TITLE_PATTERN,
   CAUTION_SUBHEADING_PATTERNS,
   STRUCTURED_SUBHEADING_PATTERNS,
   FEE_KEYWORDS,
@@ -12,7 +13,38 @@ import {
   INLINE_HEADING_PATTERN
 } from './constants';
 import { cleanupTagRemnants, extractTitle } from './textUtils';
-import { parseTabTable } from './tableParser';
+import { extractTables, tableAt } from './tableItems';
+
+/** 제목을 찾지 못한 부분과 긴 문장에 붙이는 제목. */
+const GENERIC_TITLE = '이용 안내';
+
+const lettersOf = (text: string) => text.replace(/[^가-힣a-zA-Z0-9]/g, '');
+
+/** 안내문을 꾸미려고 앞뒤에 붙인 기호를 뗀다. */
+const stripDecoration = (line: string) => line.replace(/^[◆■●◈◇]\s*/, '').replace(/\s*[◆■●◈◇]$/, '').trim();
+
+/** '이용 관련 안내'처럼 그 자체로는 알려 주는 것이 없는 제목 줄. */
+const BARE_HEADING =
+  /^([가-힣]{0,20}(테니스장|공원|센터))?((코트|이용|사용|예약|운영|준수|유의|주의|사항|관련|안내|시|및))+$/;
+const isBareHeading = (line: string) =>
+  line.length <= 60 && !/[\d:※]/.test(line) && BARE_HEADING.test(stripDecoration(line.trim()).replace(/\s+/g, ''));
+
+/** '4. 예약자 본인 이용 원칙' 같은 번호 제목인지 본다. 번호 붙은 규칙 문장과 '사용료 : 무료' 같은 값은 제목이 아니다. */
+const isNumberedHeading = (line: string) =>
+  (STRUCTURED_HEADING_PATTERN.test(line) || NUMBERED_TITLE_PATTERN.test(line)) && !/[다오요]\.?$/.test(line) && !/:\s*\S/.test(line);
+
+const toLooseItem = (line: string): ContentItem =>
+  line.startsWith('※')
+    ? { type: 'warning', text: line.replace(/^※\s*/, ''), indent: 0 }
+    : { type: 'text', text: stripDecoration(line), indent: 0 };
+
+/** 제목으로 쓰기엔 긴 줄을 짧은 제목과 내용으로 나눈다. */
+const splitLongTitle = (line: string): { title: string; content: string } => {
+  const bracketed = line.match(/^[[【〈]\s*([^\]】〉]{2,40}?)\s*[\]】〉]\s*(.+)$/);
+  return bracketed
+    ? { title: bracketed[1], content: bracketed[2] }
+    : { title: GENERIC_TITLE, content: line.replace(/^[○◎□▢★☆▶]\s*/, '') };
+};
 
 const parseFacilityInfo = (text: string): ContentSection[] | null => {
   const hasTabIndentedContent = text.split('\n').some(l => /^\t[^\t]/.test(l) && l.trim());
@@ -37,7 +69,7 @@ const parseFacilityInfo = (text: string): ContentSection[] | null => {
   const feeTypes: FeeInfo[] = [];
   const infoCards: InfoCard[] = [];
   const notes: string[] = [];
-  let refundTable: string[][] | null = null;
+  let refundItems: ContentItem[] = [];
   
   let currentHeader = '';
   let currentUnit = '';
@@ -61,8 +93,7 @@ const parseFacilityInfo = (text: string): ContentSection[] | null => {
     }
     
     if (/환불\s*규정/.test(trimmed)) {
-      const tableContent = lines.slice(i + 1).join('\n');
-      refundTable = parseTabTable(tableContent, '환불 규정');
+      refundItems = parseStructuredContent(lines.slice(i + 1).join('\n'), false);
       break;
     }
     
@@ -115,7 +146,12 @@ const parseFacilityInfo = (text: string): ContentSection[] | null => {
     if (isFeeHeader) {
       const weekday = currentItems.find(item => /평일/.test(item))?.replace(/^\-\s*/, '') || '';
       const weekend = currentItems.find(item => /야간|주말|공휴일/.test(item))?.replace(/^\-\s*/, '') || '';
-      feeTypes.push({ type: currentHeader, unit: currentUnit, weekday, weekend });
+      const lighting = currentItems.find(item => /원$/.test(item) && !/평일|야간|주말/.test(item))?.replace(/^\-\s*/, '') || '';
+      if (currentHeader.includes('조명료')) {
+        feeTypes.push({ type: '조명료', unit: currentUnit, weekday: lighting || weekday, weekend: '' });
+      } else {
+        feeTypes.push({ type: currentHeader, unit: currentUnit, weekday, weekend });
+      }
     } else if (isInfoHeader) {
       infoCards.push({ label: currentHeader, items: currentItems.map(item => item.replace(/^\-\s*/, '')) });
     }
@@ -151,11 +187,11 @@ const parseFacilityInfo = (text: string): ContentSection[] | null => {
     });
   }
   
-  if (refundTable && refundTable.length > 0) {
+  if (refundItems.length > 0) {
     result.push({
       title: '환불 규정',
-      items: [],
-      table: refundTable
+      items: refundItems,
+      table: null
     });
   }
   
@@ -163,7 +199,7 @@ const parseFacilityInfo = (text: string): ContentSection[] | null => {
 };
 
 const parseStructuredContent = (text: string, isMainContent: boolean, skipTitle?: string): ContentItem[] => {
-  const rawLines = text.split('\n');
+  const { lines: rawLines, tables } = extractTables(text.split('\n'));
   const expandedLines: string[] = [];
   
   for (const line of rawLines) {
@@ -201,16 +237,20 @@ const parseStructuredContent = (text: string, isMainContent: boolean, skipTitle?
   let lastWasBullet = false;
   
   for (const line of expandedLines) {
+    const tableEntry = tableAt(line, tables);
+    if (tableEntry) {
+      items.push(tableEntry);
+      continue;
+    }
     const trimmedText = line.trim();
     if (!trimmedText || trimmedText.length < 2) continue;
-    if (line.startsWith('\t\t\t')) continue;
-    if (skipTitle && trimmedText.includes(skipTitle)) continue;
+    if (skipTitle && lettersOf(trimmedText) === lettersOf(skipTitle)) continue;
     
     let cleanLine = trimmedText;
     let indent = 0;
     let itemType: ContentItem['type'] = 'text';
     
-    const isHeading = (isMainContent && STRUCTURED_HEADING_PATTERN.test(trimmedText)) ||
+    const isHeading = (isMainContent && isNumberedHeading(trimmedText)) ||
                       (!isMainContent && STRUCTURED_SUBHEADING_PATTERNS.some(p => p.test(trimmedText.replace(/^◈\s*/, ''))));
     
     const isNumberedItem = /^\d+\.(?:\s|[가-힣])/.test(trimmedText);
@@ -303,14 +343,68 @@ const parseStructuredContent = (text: string, isMainContent: boolean, skipTitle?
   return items;
 };
 
-export const parseContent = (content: string): { sections: ContentSection[]; standaloneTables: string[][][] } => {
+type ParsedContent = { sections: ContentSection[]; standaloneTables: string[][][] };
+
+/** 보여줄 글을 조각별 글자로 바꾼다. 조각 사이는 '|'로 나눈다. */
+const shownPieces = (section: ContentSection) =>
+  [
+    `${section.title}${section.items[0]?.text ?? ''}`,
+    section.title,
+    ...section.items.flatMap((i) => [`${i.key ?? ''}${i.text}`, ...i.text.split(' · '), ...(i.rows ?? []).flat()]),
+    ...(section.table ?? []).flat(),
+    ...(section.infoCards ?? []).flatMap((c) => [c.label, ...c.items]),
+    ...(section.feeTable ?? []).flatMap((f) => [f.type, f.unit ?? '', f.weekday ?? '', f.weekend ?? '']),
+  ].map(lettersOf);
+
+/** 조각이 나뉘어 이어 봐야 하는 줄은 이 길이부터 이어서 찾는다. 짧은 줄은 우연히 겹칠 수 있다. */
+const LONG_ENOUGH_TO_JOIN = 12;
+
+/** 빠져도 되는 줄: 사업자 정보와 제목뿐인 줄. */
+const BUSINESS_INFO = /^[-•]?\s*(상호명?|대표자명?|사업장\s*주소|사업자\s*(등록\s*)?번호)\s*([-:\d]|$)/;
+const isOmittedOnPurpose = (line: string) =>
+  BUSINESS_INFO.test(line) || isBareHeading(line);
+
+/** 원문에 있는데 정리한 결과에는 없는 줄이 있는지 본다. 번호와 기호의 차이는 무시한다. */
+const losesText = (source: string, sections: ContentSection[]) => {
+  const pieces = sections.flatMap(shownPieces);
+  const separated = pieces.join('|');
+  const joined = pieces.join('');
+  return source.split('\n').some((raw) => {
+    const line = raw.trim();
+    const letters = lettersOf(line.replace(/^\(?\d{1,2}[.)](?!\d)\s*/, ''));
+    if (letters.length < 2 || isOmittedOnPurpose(line)) return false;
+    if (letters.length >= LONG_ENOUGH_TO_JOIN && joined.includes(letters)) return false;
+    // '3,000원'이 '13,000원'의 일부로 잘못 찾아지지 않게 숫자의 경계를 본다
+    for (let at = separated.indexOf(letters); at !== -1; at = separated.indexOf(letters, at + 1)) {
+      const cutsNumber =
+        (/^\d/.test(letters) && /\d/.test(separated[at - 1] ?? '')) ||
+        (/\d$/.test(letters) && /\d/.test(separated[at + letters.length] ?? ''));
+      if (!cutsNumber) return false;
+    }
+    return true;
+  });
+};
+
+export const parseContent = (content: string): ParsedContent => {
+  const { parsed, mainText, cautionText } = parseByFormat(content);
+  if (!losesText(`${mainText}\n${cautionText}`, parsed.sections)) return parsed;
+
+  // 원문의 모양이 예상과 달라 빠지는 줄이 있으면, 꾸미지 않고 원문 순서대로 모두 보여준다
+  const sections: ContentSection[] = [
+    { title: GENERIC_TITLE, items: parseStructuredContent(mainText, true), table: null },
+    { title: '주의사항', items: parseStructuredContent(cautionText, false), table: null },
+  ];
+  return { sections: sections.filter((s) => s.items.length > 0), standaloneTables: [] };
+};
+
+const parseByFormat = (content: string): { parsed: ParsedContent; mainText: string; cautionText: string } => {
   const sections: ContentSection[] = [];
   const standaloneTables: string[][][] = [];
 
   let cleanText = content
     .replace(/<!--\[data-hwpjson\][\s\S]*?-->/g, '')
     .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
-    .replace(/style\s+type="text\/css"[\s\S]*?\/style/gi, '')
+    .replace(/style\s+type="?text\/css"?(?:(?!style\s+type=)[\s\S])*?\/style/gi, '')
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<[^>]*>/g, '')
     .replace(/&nbsp;/g, ' ')
@@ -357,7 +451,7 @@ export const parseContent = (content: string): { sections: ContentSection[]; sta
       }
     }
     
-    return { sections, standaloneTables };
+    return { parsed: { sections, standaloneTables }, mainText: cleanText, cautionText: cautionContent };
   }
 
   const sectionParts = cleanText.split(SECTION_SPLIT_PATTERN);
@@ -374,6 +468,7 @@ export const parseContent = (content: string): { sections: ContentSection[]; sta
     const firstLine = nonEmptyLines[0].trim();
     
     let firstLineContent = '';
+    let titleIdx = 0;
     
     const hasMarker = /^[○◎□▢★☆◈◇〈【\[▶]/.test(firstLine) || /[◈◇〉】\]]$/.test(firstLine);
     
@@ -391,19 +486,29 @@ export const parseContent = (content: string): { sections: ContentSection[]; sta
           const extracted = extractTitle(line);
           titleLine = extracted.title;
           firstLineContent = extracted.content;
+          titleIdx = i;
           break;
         }
       }
-      if (!titleLine) return;
+      if (!titleLine) {
+        titleIdx = -1;
+      }
     }
     
-    if (!titleLine || titleLine.match(/^(공공시설|시설예약|상세내용|이\s*용\s*안\s*내|1\.|2\.|3\.)/)) return;
-    if (titleLine.length > 60) return;
+    if (titleLine.match(/^(공공시설|시설예약|상세내용)/)) return;
+    if (titleIdx >= 0 && titleLine.length > 60) {
+      ({ title: titleLine, content: firstLineContent } = splitLongTitle(nonEmptyLines[titleIdx].trim()));
+    }
 
-    const firstLineIdx = allLines.findIndex(l => l.trim() === nonEmptyLines[0].trim());
-    const contentLines = allLines.slice(firstLineIdx + 1);
-    
-    const table = parseTabTable(contentLines.join('\n'), titleLine);
+    // 제목보다 앞에 적혔거나 제목이 없는 문장은 한 줄씩 보여준다
+    const leadLines = titleIdx < 0 ? nonEmptyLines : nonEmptyLines.slice(0, titleIdx);
+    const leadItems = leadLines.every(isBareHeading) ? [] : parseStructuredContent(leadLines.join('\n'), true);
+    if (leadItems.length > 0) sections.push({ title: GENERIC_TITLE, items: leadItems, table: null });
+
+    if (titleIdx < 0) return;
+
+    const titleLineIdx = allLines.indexOf(nonEmptyLines[titleIdx]);
+    const { lines: contentLines, tables } = extractTables(allLines.slice(titleLineIdx + 1), titleLine);
 
     const mergedLines: string[] = [];
     for (const line of contentLines) {
@@ -414,7 +519,7 @@ export const parseContent = (content: string): { sections: ContentSection[]; sta
         continue;
       }
       
-      const isNewItem = /^[-◽▪※•*◦▷◈▶►└◇\[(]/.test(trimmed) || /^\d+[.)]\s/.test(trimmed) || /^예시\)/.test(trimmed);
+      const isNewItem = /^[-◽▪※•⦁■*◦▷◈▶►└◇\[(①-⑳]/.test(trimmed) || /^\d+[.)]\s/.test(trimmed) || /^예시\)/.test(trimmed);
       
       if (!isNewItem && mergedLines.length > 0 && !mergedLines[mergedLines.length - 1].startsWith('\t')) {
         mergedLines[mergedLines.length - 1] = mergedLines[mergedLines.length - 1] + ' ' + trimmed;
@@ -441,16 +546,20 @@ export const parseContent = (content: string): { sections: ContentSection[]; sta
     }
 
     const items: ContentItem[] = [];
-    const titleNormalized = titleLine.replace(/\s+/g, '');
+    const titleLetters = lettersOf(titleLine);
     let lastWasNumbered = false;
     
     if (firstLineContent) {
-      items.push({ type: 'text', text: firstLineContent, indent: 0 });
+      items.push(toLooseItem(firstLineContent));
     }
     
     expandedLines.forEach(line => {
+      const tableEntry = tableAt(line, tables);
+      if (tableEntry) {
+        items.push(tableEntry);
+        return;
+      }
       const tabCount = (line.match(/^\t+/) || [''])[0].length;
-      if (tabCount >= 3) return;
       
       const text = line.trim();
       if (!text) return;
@@ -462,15 +571,11 @@ export const parseContent = (content: string): { sections: ContentSection[]; sta
         /^대표자명?\s*[-:]?\s*$/.test(text) ||
         /^사업자\s*등록\s*번호\s*[-:]?\s*$/.test(text) ||
         /^사업장\s*주소\s*[-:]?\s*$/.test(text) ||
-        /^-\s*상호명/.test(text) ||
-        /^-\s*대표자/.test(text) ||
-        /^-\s*사업자/.test(text) ||
+        (text.startsWith('-') && BUSINESS_INFO.test(text)) ||
         text.length < 2;
       if (isGarbage) return;
       
-      const textNormalized = text.replace(/\s+/g, '');
-      if (textNormalized === titleNormalized || 
-          (titleNormalized.length > 3 && textNormalized.includes(titleNormalized))) return;
+      if (lettersOf(text) === titleLetters) return;
 
       let indent = tabCount > 0 ? 1 : 0;
       let cleanLine = text;
@@ -521,9 +626,9 @@ export const parseContent = (content: string): { sections: ContentSection[]; sta
       } else if (text.startsWith('▶') || text.startsWith('►')) {
         indent = lastWasNumbered ? 2 : 1;
         cleanLine = text.replace(/^[▶►]\s*/, '');
-      } else if (text.startsWith('•') || text.startsWith('◦') || text.startsWith('◇')) {
+      } else if (/^[•⦁◦◇]/.test(text)) {
         indent = lastWasNumbered ? 2 : 1;
-        cleanLine = text.replace(/^[•◦◇]\s*/, '');
+        cleanLine = text.replace(/^[•⦁◦◇]\s*/, '');
         if (/^예시\)/.test(cleanLine)) {
           indent = 2;
           itemType = 'subtext';
@@ -543,7 +648,8 @@ export const parseContent = (content: string): { sections: ContentSection[]; sta
       } else if (isParenthetical) {
         indent = 2;
         itemType = 'subtext';
-      } else if (text.match(/^◈.*◈$/)) {
+      } else if (text.match(/^(◈.*◈|■.*■)$/)) {
+        items.push({ type: 'heading', text: stripDecoration(text), indent: 0 });
         return;
       }
 
@@ -573,8 +679,12 @@ export const parseContent = (content: string): { sections: ContentSection[]; sta
       }
     });
 
-    if (items.length > 0 || table || titleLine) {
-      sections.push({ title: titleLine, items, table });
+    const isEmptyGeneric = items.length === 0 && /^이\s*용\s*안\s*내$/.test(titleLine);
+    const previous = sections[sections.length - 1];
+    if (titleLine === GENERIC_TITLE && previous?.title === GENERIC_TITLE) {
+      previous.items.push(...items);
+    } else if (!isEmptyGeneric) {
+      sections.push({ title: titleLine, items, table: null });
     }
   });
 
@@ -710,5 +820,5 @@ export const parseContent = (content: string): { sections: ContentSection[]; sta
     }
   }
 
-  return { sections, standaloneTables };
+  return { parsed: { sections, standaloneTables }, mainText: cleanText, cautionText: cautionContent };
 };
