@@ -3,16 +3,18 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
 let dbError: { message: string } | null = null;
+let application: { id: string; status: string } | null = null;
 vi.mock('@/lib/rateLimit', () => ({ createRateLimiter: () => async () => ({ success: true, resetTime: 0 }) }));
 vi.mock('@/lib/postContacts', () => ({ parseContact: () => ({ action: 'keep' }), writeContact: async () => {}, readContact: async () => null }));
 vi.mock('@/lib/supabaseServer', () => {
   const query: Record<string, unknown> = {};
   for (const m of ['select', 'eq', 'update']) query[m] = () => query;
   query.single = async () => ({ data: dbError ? null : { id: 'post-1' }, error: dbError });
+  query.maybeSingle = async () => ({ data: application, error: null });
   return { createServerSupabaseClient: async () => ({ from: () => query, auth: { getUser: async () => ({ data: { user: { id: 'me' } }, error: null }) } }) };
 });
 
-import { PUT } from './route';
+import { GET, PUT } from './route';
 
 const put = (extra: object) =>
   PUT(
@@ -25,6 +27,7 @@ const put = (extra: object) =>
 
 beforeEach(() => {
   dbError = null;
+  application = null;
 });
 
 it.each([
@@ -41,4 +44,10 @@ it.each([
 
 it('saves a status change', async () => {
   expect((await put({ status: 'closed' })).status).toBe(200);
+});
+
+it.each([[null, false], ['pending', true], ['accepted', true], ['rejected', true]])('tells the applicant their own status %s', async (status, has_applied) => {
+  application = status ? { id: 'a', status } : null;
+  const res = await GET(new NextRequest('http://localhost/api/matching/post-1'), { params: Promise.resolve({ id: 'post-1' }) });
+  expect((await res.json()).post).toMatchObject({ my_application_status: status, has_applied });
 });

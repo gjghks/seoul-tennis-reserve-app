@@ -69,6 +69,15 @@ export default function MatchingPostDetail({ id }: { id: string }) {
   const isFull = post.accepted_count >= post.max_participants;
   const isPast = post.play_date < getKSTDateString();
 
+  const myStatus = post.my_application_status;
+  const endedText = post.status === 'cancelled' ? '작성자가 모집을 취소했습니다.'
+    : post.status === 'completed' || isPast ? '이미 끝난 모집입니다.' : null;
+  const myResult = myStatus === 'accepted'
+    ? { title: '신청이 수락되었습니다', text: endedText ?? (post.contact_info ? '위 연락처로 작성자에게 연락해 보세요.' : '작성자가 아직 연락처를 남기지 않았습니다.') }
+    : myStatus === 'rejected'
+      ? { title: '신청이 거절되었습니다', text: '다른 모집글을 찾아보세요.' }
+      : { title: '이미 신청하셨습니다', text: endedText ?? '작성자가 수락하면 매칭이 성사됩니다.' };
+
   const { month, day, weekday } = getKSTComponents(post.play_date);
   const formattedDate = `${month}.${day}(${'일월화수목금토'[weekday]})`;
   const formatTime = (time: string) => time.substring(0, 5);
@@ -101,12 +110,13 @@ export default function MatchingPostDetail({ id }: { id: string }) {
   };
 
   const handleCancelApplication = async () => {
-    if (!confirm('정말 신청을 취소하시겠습니까?')) return;
+    const rejected = post.my_application_status === 'rejected';
+    if (!confirm(rejected ? '신청 기록을 삭제하시겠습니까?' : '정말 신청을 취소하시겠습니까?')) return;
     setIsApplying(true);
     try {
       const res = await fetch(`/api/matching/${id}/apply`, { method: 'DELETE' });
       if (!res.ok) throw new Error(await errorMessage(res, '취소에 실패했습니다.'));
-      showToast('신청이 취소되었습니다.', 'success');
+      showToast(rejected ? '신청 기록을 삭제했습니다.' : '신청이 취소되었습니다.', 'success');
     } catch (err) {
       showToast((err as Error).message, 'error');
     } finally {
@@ -323,7 +333,7 @@ export default function MatchingPostDetail({ id }: { id: string }) {
             </div>
           )}
 
-          {!post.contact_info && post.has_applied && !isAuthor && (
+          {myStatus === 'pending' && !endedText && !isAuthor && (
             <div className={cn('pt-6 border-t', themeClass('border-black dark:border-slate-700', 'border-gray-100 dark:border-slate-700'))}>
               <div className={cn(
                 'p-4 rounded-xl text-center',
@@ -433,11 +443,11 @@ export default function MatchingPostDetail({ id }: { id: string }) {
               'bg-white dark:bg-slate-800 rounded-2xl border border-gray-100 dark:border-slate-700 shadow-sm'
             )
           )}>
-            {post.has_applied ? (
+            {myStatus ? (
               <div className="text-center">
-                <div className={cn('text-xl mb-2', themeClass('font-black text-black dark:text-slate-100', 'font-bold text-gray-900 dark:text-slate-100'))}>이미 신청하셨습니다</div>
+                <div className={cn('text-xl mb-2', themeClass('font-black text-black dark:text-slate-100', 'font-bold text-gray-900 dark:text-slate-100'))}>{myResult.title}</div>
                 <p className={cn('mb-6', themeClass('text-black/60 font-bold dark:text-slate-400', 'text-gray-500 dark:text-slate-400'))}>
-                  작성자가 수락하면 매칭이 성사됩니다.
+                  {myResult.text}
                 </p>
                 <button
                   type="button"
@@ -451,7 +461,7 @@ export default function MatchingPostDetail({ id }: { id: string }) {
                     )
                   )}
                 >
-                  신청 취소
+                  {myStatus === 'rejected' ? '신청 기록 삭제' : '신청 취소'}
                 </button>
               </div>
             ) : post.status !== 'open' || isFull || isPast ? (

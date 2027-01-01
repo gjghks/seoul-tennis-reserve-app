@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabaseServer';
 import { createRateLimiter } from '@/lib/rateLimit';
 import { VALID_MATCH_TYPES } from '@/lib/constants/tennis';
-import { MATCH_POST_COLUMNS, VALID_MATCH_SKILL_FILTERS } from '@/lib/constants/matching';
+import { MATCH_POST_COLUMNS, VALID_MATCH_SKILL_FILTERS, type ApplicationStatus } from '@/lib/constants/matching';
 import { getKSTDateString } from '@/lib/date';
 import { parseContact, readContact, writeContact, type PostContact } from '@/lib/postContacts';
 
@@ -45,7 +45,7 @@ export async function GET(_: Request, context: RouteContext) {
 
   const { data: { user } } = await supabase.auth.getUser();
   let applications = null;
-  let hasApplied = false;
+  let myStatus: ApplicationStatus | null = null;
   let showContact = false;
 
   if (user) {
@@ -64,8 +64,8 @@ export async function GET(_: Request, context: RouteContext) {
         .eq('post_id', id)
         .eq('applicant_id', user.id)
         .maybeSingle();
-      hasApplied = !!myApp;
-      showContact = myApp?.status === 'accepted';
+      myStatus = myApp?.status ?? null;
+      showContact = myStatus === 'accepted';
     }
   }
 
@@ -84,7 +84,8 @@ export async function GET(_: Request, context: RouteContext) {
       ...post,
       contact_type: contact?.contact_type ?? null,
       contact_info: contact?.contact_info ?? null,
-      has_applied: hasApplied,
+      has_applied: myStatus !== null,
+      my_application_status: myStatus,
       applications,
     },
   });

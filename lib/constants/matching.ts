@@ -31,6 +31,8 @@ export interface MatchPost {
   created_at: string;
   updated_at: string;
   has_applied?: boolean;
+  /** 내 신청의 상태. 신청하지 않았으면 null. 상세 API만 보낸다. */
+  my_application_status?: ApplicationStatus | null;
   applications?: MatchApplication[];
 }
 
