@@ -1,12 +1,12 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 
-const m = vi.hoisted(() => ({ alerts: [] as unknown[], push: { isSubscribed: false, permission: 'granted', isLoading: false, subscribe: vi.fn(), unsubscribe: vi.fn() } }));
+const m = vi.hoisted(() => ({ alerts: [] as unknown[], push: { isSubscribed: false, permission: 'granted', isLoading: false, subscribe: vi.fn(), unsubscribe: vi.fn(), sendTest: vi.fn() }, showToast: vi.fn() }));
 vi.mock('@/lib/hooks/useAlertSettings', () => ({ useAlertSettings: () => ({ alerts: m.alerts, isLoading: false, removeAlert: vi.fn() }) }));
 vi.mock('@/lib/hooks/usePushSubscription', () => ({ usePushSubscription: () => m.push }));
 vi.mock('@/contexts/TennisDataContext', () => ({ useTennisData: () => ({ courts: [] }) }));
 vi.mock('@/contexts/ThemeContext', () => ({ useTheme: () => ({ isNeoBrutalism: false }) }));
-vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: vi.fn() }) }));
+vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: m.showToast }) }));
 vi.mock('@/lib/cn', () => ({ useThemeClass: () => (_: string, minimal: string) => minimal }));
 
 import AlertSettingsSection from './AlertSettingsSection';
@@ -25,4 +25,36 @@ it.each([
   render(<AlertSettingsSection />);
   if (message) expect(screen.getByRole('status').textContent).toMatch(message);
   else expect(screen.queryByRole('status')).toBeNull();
+});
+
+it('시험 알림 버튼은 이 기기의 알림이 켜져 있을 때만 보인다', () => {
+  m.alerts = [];
+  Object.assign(m.push, { isSubscribed: false, permission: 'granted' });
+  const { unmount } = render(<AlertSettingsSection />);
+  expect(screen.queryByRole('button', { name: '시험 알림' })).toBeNull();
+  unmount();
+  Object.assign(m.push, { isSubscribed: true, permission: 'denied' });
+  render(<AlertSettingsSection />);
+  expect(screen.queryByRole('button', { name: '시험 알림' })).toBeNull();
+});
+
+it.each([
+  ['sent', /보냈습니다/, 'success'],
+  ['gone', /해제했다가 다시 활성화/, 'error'],
+  ['limited', /잠시 후/, 'error'],
+  ['failed', /보내지 못했습니다/, 'error'],
+])('시험 알림 결과를 알려 준다: %s', async (result, message, type) => {
+  Object.assign(m.push, { isSubscribed: true, permission: 'granted' });
+  let finish = (_: string) => {};
+  m.push.sendTest.mockReset().mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+  m.showToast.mockReset();
+  render(<AlertSettingsSection />);
+  const button = screen.getByRole<HTMLButtonElement>('button', { name: '시험 알림' });
+  fireEvent.click(button);
+  await waitFor(() => expect(button.disabled).toBe(true));
+  fireEvent.click(button);
+  expect(m.push.sendTest).toHaveBeenCalledTimes(1);
+  finish(result);
+  await waitFor(() => expect(m.showToast).toHaveBeenCalledWith(expect.stringMatching(message), type));
+  expect(button.disabled).toBe(false);
 });

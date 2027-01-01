@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { useThemeClass } from '@/lib/cn';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -9,7 +10,14 @@ import { useTennisData } from '@/contexts/TennisDataContext';
 import { SLUG_TO_KOREAN } from '@/lib/constants/districts';
 import { resolveSavedCourt } from '@/lib/utils/savedCourt';
 import type { SeoulService } from '@/lib/seoulApi';
-import { usePushSubscription } from '@/lib/hooks/usePushSubscription';
+import { usePushSubscription, type TestPushResult } from '@/lib/hooks/usePushSubscription';
+
+const TEST_RESULT: Record<TestPushResult, string> = {
+  sent: '시험 알림을 보냈습니다. 오지 않으면 휴대폰의 알림 설정을 확인해주세요',
+  gone: '이 기기의 등록이 만료되었습니다. 해제했다가 다시 활성화해주세요',
+  limited: '시험 알림을 너무 자주 보냈습니다. 잠시 후 다시 시도해주세요',
+  failed: '시험 알림을 보내지 못했습니다. 잠시 후 다시 시도해주세요',
+};
 
 function AlertTypeLabel({ type }: { type: AlertSetting['alert_type'] }) {
   if (type === 'favorite_available') return <span>접수 시작</span>;
@@ -38,7 +46,15 @@ export default function AlertSettingsSection() {
   const { showToast } = useToast();
   const { courts } = useTennisData();
   const { alerts, isLoading, removeAlert } = useAlertSettings();
-  const { isSubscribed, permission, isLoading: pushLoading, subscribe, unsubscribe } = usePushSubscription();
+  const { isSubscribed, permission, isLoading: pushLoading, subscribe, unsubscribe, sendTest } = usePushSubscription();
+  const [testing, setTesting] = useState(false);
+
+  const handleTestPush = async () => {
+    setTesting(true);
+    const result = await sendTest();
+    setTesting(false);
+    showToast(TEST_RESULT[result], result === 'sent' ? 'success' : 'error');
+  };
 
   const handleTogglePush = async () => {
     if (isSubscribed) {
@@ -88,6 +104,20 @@ export default function AlertSettingsSection() {
                 : isSubscribed ? '활성화됨' : '비활성화됨'}
             </p>
           </div>
+          <div className="flex items-center gap-2 shrink-0">
+          {isSubscribed && permission === 'granted' && (
+            <button
+              type="button"
+              onClick={handleTestPush}
+              disabled={testing || pushLoading}
+              className={themeClass(
+                'px-3 py-2 border-2 border-black rounded-[5px] font-bold transition-all bg-white text-black shadow-[2px_2px_0px_0px_#000] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none disabled:opacity-50 disabled:cursor-not-allowed',
+                'px-3 py-2 rounded-lg text-sm font-medium transition-colors bg-gray-100 dark:bg-slate-700 text-gray-700 dark:text-slate-200 hover:bg-gray-200 dark:hover:bg-slate-600 disabled:opacity-50 disabled:cursor-not-allowed'
+              )}
+            >
+              시험 알림
+            </button>
+          )}
           <button
             type="button"
             onClick={handleTogglePush}
@@ -107,6 +137,7 @@ export default function AlertSettingsSection() {
           >
             {pushLoading ? '처리중...' : isSubscribed ? '해제' : '활성화'}
           </button>
+          </div>
         </div>
       )}
 

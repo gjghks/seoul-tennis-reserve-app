@@ -1,83 +1,57 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { createRateLimiter, rateLimitResponse } from '@/lib/rateLimit';
 import { createServerSupabaseClient } from '@/lib/supabaseServer';
-import { getWebPush } from '@/lib/webPush';
+import { getWebPush, isSubscriptionGone } from '@/lib/webPush';
 
-export async function POST() {
+const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 5 });
+
+const payload = JSON.stringify({
+  title: '🎾 테스트 알림',
+  body: '푸시 알림이 정상적으로 동작합니다!',
+  url: '/my',
+});
+
+/** 버튼을 누른 기기에 시험 알림을 보낸다. 등록이 없거나 만료됐으면 410. */
+export async function POST(request: NextRequest) {
+  const limit = await limiter(request);
+  if (!limit.success) return rateLimitResponse(limit);
+
   try {
     const supabase = await createServerSupabaseClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const body = await request.json().catch(() => null);
+    const endpoint: unknown = body?.endpoint;
+    if (typeof endpoint !== 'string' || !endpoint) {
+      return NextResponse.json({ error: 'endpoint is required' }, { status: 400 });
     }
 
-    const { data: subscriptions, error } = await supabase
+    const { data: subscription, error } = await supabase
       .from('push_subscriptions')
       .select('endpoint, keys_p256dh, keys_auth')
-      .eq('user_id', user.id);
-
+      .eq('user_id', user.id)
+      .eq('endpoint', endpoint)
+      .maybeSingle();
     if (error) {
       console.error('[Push Test] DB read failed:', error);
       return NextResponse.json({ error: 'DB read failed' }, { status: 500 });
     }
+    if (!subscription) return NextResponse.json({ error: 'Not subscribed' }, { status: 410 });
 
-    if (!subscriptions || subscriptions.length === 0) {
-      return NextResponse.json({ error: 'No push subscriptions found' }, { status: 404 });
-    }
-
-    let webPush: ReturnType<typeof getWebPush>;
     try {
-      webPush = getWebPush();
-    } catch (vapidError: unknown) {
-      console.error('[Push Test] VAPID init failed:', vapidError);
-      return NextResponse.json(
-        { error: 'VAPID configuration error' },
-        { status: 500 }
+      await getWebPush().sendNotification(
+        { endpoint: subscription.endpoint, keys: { p256dh: subscription.keys_p256dh, auth: subscription.keys_auth } },
+        payload,
       );
+    } catch (sendError) {
+      if (isSubscriptionGone(sendError)) return NextResponse.json({ error: 'Subscription expired' }, { status: 410 });
+      console.error('[Push Test] Send failed:', sendError);
+      return NextResponse.json({ error: 'Send failed' }, { status: 502 });
     }
-
-    const payload = JSON.stringify({
-      title: '🎾 테스트 알림',
-      body: '푸시 알림이 정상적으로 동작합니다!',
-      url: '/my',
-    });
-
-    let sentCount = 0;
-
-    const results = await Promise.allSettled(
-      subscriptions.map((sub) =>
-        webPush.sendNotification(
-          {
-            endpoint: sub.endpoint,
-            keys: {
-              p256dh: sub.keys_p256dh,
-              auth: sub.keys_auth,
-            },
-          },
-          payload
-        )
-      )
-    );
-
-    for (const result of results) {
-      if (result.status === 'fulfilled') {
-        sentCount++;
-      } else {
-        console.error('[Push Test] Send failed:', result.reason);
-      }
-    }
-
-    return NextResponse.json({
-      sent: sentCount,
-      total: subscriptions.length,
-    });
+    return NextResponse.json({ sent: true });
   } catch (err) {
     console.error('[Push Test] Unexpected error:', err);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

@@ -36,7 +36,7 @@ export default function OpenDates({ dates, checkedAt }: OpenDatesInfo) {
   return (
     <section
       aria-labelledby="open-dates-title"
-      className={`mb-6 p-4 ${themeClass(
+      className={`my-6 p-4 ${themeClass(
         'bg-white dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[3px_3px_0px_0px_#000] dark:shadow-[3px_3px_0px_0px_#f1f3f8]',
         'bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-2xl',
       )}`}

@@ -9,8 +9,16 @@ import { usePushSubscription } from './usePushSubscription';
 beforeEach(() => {
   vi.stubGlobal('PushManager', class {});
   vi.stubGlobal('Notification', { permission: 'granted' });
-  const registration = { active: {}, pushManager: { getSubscription: async () => ({ endpoint: 'e' }) } };
+  const registration = { active: { scriptURL: 'http://x/sw-push.js' }, pushManager: { getSubscription: async () => ({ endpoint: 'e' }) } };
   Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { getRegistration: async () => registration } });
+});
+it.each([[200, 'sent'], [410, 'gone'], [429, 'limited'], [500, 'failed']])('sendTest asks for this device only and maps %s to %s', async (status, expected) => {
+  const fetchMock = vi.fn(async () => new Response('{}', { status }));
+  vi.stubGlobal('fetch', fetchMock);
+  const { result } = renderHook(() => usePushSubscription());
+  expect(await result.current.sendTest()).toBe(expected);
+  expect(fetchMock).toHaveBeenCalledWith('/api/push/test', expect.objectContaining({ method: 'POST', body: '{"endpoint":"e"}' }));
+  await waitFor(() => expect(result.current.isLoading).toBe(false));
 });
 afterEach(() => {
   localStorage.clear();

@@ -6,12 +6,16 @@ import { isRegisteredToOther, registerPushSubscription } from '@/lib/pushSubscri
 
 type PushPermissionState = 'prompt' | 'granted' | 'denied' | 'unsupported';
 
+/** gone: 서버나 푸시 서비스에 이 기기의 등록이 없다. 해제했다가 다시 켜야 한다. */
+export type TestPushResult = 'sent' | 'gone' | 'limited' | 'failed';
+
 interface UsePushSubscriptionReturn {
   isSubscribed: boolean;
   permission: PushPermissionState;
   isLoading: boolean;
   subscribe: () => Promise<boolean>;
   unsubscribe: () => Promise<boolean>;
+  sendTest: () => Promise<TestPushResult>;
 }
 
 function isPushSupported(): boolean {
@@ -83,6 +87,24 @@ async function waitForServiceWorker(): Promise<ServiceWorkerRegistration> {
 async function getExistingSubscription(): Promise<PushSubscription | null> {
   const registration = await waitForServiceWorker();
   return registration.pushManager.getSubscription();
+}
+
+/** 이 기기에 시험 알림을 보낸다. */
+async function sendTest(): Promise<TestPushResult> {
+  try {
+    const subscription = await getExistingSubscription();
+    if (!subscription) return 'gone';
+    const res = await fetch('/api/push/test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ endpoint: subscription.endpoint }),
+    });
+    if (res.ok) return 'sent';
+    if (res.status === 410) return 'gone';
+    return res.status === 429 ? 'limited' : 'failed';
+  } catch {
+    return 'failed';
+  }
 }
 
 export function usePushSubscription(): UsePushSubscriptionReturn {
@@ -190,5 +212,5 @@ export function usePushSubscription(): UsePushSubscriptionReturn {
     }
   }, []);
 
-  return { isSubscribed, permission, isLoading, subscribe, unsubscribe };
+  return { isSubscribed, permission, isLoading, subscribe, unsubscribe, sendTest };
 }
