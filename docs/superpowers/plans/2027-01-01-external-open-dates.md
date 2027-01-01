@@ -11,4 +11,4 @@
 - [x] **5. 저장·읽기:** `scrape-external`이 `open_dates`를 저장, `lib/openDates.ts`의 `getOpenDates(svcId)`가 2시간 안의 값만 읽음.
 - [x] **6. 화면:** `components/court-detail/OpenDates.tsx`, 상세 화면의 예약 버튼 위.
 - [x] **7. 고장 감지:** `check-health.sh`는 같은 시설이 세 번 연속 실패할 때만 실패.
-- [ ] **8.** 문서, 전체 점검, 독립 검토, 백업 → 마이그레이션 → 배포 → 공식 사이트와 대조.
+- [x] **8.** 문서, 전체 점검, 독립 검토, 백업 → 마이그레이션 → 배포 → 공식 사이트와 대조.

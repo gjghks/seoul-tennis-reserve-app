@@ -1,15 +1,14 @@
 /**
  * FMCS (Facility Management Common System) Scraper
  *
- * 여러 자치구 시설관리공단이 같은 예약 시스템을 쓴다(은평·동대문·강남·강서·광진·구로·관악).
+ * 여러 자치구 시설관리공단이 같은 예약 시스템을 쓴다(은평·동대문·강남·강서·광진·구로).
  *   POST {baseUrl}{restPath}/facilities/place_month_state_list
  *     → base_date가 든 달의 달력(앞뒤 달 며칠 포함). 한 코트에 한 번.
  *     → state_cd: 10=예약가능, 15=추첨 접수, 20=예약완료/예약불가/예약예정/마감, 30=휴관일
  *     → state_cd만으로는 알 수 없다. 10인데 '마감'(당일 마감 뒤)이나 '공휴일'일 수 있고,
  *       '예약불가'는 대관하지 않는 요일이나 접수 기간이 아닌 날이라 마감이 아니다.
- *   POST .../facilities/place_month_time_state_list → 그 달의 시간표(use_yn: N=빈 칸). 관악만 쓴다.
- *     다른 시설에서는 하루 시간표와 어긋나는 곳이 있어 믿지 않는다.
- *   하루 시간표(place_time_state_list)는 쓰지 않는다. 필요 없는 정보까지 들어 있다.
+ *   시간표는 쓰지 않는다. 월 시간표(place_month_time_state_list)는 시설에 따라 맞지 않고,
+ *   하루 시간표(place_time_state_list)에는 필요 없는 정보까지 들어 있다.
  *
  * 주소에 ?를 붙이지 않는다(efmc.or.kr의 robots.txt가 금지한다).
  */
@@ -38,19 +37,12 @@ export interface FmcsCourtConfig {
   district: string;       // e.g. '은평구', '동대문구'
   /** 예약 가능한 날만 모은다. 목록의 상태는 '외부예약'으로 둔다. */
   datesOnly?: boolean;
-  /** 자리가 거의 없어도 늘 '예약가능'이라, 시간표에 빈 칸이 있는 날만 센다. */
-  needsFreeSlot?: boolean;
 }
 
 export interface FmcsMonthStateItem {
   date: string;        // YYYY-MM-DD
   state_cd: string;
   state_nm: string;    // human-readable state name
-}
-
-export interface FmcsSlotItem {
-  date: string;        // YYYYMMDD (상태 목록과 형식이 다르다)
-  use_yn: string;      // 'N'=빈 칸, 'Y'=예약됨, 'E'=마감
 }
 
 /**
@@ -71,7 +63,8 @@ export interface FmcsSlotItem {
  *   DD003 중랑천제1체육공원: company=DFMC09(중랑천체육시설), part=03(테니스장), place=2/3 (테니스[1코트]/[2코트])
  *   (verified 2026-09-29 via common/place; old codes 0901/0301 return {"error":true,"message":"오류"})
  *
- * 강남·강서·광진·구로·관악 (datesOnly): 2027-01-01 확인. 코트마다 온라인 대관하는 면만 들어 있다.
+ * 강남·강서·광진·구로 (datesOnly): 2027-01-01 확인. 코트마다 온라인 대관하는 면만 들어 있다.
+ * 관악(INDEP_GA001)도 같은 시스템이지만 방화벽이 운영 서버의 접속을 막아 넣지 않는다.
  */
 export const FMCS_SCRAPE_TARGETS: FmcsCourtConfig[] = [
   // 은평구 - 은평구립테니스장 (3면)
@@ -212,18 +205,6 @@ export const FMCS_SCRAPE_TARGETS: FmcsCourtConfig[] = [
     district: '구로구',
     datesOnly: true,
   },
-  // 관악구 - 관악구민운동장 (1~4번)
-  {
-    svcId: 'INDEP_GA001',
-    baseUrl: 'https://booking.gwanakgongdan.or.kr',
-    restPath: '/rest',
-    companyCode: 'KWAN_AK03',
-    partCode: '02',
-    placeCodes: ['285', '286', '287', '288'],
-    district: '관악구',
-    datesOnly: true,
-    needsFreeSlot: true,
-  },
 ];
 
 /** 읽을 달마다 하나씩, YYYYMMDD. */
@@ -325,9 +306,9 @@ async function fmcsPost(baseUrl: string, path: string, params: Record<string, st
   return JSON.parse(text);
 }
 
-/** 한 코트의 한 달 치 목록. */
-async function getMonthList<T>(config: FmcsCourtConfig, list: string, placeCode: string, baseDate: string): Promise<T[]> {
-  const data = await fmcsPost(config.baseUrl, `${config.restPath}/facilities/${list}`, {
+/** 한 코트의 한 달 달력. */
+async function getMonthState(config: FmcsCourtConfig, placeCode: string, baseDate: string): Promise<FmcsMonthStateItem[]> {
+  const data = await fmcsPost(config.baseUrl, `${config.restPath}/facilities/place_month_state_list`, {
     company_code: config.companyCode,
     part_code: config.partCode,
     place_code: placeCode,
@@ -341,7 +322,7 @@ async function getMonthList<T>(config: FmcsCourtConfig, list: string, placeCode:
     throw new Error(`Unexpected FMCS response format: ${JSON.stringify(data).slice(0, 200)}`);
   }
 
-  return data as T[];
+  return data as FmcsMonthStateItem[];
 }
 
 type DayState = 'available' | 'closed' | 'unavailable';
@@ -353,22 +334,10 @@ function classifyDayState({ state_cd, state_nm }: FmcsMonthStateItem): DayState 
   return 'unavailable';
 }
 
-/** 한 코트의 달력. slots를 주면 그 코트의 시간표에 빈 칸이 있는 날만 센다. */
-export interface FmcsCourtCalendar {
-  states: FmcsMonthStateItem[];
-  slots?: FmcsSlotItem[];
-}
-
 /** 내일부터, 한 코트라도 예약할 수 있는 날(YYYY-MM-DD). */
-export function collectOpenDates(courts: FmcsCourtCalendar[], today: string): string[] {
-  const open = courts.flatMap(({ states, slots }) => {
-    const free = slots && new Set(slots.filter((slot) => slot.use_yn === 'N').map((slot) => slot.date));
-    return states
-      .filter((entry) => entry.date > today && classifyDayState(entry) === 'available')
-      .map((entry) => entry.date)
-      .filter((date) => !free || free.has(date.replaceAll('-', '')));
-  });
-  return [...new Set(open)].sort();
+export function collectOpenDates(monthStatesPerCourt: FmcsMonthStateItem[][], today: string): string[] {
+  const open = monthStatesPerCourt.flat().filter((entry) => entry.date > today && classifyDayState(entry) === 'available');
+  return [...new Set(open.map((entry) => entry.date))].sort();
 }
 
 /**
@@ -403,17 +372,10 @@ export async function scrapeFmcsCourt(config: FmcsCourtConfig): Promise<ScrapedC
   const today = getKSTDateString();
 
   try {
-    const readAll = async <T>(list: string, placeCode: string) =>
-      (await Promise.all(getBaseDates(today).map((baseDate) => getMonthList<T>(config, list, placeCode, baseDate)))).flat();
     // Promise.all: any court failing falls back to '외부예약' rather than a partial (possibly wrong) status
-    const courts = await Promise.all(config.placeCodes.map(async (placeCode): Promise<FmcsCourtCalendar> => {
-      const [states, slots] = await Promise.all([
-        readAll<FmcsMonthStateItem>('place_month_state_list', placeCode),
-        config.needsFreeSlot ? readAll<FmcsSlotItem>('place_month_time_state_list', placeCode) : undefined,
-      ]);
-      return { states, slots };
-    }));
-    const resolved = resolveTodayStatus(courts.map((court) => court.states), today);
+    const courts = await Promise.all(config.placeCodes.map(async (placeCode) =>
+      (await Promise.all(getBaseDates(today).map((baseDate) => getMonthState(config, placeCode, baseDate)))).flat()));
+    const resolved = resolveTodayStatus(courts, today);
 
     if (!resolved) {
       // Today not found in response — might be outside the month range

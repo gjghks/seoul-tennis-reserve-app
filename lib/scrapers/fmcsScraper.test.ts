@@ -122,7 +122,7 @@ describe('collectOpenDates', () => {
   it('keeps future days on which any court is exactly 예약가능, sorted and without repeats', () => {
     const a = [item('2027-01-31', '10', '예약가능'), item('2027-01-05', '10', '예약가능'), item('2027-01-04', '20', '예약완료')];
     const b = [item('2027-01-05', '10', '예약가능'), item('2027-01-04', '10', '예약가능'), item('2027-02-02', '10', '예약가능')];
-    expect(collectOpenDates([{ states: a }, { states: b }], '2027-01-01')).toEqual(['2027-01-04', '2027-01-05', '2027-01-31', '2027-02-02']);
+    expect(collectOpenDates([a, b], '2027-01-01')).toEqual(['2027-01-04', '2027-01-05', '2027-01-31', '2027-02-02']);
   });
 
   it('leaves out today, past days and every other state', () => {
@@ -137,23 +137,12 @@ describe('collectOpenDates', () => {
       item('2027-01-07', '30', '휴관일'),
       item('2027-01-08', '20', '예약가능'),
     ];
-    expect(collectOpenDates([{ states }], '2027-01-01')).toEqual([]);
-  });
-
-  it('needs a free slot on the same court when slots are given (관악)', () => {
-    const states = [item('2027-01-02', '10', '예약가능'), item('2027-01-03', '10', '예약가능'), item('2027-02-01', '15', '추첨신청가능')];
-    const slots = [
-      { date: '20270102', use_yn: 'Y' }, { date: '20270102', use_yn: 'E' },
-      { date: '20270103', use_yn: 'Y' }, { date: '20270103', use_yn: 'N' },
-      { date: '20270201', use_yn: 'N' },
-    ];
-    expect(collectOpenDates([{ states, slots }], '2027-01-01')).toEqual(['2027-01-03']);
-    expect(collectOpenDates([{ states, slots: [] }, { states: [], slots }], '2027-01-01')).toEqual([]);
+    expect(collectOpenDates([states], '2027-01-01')).toEqual([]);
   });
 });
 
 describe('FMCS_SCRAPE_TARGETS (dates only)', () => {
-  it('adds the courts of 강남·강서·광진·구로·관악 by the codes checked on 2027-01-01', () => {
+  it('adds the courts of 강남·강서·광진·구로 by the codes checked on 2027-01-01', () => {
     const codes = FMCS_SCRAPE_TARGETS.filter((t) => t.datesOnly).map((t) => [t.svcId, t.baseUrl, t.companyCode, t.partCode, t.placeCodes.join()]);
     expect(codes).toEqual([
       ['INDEP_GN001', 'https://life.gangnam.go.kr', 'GNCC05', '04', '34,35,36,37'],
@@ -164,9 +153,9 @@ describe('FMCS_SCRAPE_TARGETS (dates only)', () => {
       ['INDEP_GS003', 'https://sports.gangseo.seoul.kr', 'GANGSEO05', '02', '2'],
       ['INDEP_GJ001', 'https://booking.gwangjin.or.kr', 'GWANGJIN04', '05', '2,5,6,7,13'],
       ['INDEP_GR001', 'https://www.guro-gurosportsclub.or.kr', 'GUROSP03', '03', '1,2,3'],
-      ['INDEP_GA001', 'https://booking.gwanakgongdan.or.kr', 'KWAN_AK03', '02', '285,286,287,288'],
     ]);
-    expect(FMCS_SCRAPE_TARGETS.filter((t) => t.needsFreeSlot).map((t) => t.svcId)).toEqual(['INDEP_GA001']);
+    // 관악은 방화벽이 운영 서버를 막는다. 로컬에서 된다고 다시 넣지 않는다.
+    expect(FMCS_SCRAPE_TARGETS.some((t) => t.svcId === 'INDEP_GA001')).toBe(false);
   });
 });
 
@@ -274,16 +263,6 @@ describe('scrapeFmcsCourt', () => {
     expect(result.failed).toBeUndefined();
   });
 
-  it('reads slots for 관악 and fails when they cannot be read', async () => {
-    const gwanak = FMCS_SCRAPE_TARGETS.find((t) => t.svcId === 'INDEP_GA001')!;
-    const states = [item('2026-09-30', '10', '예약가능'), item('2026-10-01', '10', '예약가능'), item('2026-10-02', '10', '예약가능')];
-    mockHttps((url) => ({ status: 200, json: url.endsWith('place_month_time_state_list') ? [{ date: '20261002', use_yn: 'N' }] : states }));
-    expect((await scrapeFmcsCourt(gwanak)).openDates).toEqual(['2026-10-02']);
-
-    mockHttps((url) => (url.endsWith('place_month_time_state_list') ? { status: 200, json: { error: true } } : { status: 200, json: states }));
-    expect(await scrapeFmcsCourt(gwanak)).toMatchObject({ failed: true, openDates: null });
-  });
-
   it.each([
     ['2026-12-14T14:59:00Z', ['20261214']],
     ['2026-12-14T15:00:00Z', ['20261215', '20270101']],
@@ -302,7 +281,7 @@ describe('scrapeFmcsCourt', () => {
     mockHttps(() => ({ status: 200, json: IMUN_COURT_A }));
     await Promise.all(FMCS_SCRAPE_TARGETS.map((t) => scrapeFmcsCourt(t)));
     const urls = mockRequest.mock.calls.map(([url]) => url as string);
-    expect(urls.filter((url) => url.includes('?') || url.endsWith('/place_time_state_list'))).toEqual([]);
+    expect(urls.filter((url) => url.includes('?') || !url.endsWith('/place_month_state_list'))).toEqual([]);
   });
 
   it('sends at most two requests at a time to one site', async () => {
@@ -389,7 +368,7 @@ describe('scrapeFmcsCourt', () => {
     expect(ca.slice(0, rootCertificates.length)).toEqual([...rootCertificates]);
     const extra = ca.slice(rootCertificates.length).map((pem) => new X509Certificate(pem));
     expect(extra.map((cert) => cert.subject.split('\n').at(-1))).toEqual([
-      'CN=TuringSign RSA Secure CA 2', 'CN=Thawte G5 TLS RSA4096 SHA384 2022 CA1', 'CN=GlobalSign RSA OV SSL CA 2018',
+      'CN=TuringSign RSA Secure CA 2', 'CN=Thawte G5 TLS RSA4096 SHA384 2022 CA1',
     ]);
     // 넣은 중간 인증서도 공인 루트가 서명한 것이어야 한다.
     const roots = rootCertificates.map((pem) => new X509Certificate(pem));
