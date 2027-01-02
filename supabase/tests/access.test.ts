@@ -79,3 +79,27 @@ it('탈퇴하면 그 회원을 가리키는 행이 하나도 남지 않고, 다�
     .toEqual([{ status: 'open', accepted_count: 0 }]);
   expect(await db.admin('select status from public.court_transfers where id = $1', [transfer.id])).toEqual([{ status: 'available' }]);
 });
+
+it('탈퇴하는 동안 수락된 신청도 지운 뒤 글의 인원을 다시 센다', async () => {
+  const [gone, author] = [await db.member('떠남'), await db.member('글쓴이')];
+  const [post] = await db.as<{ id: string }>(author, `
+    insert into public.match_posts (author_id, play_date, play_time_start, court_name, district, match_type, title)
+    values ($1, '2999-02-01', '10:00', '코트', '중구', 'singles', '같이 쳐요') returning id`, [author]);
+  const [application] = await db.as<{ id: string }>(gone,
+    'insert into public.match_applications (post_id, applicant_id) values ($1, $2) returning id', [post.id, gone]);
+
+  // 연결이 하나뿐이라 동시에 실행할 수 없어, 신청을 지우는 문장 바로 앞에 작성자의 수락을 끼워 넣는다.
+  const [{ definition }] = await db.admin<{ definition: string }>(
+    `select pg_get_functiondef('public.delete_user_account(uuid)'::regprocedure) as definition`);
+  const raced = definition.replace(/(with \w+ as \(\s*)?delete from public\.match_applications/, `
+    perform set_config('request.jwt.claim.sub', '${author}', true);
+    perform public.match_decide_application('${post.id}', '${application.id}', 'accepted');
+    $&`);
+  expect(raced).not.toBe(definition);
+  await db.admin(raced);
+
+  const [{ counts }] = await db.service<{ counts: Record<string, number> }>('select public.delete_user_account($1) as counts', [gone]);
+  expect(counts.match_applications).toBe(1);
+  expect(await db.admin('select status, accepted_count, auto_closed from public.match_posts where id = $1', [post.id]))
+    .toEqual([{ status: 'open', accepted_count: 0, auto_closed: false }]);
+});

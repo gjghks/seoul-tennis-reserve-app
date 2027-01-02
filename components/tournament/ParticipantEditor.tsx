@@ -97,9 +97,9 @@ export default function ParticipantEditor({ tournament, participants, hasDraw, o
           {team ? '한 줄에 한 팀씩 "이름/파트너"로 적어주세요.' : '한 줄에 한 명씩 적어주세요.'}
           {mixed && ' 짝은 추첨할 때 뽑습니다.'}
         </p>
-        <textarea id="entries" value={text} onChange={(event) => onTextChange(event.target.value)} rows={5}
+        <textarea id="entries" value={text} disabled={saving} onChange={(event) => onTextChange(event.target.value)} rows={5}
           placeholder={team ? '홍길동/김철수\n이영희/박민수' : '홍길동\n김철수\n이영희'}
-          className={cn('w-full resize-y', s.input)} />
+          className={cn('w-full resize-y disabled:opacity-60', s.input)} />
         <button type="button" onClick={add} disabled={saving} className={cn('mt-2 w-full', s.primary)}>
           {saving ? '저장 중...' : '추가'}
         </button>
@@ -108,11 +108,11 @@ export default function ParticipantEditor({ tournament, participants, hasDraw, o
       {rows.length > 0 && (
         <ul className="space-y-2">
           {rows.map((row) => (
-            <li key={row.key} className={cn('flex items-center gap-2 px-3 py-2', s.row)}>
-              <span className={cn('min-w-0 flex-1 break-words', s.text)}>{entryName(row)}</span>
+            <li key={row.key} className={cn('flex flex-wrap items-center gap-2 px-3 py-2', s.row)}>
+              <span className={cn('min-w-0 flex-1 break-words max-[359px]:basis-full', s.text)}>{entryName(row)}</span>
               {!mixed && (
                 <select value={row.seed_number ?? ''} disabled={saving} aria-label={`${entryName(row)} 시드`}
-                  onChange={(event) => setSeed(row, event.target.value)} className={s.input}>
+                  onChange={(event) => setSeed(row, event.target.value)} className={cn('w-32 shrink-0', s.input)}>
                   <option value="">시드 없음</option>
                   {Array.from({ length: Math.max(rows.length, row.seed_number ?? 0) }, (_, i) => i + 1).map((n) => (
                     <option key={n} value={n}>{n}번 시드</option>
@@ -120,7 +120,7 @@ export default function ParticipantEditor({ tournament, participants, hasDraw, o
                 </select>
               )}
               <button type="button" disabled={saving} aria-label={`${entryName(row)} 삭제`}
-                onClick={() => save(rows.filter((r) => r.key !== row.key))} className={s.danger}>
+                onClick={() => save(rows.filter((r) => r.key !== row.key))} className={cn('shrink-0', s.danger)}>
                 삭제
               </button>
             </li>

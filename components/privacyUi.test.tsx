@@ -21,7 +21,7 @@ vi.mock('swr', () => ({ useSWRConfig: () => ({ mutate: mutateCache }), default: 
 afterEach(() => { vi.unstubAllGlobals(); push.mockClear(); userId = 'seller'; });
 
 it('lets the seller delete a transfer post in any status', async () => {
-  const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+  const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true }) });
   vi.stubGlobal('fetch', fetchMock);
   vi.stubGlobal('confirm', () => true);
   const { default: TransferDetail } = await import('@/components/transfers/TransferDetail');

@@ -85,7 +85,7 @@ describe('access', () => {
 describe('create and edit', () => {
   it('ignores fields the form does not own', async () => {
     expect((await call(list.POST as never, { ...FORM, is_public: true, status: 'completed', creator_id: 'x' })).status).toBe(201);
-    const value = state.writes[0].value as Record<string, unknown>;
+    const [value] = state.writes[0].value as Record<string, unknown>[];
     expect(value).toMatchObject({ creator_id: 'me', title: '월례대회' });
     expect(value).not.toHaveProperty('is_public');
     expect(value).not.toHaveProperty('status');

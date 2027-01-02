@@ -10,6 +10,7 @@ import { MATCH_SKILL_FILTER_OPTIONS, PARTICIPANTS_OPTIONS } from '@/lib/constant
 import { getKSTDateString } from '@/lib/date';
 import { endTimeAfterStartChange } from '@/lib/playTime';
 import { useRefreshLists } from '@/lib/hooks/useRefreshLists';
+import { EDITS_LOST_MESSAGE, useCreateRequest } from '@/lib/hooks/useCreateRequest';
 
 export default function MatchingPostForm() {
   const themeClass = useThemeClass();
@@ -17,6 +18,7 @@ export default function MatchingPostForm() {
   const { showToast } = useToast();
   const refreshLists = useRefreshLists();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const createRequest = useCreateRequest();
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -77,20 +79,9 @@ export default function MatchingPostForm() {
         contact_info: contactInfo.trim() || null,
       };
 
-      const res = await fetch('/api/matching', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-
-      if (!res.ok) {
-        const body = await res.json().catch(() => null);
-        throw new Error(body?.error || '모집글 등록에 실패했습니다.');
-      }
-
-      const data = await res.json();
+      const { data, editsLost } = await createRequest<{ post: { id: string } }>('/api/matching', payload, '모집글 등록에 실패했습니다.');
       void refreshLists('matching');
-      showToast('매칭 모집글이 등록되었습니다.', 'success');
+      showToast(editsLost ? EDITS_LOST_MESSAGE : '매칭 모집글이 등록되었습니다.', editsLost ? 'info' : 'success');
       router.push(`/matching/${data.post.id}`);
       
     } catch (err) {

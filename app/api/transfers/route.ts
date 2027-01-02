@@ -3,10 +3,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { isAuthOutage } from '@/lib/authOutage';
 import { createServerSupabaseClient } from '@/lib/supabaseServer';
 import { transferPriceError } from '@/lib/transferPrice';
+import { BAD_REQUEST_ID, insertOnce, isRequestId, repeatedFlag, REQUEST_ID_TAKEN } from '@/lib/insertOnce';
 import { createRateLimiter } from '@/lib/rateLimit';
 import { requireNickname } from '@/lib/nickname';
 import { TRANSFER_COLUMNS, TRANSFER_PAGE_SIZE, VALID_TRANSFER_STATUSES } from '@/lib/constants/transfers';
-import { parseContact, writeContact } from '@/lib/postContacts';
+import { parseContact, readContact, writeContact } from '@/lib/postContacts';
 import { getKSTDateString } from '@/lib/date';
 import { isPlayTimeRange } from '@/lib/playTime';
 import type { TransferStatus } from '@/lib/constants/transfers';
@@ -129,6 +130,9 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
+    if (!isRequestId(body.request_id)) {
+      return NextResponse.json({ error: BAD_REQUEST_ID }, { status: 400 });
+    }
     const {
       court_id, court_name, district, play_date,
       play_time_start, play_time_end,
@@ -170,9 +174,11 @@ export async function POST(request: NextRequest) {
     const { nickname, response } = await requireNickname(supabase, user.id);
     if (response) return response;
 
-    const { data, error } = await supabase
-      .from('court_transfers')
-      .insert([{
+    const { data, error, repeated } = await insertOnce(supabase, 'court_transfers', {
+      requestId: body.request_id,
+      owner: 'seller_id',
+      columns: TRANSFER_COLUMNS,
+      row: {
         seller_id: user.id,
         seller_name: nickname,
         court_id: court_id ?? null,
@@ -186,30 +192,36 @@ export async function POST(request: NextRequest) {
         is_free: is_free ?? false,
         title,
         description: description ?? null,
-      }])
-      .select(TRANSFER_COLUMNS)
-      .single();
+      },
+    });
 
     if (error) {
       console.error('Error creating transfer:', error);
       return NextResponse.json({ error: '양도글 작성에 실패했습니다.' }, { status: 500 });
     }
+    if (!data) return NextResponse.json({ error: REQUEST_ID_TAKEN }, { status: 409 });
 
     try {
-      await writeContact(supabase, 'transfer', data.id, contact);
+      // 앞 요청이 연락처까지 저장했으면 그대로 둔다.
+      if (!repeated || !(await readContact(supabase, 'transfer', data.id))) {
+        await writeContact(supabase, 'transfer', data.id, contact);
+      }
     } catch (contactError) {
       console.error('Error saving transfer contact:', contactError);
       // Don't leave a post behind whose contact the author believes was saved.
-      const { error: cleanupError } = await supabase
-        .from('court_transfers')
-        .delete()
-        .eq('id', data.id)
-        .eq('seller_id', user.id);
-      if (cleanupError) console.error('Error removing post after contact failure:', cleanupError);
+      // A repeated request did not create the post, so the next attempt only adds the contact.
+      if (!repeated) {
+        const { error: cleanupError } = await supabase
+          .from('court_transfers')
+          .delete()
+          .eq('id', data.id)
+          .eq('seller_id', user.id);
+        if (cleanupError) console.error('Error removing post after contact failure:', cleanupError);
+      }
       return NextResponse.json({ error: '양도글 작성에 실패했습니다.' }, { status: 500 });
     }
 
-    return NextResponse.json({ transfer: data }, { status: 201 });
+    return NextResponse.json({ transfer: data, ...repeatedFlag(repeated) }, { status: 201 });
   } catch {
     return NextResponse.json({ error: '잘못된 요청입니다.' }, { status: 400 });
   }

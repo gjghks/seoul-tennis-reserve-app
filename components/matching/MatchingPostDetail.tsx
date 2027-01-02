@@ -21,12 +21,8 @@ import { MATCH_TYPE_LABELS } from '@/lib/constants/tennis';
 import { CONTACT_TYPE_LABELS } from '@/lib/constants/transfers';
 import { isNotFound } from '@/lib/fetchJson';
 import { getKSTComponents, getKSTDateString } from '@/lib/date';
+import { sendJson } from '@/lib/utils/sendJson';
 import { ntrpRange } from './ntrpRange';
-
-async function errorMessage(res: Response, fallback: string): Promise<string> {
-  const body = await res.json().catch(() => null);
-  return typeof body?.error === 'string' ? body.error : fallback;
-}
 
 export default function MatchingPostDetail({ id }: { id: string }) {
   const { user } = useAuth();
@@ -90,12 +86,7 @@ export default function MatchingPostDetail({ id }: { id: string }) {
     
     setIsApplying(true);
     try {
-      const res = await fetch(`/api/matching/${id}/apply`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: applyMessage || null })
-      });
-      if (!res.ok) throw new Error(await errorMessage(res, '신청에 실패했습니다.'));
+      await sendJson(`/api/matching/${id}/apply`, 'POST', { message: applyMessage || null }, '신청에 실패했습니다.');
       showToast('매칭 신청이 완료되었습니다.', 'success');
       setApplyMessage('');
     } catch (err) {
@@ -111,8 +102,7 @@ export default function MatchingPostDetail({ id }: { id: string }) {
     if (!confirm(rejected ? '신청 기록을 삭제하시겠습니까?' : '정말 신청을 취소하시겠습니까?')) return;
     setIsApplying(true);
     try {
-      const res = await fetch(`/api/matching/${id}/apply`, { method: 'DELETE' });
-      if (!res.ok) throw new Error(await errorMessage(res, '취소에 실패했습니다.'));
+      await sendJson(`/api/matching/${id}/apply`, 'DELETE', undefined, '취소에 실패했습니다.');
       showToast(rejected ? '신청 기록을 삭제했습니다.' : '신청이 취소되었습니다.', 'success');
     } catch (err) {
       showToast((err as Error).message, 'error');
@@ -125,12 +115,7 @@ export default function MatchingPostDetail({ id }: { id: string }) {
   const handleApplicationStatus = async (applicationId: string, status: 'accepted' | 'rejected') => {
     setIsDeciding(true);
     try {
-      const res = await fetch(`/api/matching/${id}/apply`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ application_id: applicationId, status })
-      });
-      if (!res.ok) throw new Error(await errorMessage(res, '상태 변경에 실패했습니다.'));
+      await sendJson(`/api/matching/${id}/apply`, 'PATCH', { application_id: applicationId, status }, '상태 변경에 실패했습니다.');
       showToast(status === 'accepted' ? '수락되었습니다.' : '거절되었습니다.', 'success');
     } catch (err) {
       showToast((err as Error).message, 'error');
@@ -144,8 +129,7 @@ export default function MatchingPostDetail({ id }: { id: string }) {
     if (!confirm('정말 이 모집글을 삭제하시겠습니까?')) return;
     setIsDeleting(true);
     try {
-      const res = await fetch(`/api/matching/${id}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error('삭제에 실패했습니다.');
+      await sendJson(`/api/matching/${id}`, 'DELETE', undefined, '삭제에 실패했습니다.');
       void refreshLists('matching');
       showToast('삭제되었습니다.', 'success');
       router.push('/matching');
@@ -159,13 +143,9 @@ export default function MatchingPostDetail({ id }: { id: string }) {
     if (status === 'cancelled' && !confirm('정말 경기를 취소하시겠습니까? 되돌릴 수 없으며, 수락한 참가자에게 알림이 갑니다.')) return;
     setIsUpdatingStatus(true);
     try {
-      const res = await fetch(`/api/matching/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        // undefined is dropped from the JSON, so the stored contact is left alone
-        body: JSON.stringify({ ...post, contact_type: undefined, contact_info: undefined, status })
-      });
-      if (!res.ok) throw new Error(await errorMessage(res, '상태 변경에 실패했습니다.'));
+      // undefined is dropped from the JSON, so the stored contact is left alone
+      const body = { ...post, contact_type: undefined, contact_info: undefined, status };
+      await sendJson(`/api/matching/${id}`, 'PUT', body, '상태 변경에 실패했습니다.');
       showToast('상태가 변경되었습니다.', 'success');
     } catch (err) {
       showToast((err as Error).message, 'error');
@@ -211,7 +191,7 @@ export default function MatchingPostDetail({ id }: { id: string }) {
 
   return (
     <div className={cn('min-h-screen py-8', themeClass('bg-nb-bg', 'bg-gray-50 dark:bg-slate-900'))}>
-      <div className="container mx-auto px-4 max-w-2xl">
+      <div className="container mx-auto px-4 max-w-2xl break-words">
         <button type="button" onClick={() => router.push('/matching')} className={cn('mb-6 flex items-center gap-2 font-bold', themeClass('text-black dark:text-slate-100', 'text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-slate-100'))}>
           <span>←</span> 목록으로
         </button>
@@ -259,7 +239,7 @@ export default function MatchingPostDetail({ id }: { id: string }) {
             </div>
             <div className="flex items-start gap-3">
               <span className="text-2xl">🏟️</span>
-              <div>
+              <div className="min-w-0">
                 <div className={cn('text-xs', themeClass('font-bold text-black/50 dark:text-slate-400', 'text-gray-500 dark:text-slate-400'))}>장소</div>
                 <div className={cn('font-bold', themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100'))}>{post.court_name}</div>
               </div>

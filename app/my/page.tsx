@@ -216,7 +216,7 @@ export default function MyPage() {
         {(myMatchingTotal > 0 || myTransfersTotal > 0) && (
           <div className="mb-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Link
-              href="/matching"
+              href="/matching?my=1"
               className={cn(
                 'p-4 flex items-center gap-4 transition-all',
                 themeClass(
@@ -236,7 +236,7 @@ export default function MyPage() {
                   내 매칭
                 </div>
                 <div className={cn('text-xs', themeClass('text-black/60 dark:text-slate-400 font-bold', 'text-gray-500 dark:text-slate-400'))}>
-                  {myMatchingTotal}건 참여 중
+                  전체 {myMatchingTotal}건
                 </div>
               </div>
               <svg className={cn('w-4 h-4 shrink-0', themeClass('text-black dark:text-slate-100', 'text-gray-400 dark:text-slate-500'))} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -245,7 +245,7 @@ export default function MyPage() {
             </Link>
 
             <Link
-              href="/transfers"
+              href="/transfers?my=1"
               className={cn(
                 'p-4 flex items-center gap-4 transition-all',
                 themeClass(
@@ -265,7 +265,7 @@ export default function MyPage() {
                   내 양도
                 </div>
                 <div className={cn('text-xs', themeClass('text-black/60 dark:text-slate-400 font-bold', 'text-gray-500 dark:text-slate-400'))}>
-                  {myTransfersTotal}건 참여 중
+                  전체 {myTransfersTotal}건
                 </div>
               </div>
               <svg className={cn('w-4 h-4 shrink-0', themeClass('text-black dark:text-slate-100', 'text-gray-400 dark:text-slate-500'))} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">

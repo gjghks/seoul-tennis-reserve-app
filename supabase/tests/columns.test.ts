@@ -16,13 +16,13 @@ const match = {
 const APP_WRITES = [
   {
     table: 'match_posts', owner: 'author_id', name: 'author_name',
-    insert: { ...when, ...text, ...match },
+    insert: { id: crypto.randomUUID(), ...when, ...text, ...match },
     update: { ...when, ...text, ...match, ...updated, status: 'closed' },
     locked: ['id', 'created_at', 'accepted_count', 'auto_closed'],
   },
   {
     table: 'court_transfers', owner: 'seller_id', name: 'seller_name',
-    insert: { ...when, ...text, court_id: 'S1', original_price: 1000, asking_price: 500, is_free: false },
+    insert: { id: crypto.randomUUID(), ...when, ...text, court_id: 'S1', original_price: 1000, asking_price: 500, is_free: false },
     update: { ...when, ...text, ...updated, original_price: 0, asking_price: 0, is_free: true, status: 'completed' },
     locked: ['id', 'created_at', 'buyer_id', 'buyer_name'],
   },

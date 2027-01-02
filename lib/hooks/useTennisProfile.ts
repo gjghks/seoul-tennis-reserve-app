@@ -1,6 +1,7 @@
 'use client';
 
 import useSWR from 'swr';
+import { sendJson } from '@/lib/utils/sendJson';
 import type { PlayerProfile } from '@/lib/constants/tennis';
 
 const fetcher = (url: string) => fetch(url).then(r => {
@@ -16,18 +17,7 @@ export function useTennisProfile() {
   );
 
   const updateProfile = async (profileData: Partial<PlayerProfile>) => {
-    const res = await fetch('/api/profile/tennis', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(profileData),
-    });
-
-    if (!res.ok) {
-      const { error } = await res.json();
-      throw new Error(error || '프로필 업데이트에 실패했습니다.');
-    }
-
-    const result = await res.json();
+    const result = await sendJson<{ profile: PlayerProfile }>('/api/profile/tennis', 'PUT', profileData, '프로필 업데이트에 실패했습니다.');
     mutate(result, false);
     return result.profile;
   };

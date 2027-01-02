@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
+import { EDITS_LOST_MESSAGE } from '@/lib/hooks/useCreateRequest';
 import TransferForm from './TransferForm';
 
 const push = vi.fn();
@@ -59,7 +60,7 @@ it('원가가 0원이면 양도가가 아니라 원가 칸을 잘못됐다고 �
 });
 
 it('등록한 뒤에는 화면이 바뀔 때까지 다시 보내지 못하고, 실패하면 다시 누를 수 있다', async () => {
-  const send = vi.fn().mockResolvedValueOnce({ ok: false, json: async () => ({ error: '실패' }) }).mockResolvedValue({ ok: true });
+  const send = vi.fn().mockResolvedValueOnce({ ok: false, json: async () => ({ error: '실패' }) }).mockResolvedValue({ ok: true, json: async () => ({ transfer: { id: 't' } }) });
   vi.stubGlobal('fetch', send);
   vi.stubGlobal('alert', vi.fn());
   const { container } = render(<TransferForm />);
@@ -80,4 +81,43 @@ it('글을 쓰기 전에 양도를 금지하는 코트가 많다고 알리고, �
   const { container } = render(<TransferForm />);
   expect(screen.getByRole('note')).toHaveTextContent('예약 양도를 금지');
   expect(container.innerHTML).not.toContain('보라매');
+});
+
+it('답을 받지 못하면 한국어로 알리고, 다시 보낼 때 같은 번호를 쓴다', async () => {
+  const send = vi.fn()
+    .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    .mockResolvedValueOnce(new Response('<html>bad</html>', { status: 502 }))
+    .mockResolvedValue(Response.json({ transfer: { id: 't' } }, { status: 201 }));
+  const alertMock = vi.fn();
+  vi.stubGlobal('fetch', send);
+  vi.stubGlobal('alert', alertMock);
+  push.mockClear();
+  const { container } = render(<TransferForm />);
+  const form = container.querySelector('form')!;
+  for (const message of ['네트워크 연결을 확인한 뒤 다시 시도해주세요.', '등록에 실패했습니다.']) {
+    fireEvent.submit(form);
+    await waitFor(() => expect(alertMock).toHaveBeenLastCalledWith(message));
+  }
+  fireEvent.submit(form);
+  await waitFor(() => expect(push).toHaveBeenCalledWith('/transfers'));
+  const ids = send.mock.calls.map(([, init]) => JSON.parse(init.body).request_id);
+  expect(ids[0]).toMatch(/^[0-9a-f-]{36}$/);
+  expect(new Set(ids).size).toBe(1);
+  vi.unstubAllGlobals();
+});
+
+it('앞서 보낸 글이 이미 저장된 뒤에 고친 내용은 반영되지 않았다고 알리고 그 글을 연다', async () => {
+  const send = vi.fn().mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue(Response.json({ transfer: { id: 't' }, repeated: true }, { status: 201 }));
+  const alertMock = vi.fn();
+  vi.stubGlobal('fetch', send);
+  vi.stubGlobal('alert', alertMock);
+  const { container } = render(<TransferForm />);
+  const form = container.querySelector('form')!;
+  fireEvent.submit(form);
+  await waitFor(() => expect(alertMock).toHaveBeenCalled());
+  fireEvent.change(screen.getByLabelText(/제목/), { target: { value: '고친 제목' } });
+  fireEvent.submit(form);
+  await waitFor(() => expect(push).toHaveBeenLastCalledWith('/transfers/t'));
+  expect(toast).toHaveBeenLastCalledWith(EDITS_LOST_MESSAGE, 'info');
+  vi.unstubAllGlobals();
 });

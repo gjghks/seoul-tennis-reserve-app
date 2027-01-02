@@ -37,6 +37,8 @@ const RecordImageUploader = forwardRef<RecordImageUploaderHandle, RecordImageUpl
   ({ labelClass, userId, initialImages = [], onErrorChange, onUploadProgressChange }, ref) => {
     const themeClass = useThemeClass();
     const fileInputRef = useRef<HTMLInputElement>(null);
+    // 저장에 실패해 다시 보낼 때 이미 올린 사진을 또 올리지 않게 한다.
+    const uploadedRef = useRef(new Map<string, string>());
     const [images, setImages] = useState<ImagePreview[]>(() =>
       initialImages.map((url, index) => ({
         id: `existing-${index}`,
@@ -107,6 +109,12 @@ const RecordImageUploader = forwardRef<RecordImageUploaderHandle, RecordImageUpl
         const image = newImagesToUpload[i];
         if (!image.file) continue;
 
+        const uploaded = uploadedRef.current.get(image.id);
+        if (uploaded) {
+          uploadedUrls.push(uploaded);
+          continue;
+        }
+
         onUploadProgressChange(`이미지 압축 중... (${i + 1}/${newImagesToUpload.length})`);
 
         const compressed = await compressImage(image.file);
@@ -128,6 +136,7 @@ const RecordImageUploader = forwardRef<RecordImageUploaderHandle, RecordImageUpl
           path,
           process.env.NEXT_PUBLIC_SUPABASE_URL || ''
         );
+        uploadedRef.current.set(image.id, publicUrl);
         uploadedUrls.push(publicUrl);
       }
 

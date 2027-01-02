@@ -113,6 +113,17 @@ describe('ParticipantEditor', () => {
     expect(JSON.parse(put[1].body).participants.map((p: { name: string }) => p.name)).toEqual(['가', '나', '다', '라', '마']);
     expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe('라\n마');
   });
+  it('does not take new names while the earlier ones are being saved', async () => {
+    let finish = () => {};
+    fetchMock.mockImplementationOnce(() => new Promise((resolve) => { finish = () => resolve(reply(200, {})); }));
+    const onTextChange = vi.fn();
+    render(<ParticipantEditor tournament={tournament} participants={people} hasDraw={false} onSaved={async () => {}} text="라" onTextChange={onTextChange} />);
+    fireEvent.click(screen.getByRole('button', { name: '추가' }));
+    expect(screen.getByRole('textbox')).toBeDisabled();
+    finish();
+    await waitFor(() => expect(onTextChange).toHaveBeenCalledWith(''));
+    await waitFor(() => expect(screen.getByRole('textbox')).toBeEnabled());
+  });
   it('swaps seeds instead of duplicating them', async () => {
     render(<ParticipantEditor tournament={tournament} participants={people} hasDraw={false} onSaved={async () => {}} text="" onTextChange={() => {}} />);
     fireEvent.change(screen.getByLabelText('나 시드'), { target: { value: '1' } });

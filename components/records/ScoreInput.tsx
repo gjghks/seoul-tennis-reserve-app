@@ -1,6 +1,7 @@
 'use client';
 
 import { useThemeClass, cn } from '@/lib/cn';
+import { SCORE_FIELD_CLASS } from '@/components/ui/scoreField';
 import type { MatchScore, SetScore } from '@/lib/constants/tennis';
 import { useCallback, useId } from 'react';
 
@@ -109,9 +110,11 @@ export default function ScoreInput({ score, onChange }: ScoreInputProps) {
                   type="number"
                   inputMode="numeric"
                   min={0}
-                  value={set.my}
+                  value={String(set.my)}
+                  onFocus={(e) => e.target.select()}
                   onChange={(e) => handleSetChange(setIndex, 'my', parseInt(e.target.value) || 0)}
                   className={cn(
+                    SCORE_FIELD_CLASS,
                     "w-16 text-center text-lg transition-colors",
                     themeClass(
                       "border-2 border-black dark:border-[#f1f3f8] rounded-[5px] p-2 font-bold focus:outline-none focus:ring-2 focus:ring-[#22c55e] focus:ring-offset-2",
@@ -128,9 +131,11 @@ export default function ScoreInput({ score, onChange }: ScoreInputProps) {
                   type="number"
                   inputMode="numeric"
                   min={0}
-                  value={set.opp}
+                  value={String(set.opp)}
+                  onFocus={(e) => e.target.select()}
                   onChange={(e) => handleSetChange(setIndex, 'opp', parseInt(e.target.value) || 0)}
                   className={cn(
+                    SCORE_FIELD_CLASS,
                     "w-16 text-center text-lg transition-colors",
                     themeClass(
                       "border-2 border-black dark:border-[#f1f3f8] rounded-[5px] p-2 font-bold focus:outline-none focus:ring-2 focus:ring-[#22c55e] focus:ring-offset-2",
@@ -172,9 +177,11 @@ export default function ScoreInput({ score, onChange }: ScoreInputProps) {
                     type="number"
                     inputMode="numeric"
                     min={0}
-                    value={set.tb.my}
+                    value={String(set.tb.my)}
+                    onFocus={(e) => e.target.select()}
                     onChange={(e) => handleTbChange(setIndex, 'my', parseInt(e.target.value) || 0)}
                     className={cn(
+                      SCORE_FIELD_CLASS,
                       "w-12 text-center text-sm transition-colors",
                       themeClass(
                         "border-2 border-black dark:border-[#f1f3f8] rounded-[5px] p-1 font-bold focus:outline-none focus:ring-2 focus:ring-[#22c55e]",
@@ -190,9 +197,11 @@ export default function ScoreInput({ score, onChange }: ScoreInputProps) {
                     type="number"
                     inputMode="numeric"
                     min={0}
-                    value={set.tb.opp}
+                    value={String(set.tb.opp)}
+                    onFocus={(e) => e.target.select()}
                     onChange={(e) => handleTbChange(setIndex, 'opp', parseInt(e.target.value) || 0)}
                     className={cn(
+                      SCORE_FIELD_CLASS,
                       "w-12 text-center text-sm transition-colors",
                       themeClass(
                         "border-2 border-black dark:border-[#f1f3f8] rounded-[5px] p-1 font-bold focus:outline-none focus:ring-2 focus:ring-[#22c55e]",

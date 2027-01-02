@@ -11,6 +11,7 @@ import { TRANSFER_PAGE_SIZE, type TransferStatus } from '@/lib/constants/transfe
 import TransferCard from './TransferCard';
 import Skeleton from '@/components/ui/Skeleton';
 import ListLoadError from '@/components/ui/ListLoadError';
+import { useMyMode } from '@/lib/hooks/useMyMode';
 import { useReturnToFirstPage } from '@/lib/hooks/useReturnToFirstPage';
 import ProfileGate from '@/components/profile/ProfileGate';
 
@@ -19,7 +20,7 @@ export default function TransfersContent() {
   const { user } = useAuth();
   const [district, setDistrict] = useState<string>('');
   const [status, setStatus] = useState<TransferStatus>('available');
-  const [myMode, setMyMode] = useState(false);
+  const [myMode, setMyMode] = useMyMode();
   const [exampleOpen, setExampleOpen] = useState(false);
   const [offset, setOffset] = useState(0);
 

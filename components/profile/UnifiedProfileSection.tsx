@@ -11,6 +11,7 @@ import ProfileAvatar from '@/components/profile/ProfileAvatar';
 import type { Gender } from '@/lib/constants/profile';
 import {
   GENDER_OPTIONS,
+  NICKNAME_MIN,
   NICKNAME_MAX,
   BIO_MAX,
   validateNickname,
@@ -331,7 +332,7 @@ export default function UnifiedProfileSection() {
                     cn('text-xs font-bold', nicknameError ? 'text-red-500 dark:text-red-400' : 'text-gray-500 dark:text-slate-400'),
                     cn('text-xs', nicknameError ? 'text-red-500 dark:text-red-400' : 'text-gray-500 dark:text-slate-400')
                   )}>
-                    {nicknameError || '닉네임은 2~10자로 입력해주세요'}
+                    {nicknameError || `닉네임은 ${NICKNAME_MIN}~${NICKNAME_MAX}자로 입력해주세요`}
                   </span>
                   <span className={themeClass('text-xs font-bold text-gray-500 dark:text-slate-400', 'text-xs text-gray-500 dark:text-slate-400')}>
                     {formData.nickname.length}/{NICKNAME_MAX}

@@ -9,6 +9,7 @@ import { useMatchingPosts } from '@/lib/hooks/useMatchingPosts';
 import MatchingPostCard from '@/components/matching/MatchingPostCard';
 import Skeleton from '@/components/ui/Skeleton';
 import ListLoadError from '@/components/ui/ListLoadError';
+import { useMyMode } from '@/lib/hooks/useMyMode';
 import { useReturnToFirstPage } from '@/lib/hooks/useReturnToFirstPage';
 import { DISTRICTS } from '@/lib/constants/districts';
 import { MatchType, MATCH_TYPE_OPTIONS } from '@/lib/constants/tennis';
@@ -25,7 +26,7 @@ export default function MatchingContent() {
   const [district, setDistrict] = useState<string>('');
   const [matchType, setMatchType] = useState<string>('');
   const [status, setStatus] = useState<string>('open');
-  const [myMode, setMyMode] = useState(false);
+  const [myMode, setMyMode] = useMyMode();
   const [exampleOpen, setExampleOpen] = useState(false);
 
   const { posts, total, isLoading, isValidating, error, mutate } = useMatchingPosts({

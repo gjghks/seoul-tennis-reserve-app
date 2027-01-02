@@ -107,7 +107,8 @@ export default function BracketView({ matches, participants }: BracketViewProps)
       });
     }
 
-    return result;
+    // 나중에 그린 선이 위에 놓이므로 우승자의 선을 마지막에 그린다.
+    return result.sort((a, b) => Number(a.isWinnerPath) - Number(b.isWinnerPath));
   }, [matches, positions, champion, winnerMatchIds]);
 
   const roundHeaders = useMemo(() => {

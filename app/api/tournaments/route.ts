@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabaseServer';
+import { BAD_REQUEST_ID, insertOnce, isRequestId, repeatedFlag, REQUEST_ID_TAKEN } from '@/lib/insertOnce';
 import { createRateLimiter, rateLimitResponse } from '@/lib/rateLimit';
 import { VALID_TOURNAMENT_STATUSES, type TournamentStatus } from '@/lib/constants/tournament';
 import { readTournamentInput } from '@/lib/tournament/input';
@@ -45,15 +46,22 @@ export async function POST(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return fail('로그인이 필요합니다.', 401);
 
-  const input = readTournamentInput(await readJson(request));
+  const body = await readJson(request);
+  const requestId = body?.request_id;
+  if (!isRequestId(requestId)) return fail(BAD_REQUEST_ID, 400);
+  const input = readTournamentInput(body);
   if ('error' in input) return fail(input.error, 400);
 
-  const { data, error } = await supabase.from('tournaments')
-    .insert({ ...input.data, creator_id: user.id, share_token: crypto.randomUUID() })
-    .select('id').single();
+  const { data, error, repeated } = await insertOnce(supabase, 'tournaments', {
+    requestId,
+    owner: 'creator_id',
+    columns: 'id',
+    row: { ...input.data, creator_id: user.id, share_token: crypto.randomUUID() },
+  });
   if (error) {
     console.error('[tournaments] create failed:', error.message);
     return fail('대회를 만들지 못했습니다.', 500);
   }
-  return NextResponse.json({ id: data.id }, { status: 201 });
+  if (!data) return fail(REQUEST_ID_TAKEN, 409);
+  return NextResponse.json({ id: data.id, ...repeatedFlag(repeated) }, { status: 201 });
 }

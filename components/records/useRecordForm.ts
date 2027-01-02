@@ -13,6 +13,8 @@ import type {
 } from '@/lib/constants/tennis';
 import { parseKST, toDateTimeLocalValue } from '@/lib/date';
 import { useRefreshLists } from '@/lib/hooks/useRefreshLists';
+import { EDITS_LOST_MESSAGE, useCreateRequest } from '@/lib/hooks/useCreateRequest';
+import { sendJson } from '@/lib/utils/sendJson';
 import { inferResult, validateScore } from '@/lib/utils/tennis';
 
 interface RecordFormProps {
@@ -183,6 +185,8 @@ export default function useRecordForm({
   const { mutate } = useSWRConfig();
   const [state, dispatch] = useReducer(recordFormReducer, initialData, createInitialState);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const createRequest = useCreateRequest();
+  const recordId = initialData?.id;
   const [error, setError] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState<string | null>(null);
 
@@ -265,30 +269,16 @@ export default function useRecordForm({
           images: finalImageUrls,
         };
 
-        const url = mode === 'create' ? '/api/records' : `/api/records/${initialData?.id}`;
-        const method = mode === 'create' ? 'POST' : 'PUT';
-
-        const res = await fetch(url, {
-          method,
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(payload),
-        });
-
-        const data = await res.json();
-
-        if (!res.ok) {
-          throw new Error(data.error || '기록 저장에 실패했습니다.');
-        }
+        const fallback = '기록 저장에 실패했습니다.';
+        const { data, editsLost } = mode === 'create'
+          ? await createRequest<{ record: GameRecord }>('/api/records', payload, fallback)
+          : { data: await sendJson<{ record: GameRecord }>(`/api/records/${recordId}`, 'PUT', payload, fallback), editsLost: false };
 
         // 이어서 열리는 상세 화면과 다시 여는 수정 폼이 고치기 전 기록을 쓰지 않게 한다.
         void mutate(`/api/records/${data.record.id}`, { record: data.record }, { revalidate: false });
         void refreshLists('records');
-        showToast(
-          mode === 'create' ? '경기 기록이 저장되었습니다.' : '경기 기록이 수정되었습니다.',
-          'success'
-        );
+        if (editsLost) showToast(EDITS_LOST_MESSAGE, 'info');
+        else showToast(mode === 'create' ? '경기 기록이 저장되었습니다.' : '경기 기록이 수정되었습니다.', 'success');
         // 화면이 바뀔 때까지 버튼을 막아 같은 기록이 두 번 저장되지 않게 한다.
         onSuccess?.(data.record);
       } catch (submitError) {
@@ -321,7 +311,8 @@ export default function useRecordForm({
       state.cost,
       state.notes,
       mode,
-      initialData?.id,
+      createRequest,
+      recordId,
       showToast,
       onSuccess,
       refreshLists,

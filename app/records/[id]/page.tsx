@@ -7,6 +7,7 @@ import { useRefreshLists } from '@/lib/hooks/useRefreshLists';
 import RecordDetail from '@/components/records/RecordDetail';
 import useSWR from 'swr';
 import { fetchJson, isNotFound } from '@/lib/fetchJson';
+import { sendJson } from '@/lib/utils/sendJson';
 import type { GameRecord } from '@/lib/constants/tennis';
 import DetailLoadError from '@/components/ui/DetailLoadError';
 import LoadError from '@/components/ui/LoadError';
@@ -29,17 +30,12 @@ export default function RecordDetailPage() {
     if (!window.confirm('정말 삭제하시겠습니까?')) return;
 
     try {
-      const res = await fetch(`/api/records/${id}`, {
-        method: 'DELETE',
-      });
-
-      if (!res.ok) throw new Error('Failed to delete');
-
+      await sendJson(`/api/records/${id}`, 'DELETE', undefined, '삭제 중 오류가 발생했습니다');
       void refreshLists('records');
       showToast('기록이 삭제되었습니다', 'success');
       router.push('/records');
-    } catch {
-      showToast('삭제 중 오류가 발생했습니다', 'error');
+    } catch (err) {
+      showToast((err as Error).message, 'error');
     }
   };
 

@@ -1,6 +1,7 @@
 import { PAGE_BEYOND_END } from '@/lib/postgrest';
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabaseServer';
+import { BAD_REQUEST_ID, insertOnce, isRequestId, repeatedFlag, REQUEST_ID_TAKEN } from '@/lib/insertOnce';
 import { createRateLimiter } from '@/lib/rateLimit';
 import { VALID_MATCH_TYPES, VALID_MATCH_FORMATS, VALID_RESULTS, VALID_LOCATION_TYPES, VALID_COURT_SURFACES } from '@/lib/constants/tennis';
 import type { MatchType, MatchResult } from '@/lib/constants/tennis';
@@ -95,6 +96,9 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
+    if (!isRequestId(body.request_id)) {
+      return NextResponse.json({ error: BAD_REQUEST_ID }, { status: 400 });
+    }
     const {
       played_at,
       duration_minutes,
@@ -191,9 +195,11 @@ export async function POST(request: NextRequest) {
 
     const imageUrls = Array.isArray(images) ? images.slice(0, 5) : [];
 
-    const { data, error } = await supabase
-      .from('game_records')
-      .insert([{
+    const { data, error, repeated } = await insertOnce(supabase, 'game_records', {
+      requestId: body.request_id,
+      owner: 'user_id',
+      columns: '*',
+      row: {
         user_id: user.id,
         played_at,
         duration_minutes: duration_minutes ?? null,
@@ -211,9 +217,8 @@ export async function POST(request: NextRequest) {
         cost: cost ?? null,
         notes: notes ?? null,
         images: imageUrls,
-      }])
-      .select()
-      .single();
+      },
+    });
 
     if (error) {
       console.error('Error creating record:', error);
@@ -222,9 +227,10 @@ export async function POST(request: NextRequest) {
         { status: 500 }
       );
     }
+    if (!data) return NextResponse.json({ error: REQUEST_ID_TAKEN }, { status: 409 });
 
     // 래더 점수는 DB가 경기 기록으로 계산한다(ladder_recompute).
-    return NextResponse.json({ record: data }, { status: 201 });
+    return NextResponse.json({ record: data, ...repeatedFlag(repeated) }, { status: 201 });
   } catch {
     return NextResponse.json(
       { error: '잘못된 요청입니다.' },

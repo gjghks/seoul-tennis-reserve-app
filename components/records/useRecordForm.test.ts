@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import type { User } from '@supabase/supabase-js';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { GameRecord } from '@/lib/constants/tennis';
+import { EDITS_LOST_MESSAGE } from '@/lib/hooks/useCreateRequest';
 import useRecordForm from './useRecordForm';
 
 const originalTz = process.env.TZ;
@@ -72,4 +73,33 @@ it('저장한 뒤에는 화면이 바뀔 때까지 버튼을 막고, 실패하�
   expect(result.current).toMatchObject({ isSubmitting: false, error: '실패' });
   await act(() => result.current.submit(async () => []));
   expect(result.current).toMatchObject({ isSubmitting: true, error: null });
+});
+
+it('답을 받지 못한 기록을 다시 저장하면 같은 번호를 보내고, 고칠 때는 번호를 보내지 않는다', async () => {
+  const fetchMock = vi.fn().mockRejectedValueOnce(new TypeError('Failed to fetch')).mockImplementation(async () => Response.json({ record }));
+  vi.stubGlobal('fetch', fetchMock);
+  const create = renderHook(() => useRecordForm({ ...baseArgs, mode: 'create', prefillCourtName: '코트' })).result;
+  act(() => create.current.setScore({ sets: [{ my: 6, opp: 3 }] }));
+  await act(() => create.current.submit(async () => []));
+  expect(create.current.error).toBe('네트워크 연결을 확인한 뒤 다시 시도해주세요.');
+  await act(() => create.current.submit(async () => []));
+  const edit = renderHook(() => useRecordForm({ ...baseArgs, mode: 'edit', initialData: record })).result;
+  await act(() => edit.current.submit(async () => []));
+  const ids = fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body).request_id);
+  expect(ids[0]).toMatch(/^[0-9a-f-]{36}$/);
+  expect(ids).toEqual([ids[0], ids[0], undefined]);
+});
+
+it('앞서 보낸 기록이 이미 저장된 뒤에 고친 내용은 반영되지 않았다고 알리고 저장된 기록을 연다', async () => {
+  const fetchMock = vi.fn().mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue(Response.json({ record, repeated: true }, { status: 201 }));
+  vi.stubGlobal('fetch', fetchMock);
+  const showToast = vi.fn();
+  const onSuccess = vi.fn();
+  const { result } = renderHook(() => useRecordForm({ ...baseArgs, showToast, onSuccess, mode: 'create', prefillCourtName: '코트' }));
+  act(() => result.current.setScore({ sets: [{ my: 6, opp: 3 }] }));
+  await act(() => result.current.submit(async () => []));
+  act(() => result.current.setScore({ sets: [{ my: 6, opp: 4 }] }));
+  await act(() => result.current.submit(async () => []));
+  expect(showToast.mock.calls).toEqual([[EDITS_LOST_MESSAGE, 'info']]);
+  expect(onSuccess).toHaveBeenCalledWith(record);
 });

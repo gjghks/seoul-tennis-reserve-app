@@ -47,7 +47,7 @@ export default function RecordDetail({
   };
 
   return (
-    <div className="space-y-6 pb-20">
+    <div className="space-y-6 pb-20 break-words">
       {/* Result Header */}
       <div className="flex flex-col items-center space-y-4">
         <div
@@ -74,7 +74,7 @@ export default function RecordDetail({
           'rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-6 shadow-sm'
         )}
       >
-        <div className="grid gap-y-4 gap-x-8 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-y-4 gap-x-8 md:grid-cols-2">
           <InfoItem
             label="날짜"
             value={`${formatPlayedAt(record.played_at)} ${formatPlayedTime(
@@ -213,7 +213,7 @@ export default function RecordDetail({
 
 function InfoItem({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex min-w-0 flex-col gap-1">
       <span className="text-xs font-bold text-gray-500 dark:text-slate-400">{label}</span>
       <span className="font-medium">{value}</span>
     </div>

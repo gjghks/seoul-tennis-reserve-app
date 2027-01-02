@@ -2,11 +2,12 @@ import { PAGE_BEYOND_END } from '@/lib/postgrest';
 import { NextRequest, NextResponse } from 'next/server';
 import { isAuthOutage } from '@/lib/authOutage';
 import { createServerSupabaseClient } from '@/lib/supabaseServer';
+import { BAD_REQUEST_ID, insertOnce, isRequestId, repeatedFlag, REQUEST_ID_TAKEN } from '@/lib/insertOnce';
 import { createRateLimiter } from '@/lib/rateLimit';
 import { requireNickname } from '@/lib/nickname';
 import { VALID_MATCH_TYPES } from '@/lib/constants/tennis';
 import { MATCH_POST_COLUMNS, VALID_MATCH_SKILL_FILTERS, VALID_POST_STATUSES } from '@/lib/constants/matching';
-import { parseContact, writeContact } from '@/lib/postContacts';
+import { parseContact, readContact, writeContact } from '@/lib/postContacts';
 import type { MatchType } from '@/lib/constants/tennis';
 import type { MatchPostStatus } from '@/lib/constants/matching';
 import { getKSTDateString } from '@/lib/date';
@@ -162,6 +163,9 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
+    if (!isRequestId(body.request_id)) {
+      return NextResponse.json({ error: BAD_REQUEST_ID }, { status: 400 });
+    }
     const {
       play_date,
       play_time_start,
@@ -253,9 +257,11 @@ export async function POST(request: NextRequest) {
     const { nickname, response } = await requireNickname(supabase, user.id);
     if (response) return response;
 
-    const { data, error } = await supabase
-      .from('match_posts')
-      .insert([{
+    const { data, error, repeated } = await insertOnce(supabase, 'match_posts', {
+      requestId: body.request_id,
+      owner: 'author_id',
+      columns: MATCH_POST_COLUMNS,
+      row: {
         author_id: user.id,
         author_name: nickname,
         play_date,
@@ -273,9 +279,8 @@ export async function POST(request: NextRequest) {
         cost_per_person: cost_per_person ?? null,
         title,
         description: description ?? null,
-      }])
-      .select(MATCH_POST_COLUMNS)
-      .single();
+      },
+    });
 
     if (error) {
       console.error('Error creating match post:', error);
@@ -284,22 +289,29 @@ export async function POST(request: NextRequest) {
         { status: 500 }
       );
     }
+    if (!data) return NextResponse.json({ error: REQUEST_ID_TAKEN }, { status: 409 });
 
     try {
-      await writeContact(supabase, 'match', data.id, contact);
+      // 앞 요청이 연락처까지 저장했으면 그대로 둔다.
+      if (!repeated || !(await readContact(supabase, 'match', data.id))) {
+        await writeContact(supabase, 'match', data.id, contact);
+      }
     } catch (contactError) {
       console.error('Error saving match contact:', contactError);
       // Don't leave a post behind whose contact the author believes was saved.
-      const { error: cleanupError } = await supabase
-        .from('match_posts')
-        .delete()
-        .eq('id', data.id)
-        .eq('author_id', user.id);
-      if (cleanupError) console.error('Error removing post after contact failure:', cleanupError);
+      // A repeated request did not create the post, so the next attempt only adds the contact.
+      if (!repeated) {
+        const { error: cleanupError } = await supabase
+          .from('match_posts')
+          .delete()
+          .eq('id', data.id)
+          .eq('author_id', user.id);
+        if (cleanupError) console.error('Error removing post after contact failure:', cleanupError);
+      }
       return NextResponse.json({ error: '매칭 글 작성에 실패했습니다.' }, { status: 500 });
     }
 
-    return NextResponse.json({ post: data }, { status: 201 });
+    return NextResponse.json({ post: data, ...repeatedFlag(repeated) }, { status: 201 });
   } catch {
     return NextResponse.json(
       { error: '잘못된 요청입니다.' },

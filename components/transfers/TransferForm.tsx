@@ -12,6 +12,7 @@ import { useToast } from '@/contexts/ToastContext';
 import { getKSTDateString } from '@/lib/date';
 import { transferPriceError } from '@/lib/transferPrice';
 import { useRefreshLists } from '@/lib/hooks/useRefreshLists';
+import { EDITS_LOST_MESSAGE, useCreateRequest } from '@/lib/hooks/useCreateRequest';
 
 export default function TransferForm() {
   const router = useRouter();
@@ -20,6 +21,7 @@ export default function TransferForm() {
   const { showToast } = useToast();
   const refreshLists = useRefreshLists();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const createRequest = useCreateRequest();
   // 원가를 다 적기 전의 숫자와 비교하지 않도록, 가격 칸을 벗어난 뒤에만 오류를 보여준다.
   const [priceChecked, setPriceChecked] = useState(false);
 
@@ -83,32 +85,23 @@ export default function TransferForm() {
 
     setIsSubmitting(true);
     try {
-      const res = await fetch('/api/transfers', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: formData.title,
-          court_name: formData.court_name,
-          district: formData.district,
-          play_date: formData.play_date,
-          play_time_start: formData.play_time_start,
-          play_time_end: formData.play_time_end || null,
-          ...price,
-          description: formData.description || null,
-          contact_type: formData.contact_type,
-          contact_info: formData.contact_info || null,
-        }),
-      });
-
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || '등록에 실패했습니다.');
-      }
+      const { data, editsLost } = await createRequest<{ transfer: { id: string } }>('/api/transfers', {
+        title: formData.title,
+        court_name: formData.court_name,
+        district: formData.district,
+        play_date: formData.play_date,
+        play_time_start: formData.play_time_start,
+        play_time_end: formData.play_time_end || null,
+        ...price,
+        description: formData.description || null,
+        contact_type: formData.contact_type,
+        contact_info: formData.contact_info || null,
+      }, '등록에 실패했습니다.');
 
       void refreshLists('transfers');
-      showToast('양도글이 등록되었습니다.', 'success');
+      showToast(editsLost ? EDITS_LOST_MESSAGE : '양도글이 등록되었습니다.', editsLost ? 'info' : 'success');
       // 화면이 바뀔 때까지 버튼을 막아 같은 글이 두 번 올라가지 않게 한다.
-      router.push('/transfers');
+      router.push(editsLost ? `/transfers/${data.transfer.id}` : '/transfers');
     } catch (err) {
       alert(err instanceof Error ? err.message : '등록에 실패했습니다.');
       setIsSubmitting(false);

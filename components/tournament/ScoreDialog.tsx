@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
+import { SCORE_FIELD_CLASS } from '@/components/ui/scoreField';
 import { useToast } from '@/contexts/ToastContext';
 import type { BracketMatch, Tournament, TournamentParticipant } from '@/lib/constants/tournament';
 import { entryName } from '@/lib/tournament/entries';
@@ -109,11 +110,11 @@ export default function ScoreDialog({ tournament, match, participants, onClose, 
                   <span className="flex shrink-0 items-center gap-1">
                     <button type="button" className={s.plain} aria-label={`${names[side]} ${index + 1}세트 1점 빼기`}
                       onClick={() => change(index, side, set[side] - 1)}>−</button>
-                    <input type="number" inputMode="numeric" min={0} max={99} value={set[side]}
+                    <input type="number" inputMode="numeric" min={0} max={99} value={String(set[side])}
                       aria-label={`${names[side]} ${index + 1}세트 점수`}
                       onFocus={(event) => event.target.select()}
                       onChange={(event) => change(index, side, Math.floor(Number(event.target.value)))}
-                      className={cn('w-14 text-center', s.input)} />
+                      className={cn('w-14 text-center', SCORE_FIELD_CLASS, s.input)} />
                     <button type="button" className={s.plain} aria-label={`${names[side]} ${index + 1}세트 1점 더하기`}
                       onClick={() => change(index, side, set[side] + 1)}>+</button>
                   </span>

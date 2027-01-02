@@ -1,9 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
+import { EDITS_LOST_MESSAGE } from '@/lib/hooks/useCreateRequest';
 import MatchingPostForm from './MatchingPostForm';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn() }) }));
-vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: vi.fn() }) }));
+const { showToast, push } = vi.hoisted(() => ({ showToast: vi.fn(), push: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push, back: vi.fn() }) }));
+vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }) }));
 vi.mock('@/lib/hooks/useRefreshLists', () => ({ useRefreshLists: () => vi.fn() }));
 vi.mock('@/lib/cn', () => ({
   useThemeClass: () => (_neo: string, minimal: string) => minimal,
@@ -39,4 +41,42 @@ it('accepts a cost that is not a multiple of 1,000 won', () => {
   const cost = screen.getByPlaceholderText('예: 10000');
   fireEvent.change(cost, { target: { value: '7500' } });
   expect(cost).toBeValid();
+});
+
+it('답을 받지 못하면 한국어로 알리고, 다시 보낼 때 같은 번호를 쓴다', async () => {
+  const send = vi.fn().mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue(Response.json({ post: { id: 'p' } }, { status: 201 }));
+  vi.stubGlobal('fetch', send);
+  const { container } = render(<MatchingPostForm />);
+  fireEvent.change(screen.getByLabelText(/제목/), { target: { value: '같이 쳐요' } });
+  fireEvent.change(container.querySelector('#courtName')!, { target: { value: '코트' } });
+  fireEvent.change(container.querySelector('#contactType')!, { target: { value: 'kakao' } });
+  fireEvent.change(screen.getByPlaceholderText('카카오톡 ID'), { target: { value: 'my-id' } });
+  const form = container.querySelector('form')!;
+  fireEvent.submit(form);
+  await waitFor(() => expect(showToast).toHaveBeenCalledWith('네트워크 연결을 확인한 뒤 다시 시도해주세요.', 'error'));
+  fireEvent.submit(form);
+  await waitFor(() => expect(send).toHaveBeenCalledTimes(2));
+  const ids = send.mock.calls.map(([, init]) => JSON.parse(init.body).request_id);
+  expect(ids[0]).toMatch(/^[0-9a-f-]{36}$/);
+  expect(ids[1]).toBe(ids[0]);
+  vi.unstubAllGlobals();
+});
+
+it('앞서 보낸 글이 이미 저장된 뒤에 고친 내용은 반영되지 않았다고 알리고 그 글을 연다', async () => {
+  const send = vi.fn().mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue(Response.json({ post: { id: 'p' }, repeated: true }, { status: 201 }));
+  vi.stubGlobal('fetch', send);
+  showToast.mockClear();
+  const { container } = render(<MatchingPostForm />);
+  fireEvent.change(screen.getByLabelText(/제목/), { target: { value: '같이 쳐요' } });
+  fireEvent.change(container.querySelector('#courtName')!, { target: { value: '코트' } });
+  fireEvent.change(container.querySelector('#contactType')!, { target: { value: 'kakao' } });
+  fireEvent.change(screen.getByPlaceholderText('카카오톡 ID'), { target: { value: 'my-id' } });
+  const form = container.querySelector('form')!;
+  fireEvent.submit(form);
+  await waitFor(() => expect(showToast).toHaveBeenCalledTimes(1));
+  fireEvent.change(screen.getByPlaceholderText('카카오톡 ID'), { target: { value: 'new-id' } });
+  fireEvent.submit(form);
+  await waitFor(() => expect(showToast).toHaveBeenLastCalledWith(EDITS_LOST_MESSAGE, 'info'));
+  expect(push).toHaveBeenLastCalledWith('/matching/p');
+  vi.unstubAllGlobals();
 });

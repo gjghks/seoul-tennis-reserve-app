@@ -11,6 +11,7 @@ import { DISTRICTS } from '@/lib/constants/districts';
 import { getKSTDateString } from '@/lib/date';
 import type { Tournament } from '@/lib/constants/tournament';
 import { RequestError, tournamentRequest } from '@/lib/tournament/request';
+import { EDITS_LOST_MESSAGE, useCreateRequest } from '@/lib/hooks/useCreateRequest';
 
 const MATCH_TYPE_OPTIONS = [
   { value: 'singles', label: '단식', emoji: '🧑', desc: '1:1 개인전' },
@@ -96,6 +97,7 @@ export default function TournamentForm({ initialData, drawn = false, hasEntries 
   const { showToast } = useToast();
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const createRequest = useCreateRequest();
   const [state, dispatch] = useReducer(formReducer, initialData, getInitialState);
 
   const setField = useCallback(
@@ -160,19 +162,23 @@ export default function TournamentForm({ initialData, drawn = false, hasEntries 
           court_count: state.court_count > 0 ? state.court_count : null,
         };
 
-        const { id } = initialData
-          ? await tournamentRequest<{ id: string }>(`/${initialData.id}`, 'PUT', { ...payload, version })
-          : await tournamentRequest<{ id: string }>('', 'POST', payload);
+        if (initialData) {
+          await tournamentRequest(`/${initialData.id}`, 'PUT', { ...payload, version });
+          showToast('대회 정보를 수정했습니다.', 'success');
+          router.push(`/tournaments/${initialData.id}`);
+          return;
+        }
 
-        showToast(initialData ? '대회 정보를 수정했습니다.' : '대회를 만들었습니다. 이제 참가자를 등록해주세요.', 'success');
-        router.push(`/tournaments/${id}`);
+        const { data, editsLost } = await createRequest<{ id: string }>('/api/tournaments', payload, '요청을 처리하지 못했습니다.');
+        showToast(editsLost ? EDITS_LOST_MESSAGE : '대회를 만들었습니다. 이제 참가자를 등록해주세요.', editsLost ? 'info' : 'success');
+        router.push(`/tournaments/${data.id}`);
       } catch (error) {
         showToast(error instanceof Error ? error.message : '대회 저장 중 오류가 발생했습니다.', 'error');
         setIsSubmitting(false);
         if (error instanceof RequestError && error.code === 'stale') onStale?.();
       }
     },
-    [user, validate, state, initialData, version, onStale, showToast, router]
+    [user, validate, state, initialData, version, createRequest, onStale, showToast, router]
   );
 
   const labelClass = cn('block mb-2 text-sm', themeClass('font-black text-black dark:text-slate-100', 'font-bold text-gray-700 dark:text-slate-200'));

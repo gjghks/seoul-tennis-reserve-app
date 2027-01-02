@@ -22,6 +22,7 @@ import ProfileGate from '@/components/profile/ProfileGate';
 import TransferRuleNotice from '@/components/transfers/TransferRuleNotice';
 import Spinner from '@/components/ui/Spinner';
 import { formatKST, getKSTComponents } from '@/lib/date';
+import { sendJson } from '@/lib/utils/sendJson';
 
 const CLOSED_NOTICE: Partial<Record<TransferStatus, string>> = {
   reserved: '다른 분과 거래 중인 글입니다.',
@@ -114,17 +115,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
     )) return;
     setIsSubmitting(true);
     try {
-      const res = await fetch(`/api/transfers/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: newStatus }),
-      });
-      
-      if (!res.ok) {
-        const { error } = await res.json().catch(() => ({ error: null }));
-        throw new Error(error || '상태 변경에 실패했습니다.');
-      }
-
+      await sendJson(`/api/transfers/${id}`, 'PUT', { status: newStatus }, '상태 변경에 실패했습니다.');
       showToast('상태가 변경되었습니다.', 'success');
     } catch (e) {
       showToast(e instanceof Error ? e.message : '오류가 발생했습니다.', 'error');
@@ -142,8 +133,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
     )) return;
     setIsSubmitting(true);
     try {
-      const res = await fetch(`/api/transfers/${id}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error('삭제에 실패했습니다.');
+      await sendJson(`/api/transfers/${id}`, 'DELETE', undefined, '삭제에 실패했습니다.');
       await refreshLists('transfers');
       showToast('삭제되었습니다.', 'success');
       router.push('/transfers');
@@ -226,7 +216,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
 
   return (
     <div className="container py-6">
-      <div className="max-w-2xl mx-auto">
+      <div className="max-w-2xl mx-auto break-words">
         <button
           type="button"
           onClick={() => router.back()}
@@ -312,7 +302,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
             >
               <div className="flex items-start gap-3">
                 <span className="text-xl">🏟️</span>
-                <div>
+                <div className="min-w-0">
                   <div className="text-xs font-bold text-gray-500 dark:text-slate-400 mb-0.5">코트</div>
                   <div className={cn('font-bold', themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100'))}>
                     {transfer.court_name}
@@ -349,10 +339,10 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                   <span className="text-xl">🔓</span> 판매자 연락처
                 </h3>
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold text-blue-600 dark:text-blue-300 bg-blue-100 dark:bg-blue-900/50 px-2 py-1 rounded">
+                  <span className="shrink-0 text-sm font-bold text-blue-600 dark:text-blue-300 bg-blue-100 dark:bg-blue-900/50 px-2 py-1 rounded">
                     {CONTACT_TYPE_LABELS[transfer.contact_type]}
                   </span>
-                  <span className={cn('font-bold', themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100'))}>
+                  <span className={cn('min-w-0 font-bold', themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100'))}>
                     {transfer.contact_info}
                   </span>
                 </div>
@@ -424,12 +414,12 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                   )
                 ) : (
                   <div className={cn(
-                    'p-4 rounded-lg flex items-center justify-between',
+                    'p-4 rounded-lg flex items-center justify-between gap-3',
                     myInterest.status === 'pending' && themeClass('bg-gray-100 dark:bg-slate-700 border-2 border-black dark:border-[#f1f3f8]', 'bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700'),
                     myInterest.status === 'accepted' && themeClass('bg-green-100 dark:bg-green-950/40 border-2 border-green-800 dark:border-green-700', 'bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-900'),
                     myInterest.status === 'rejected' && themeClass('bg-red-100 dark:bg-red-950/40 border-2 border-red-800 dark:border-red-700', 'bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900')
                   )}>
-                    <div>
+                    <div className="min-w-0">
                       <div className="font-bold flex items-center gap-2 mb-1">
                         내 관심 표시 
                         <span className={cn(
@@ -449,7 +439,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                       onClick={handleWithdrawInterest}
                       disabled={isSubmitting}
                       className={cn(
-                        'px-3 py-1.5 text-sm font-bold rounded',
+                        'shrink-0 px-3 py-1.5 text-sm font-bold rounded',
                         themeClass('border-2 border-black dark:border-slate-500 dark:text-slate-100 hover:bg-gray-200 dark:hover:bg-slate-600', 'border border-gray-300 dark:border-slate-600 text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-700')
                       )}
                     >
@@ -486,7 +476,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                           themeClass('border-2 border-black dark:border-slate-600', 'border border-gray-200 dark:border-slate-700')
                         )}
                       >
-                        <div>
+                        <div className="min-w-0">
                           <div className="flex items-center gap-2 mb-1">
                             <span className="font-bold dark:text-slate-100">{interest.buyer_name}</span>
                             <span className="text-xs text-gray-500 dark:text-slate-400">
@@ -505,7 +495,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                         </div>
                         
                         {((interest.status === 'pending' && isOpen) || (interest.status === 'accepted' && isOpen)) && (
-                          <div className="flex gap-2">
+                          <div className="flex shrink-0 gap-2">
                             {isAvailable && (
                               <button
                                 type="button"
