@@ -15,7 +15,11 @@ const fetchMock = vi.fn();
 const show = () => render(<SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0, shouldRetryOnError: false }}><TransfersContent /></SWRConfig>);
 const page = (offset: number) => ({ ok: true, json: async () => ({ transfers: [{ id: `글${offset}` }], total: 45 }) });
 
-beforeEach(() => vi.stubGlobal('fetch', fetchMock.mockReset().mockImplementation(async (url: string) => page(Number(new URL(url, 'http://x').searchParams.get('offset'))))));
+const scroll = vi.fn();
+beforeEach(() => {
+  Element.prototype.scrollIntoView = scroll.mockReset();
+  vi.stubGlobal('fetch', fetchMock.mockReset().mockImplementation(async (url: string) => page(Number(new URL(url, 'http://x').searchParams.get('offset')))));
+});
 afterEach(() => {
   vi.unstubAllGlobals();
   window.history.replaceState(null, '', '/');
@@ -101,4 +105,18 @@ it('글을 보고 뒤로 오면 고른 지역·상태·쪽이 그대로 보인�
   await screen.findByText('글20');
   const query = new URL(fetchMock.mock.calls.at(-1)![0], 'http://x').searchParams;
   expect([query.get('district'), query.get('status'), query.get('offset')]).toEqual(['양천구', 'completed', '20']);
+});
+
+it('다음 쪽으로 가거나 이미 본 쪽으로 돌아가면 목록의 처음을 보여준다', async () => {
+  show();
+  await screen.findByText('글0');
+  expect(scroll).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: '다음' }));
+  await screen.findByText('글20');
+  expect(scroll.mock.contexts.at(-1)).toContainElement(screen.getByText('글20'));
+  scroll.mockClear();
+  fireEvent.click(screen.getByRole('button', { name: '이전' }));
+  await screen.findByText('글0');
+  expect(scroll).toHaveBeenCalledWith({ block: 'start', behavior: 'instant' });
+  expect(scroll.mock.contexts.at(-1)).toContainElement(screen.getByText('글0'));
 });

@@ -3,11 +3,13 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
 let interests: unknown = { data: [], error: null };
+const or = vi.fn();
 let session: unknown = { data: { user: { id: 'me' } }, error: null };
 vi.mock('@/lib/rateLimit', () => ({ createRateLimiter: () => async () => ({ success: true, resetTime: 0 }) }));
 vi.mock('@/lib/supabaseServer', () => {
   const query: Record<string, unknown> = { insert: () => { throw new Error('must not save'); } };
-  for (const m of ['select', 'order', 'eq', 'or']) query[m] = () => query;
+  for (const m of ['select', 'order', 'eq']) query[m] = () => query;
+  query.or = (filter: string) => { or(filter); return query; };
   query.range = async () => ({ data: null, count: null, error: { code: 'PGRST103', message: 'Requested range not satisfiable' } });
   // 관심 표시 목록 조회는 range 없이 바로 기다린다.
   query.then = (resolve: (v: unknown) => void) => resolve(interests);
@@ -18,6 +20,7 @@ import { GET, POST } from './route';
 
 afterEach(() => {
   vi.useRealTimers();
+  or.mockClear();
   interests = { data: [], error: null };
   session = { data: { user: { id: 'me' } }, error: null };
 });
@@ -94,4 +97,17 @@ it('달력에 없는 날짜로는 글을 올릴 수 없다', async () => {
   }));
   expect(res.status).toBe(400);
   expect(await res.json()).toEqual({ error: '경기 날짜를 확인해주세요.' });
+});
+
+it.each([
+  ['', true],
+  ['?status=available', true],
+  ['?status=x', true],
+  ['?status=completed', false],
+  ['?status=expired', false],
+  ['?my=true', false],
+])('이미 시작한 경기는 양도 가능 목록에서만 뺀다 (%s)', async (query, hidden) => {
+  vi.useFakeTimers({ now: new Date('2027-01-02T23:30:00Z'), toFake: ['Date'] }); // 1월 3일 08:30 KST
+  await GET(new NextRequest(`http://localhost/api/transfers${query}`));
+  expect(or.mock.calls).toEqual(hidden ? [['play_date.gt.2027-01-03,and(play_date.eq.2027-01-03,play_time_start.gt."08:30")']] : []);
 });

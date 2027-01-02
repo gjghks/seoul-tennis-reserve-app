@@ -9,7 +9,7 @@ import { createRateLimiter } from '@/lib/rateLimit';
 import { requireNickname } from '@/lib/nickname';
 import { TRANSFER_COLUMNS, TRANSFER_PAGE_SIZE, VALID_TRANSFER_STATUSES } from '@/lib/constants/transfers';
 import { parseContact, readContact, writeContact } from '@/lib/postContacts';
-import { getKSTDateString } from '@/lib/date';
+import { getKSTDateString, toDateTimeLocalValue } from '@/lib/date';
 import { isRealDate } from '@/lib/utils/realDate';
 import { hasStarted, isPlayTimeRange } from '@/lib/playTime';
 import type { TransferStatus } from '@/lib/constants/transfers';
@@ -88,10 +88,12 @@ export async function GET(request: NextRequest) {
     query = query.eq('district', district);
   }
 
-  if (status && VALID_TRANSFER_STATUSES.includes(status as TransferStatus)) {
-    query = query.eq('status', status);
-  } else {
-    query = query.eq('status', 'available');
+  const shownStatus = VALID_TRANSFER_STATUSES.includes(status as TransferStatus) ? (status as TransferStatus) : 'available';
+  query = query.eq('status', shownStatus);
+  if (shownStatus === 'available') {
+    // 이미 시작한 경기는 자정에 만료되기 전이라도 관심 표시를 받지 않으므로 보여주지 않는다.
+    const [today, time] = toDateTimeLocalValue(new Date()).split('T');
+    query = query.or(`play_date.gt.${today},and(play_date.eq.${today},play_time_start.gt."${time}")`);
   }
 
   const { data, count, error } = await query.range(offset, offset + limit - 1);

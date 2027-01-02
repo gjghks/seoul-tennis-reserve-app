@@ -33,7 +33,8 @@ export default function MatchingContent() {
   const { filters: { district, type: matchType, status }, offset, setFilter, setOffset, followAddress: followList } = useListAddress(CHOICES, PAGE_SIZE);
   const [myMode, setMyMode, followAddress] = useMyMode(keepPage);
   const showMine = (mine: boolean) => { setMyMode(mine); setOffset(0); };
-  const turnPage = (next: number) => { setOffset(next); window.scrollTo(0, 0); };
+  // 부드럽게 올리면(globals.css) 이미 받은 쪽이 바로 그려지면서 중간에 멈춘다.
+  const turnPage = (next: number) => { setOffset(next); window.scrollTo({ top: 0, behavior: 'instant' }); };
   const [exampleOpen, setExampleOpen] = useState(false);
 
   const { posts, total, isLoading, isValidating, error, mutate } = useMatchingPosts({
@@ -108,7 +109,7 @@ export default function MatchingContent() {
               className={cn(
                 'px-4 py-2 rounded-full text-sm font-bold transition-colors',
                 !myMode
-                  ? themeClass('bg-black text-white', 'bg-gray-900 text-white')
+                  ? themeClass('bg-black text-white', 'bg-gray-900 text-white dark:bg-slate-100 dark:text-gray-900')
                   : themeClass('bg-white dark:bg-slate-800 dark:text-slate-100 border-2 border-black dark:border-[#f1f3f8] hover:bg-gray-100 dark:hover:bg-slate-700', 'bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700')
               )}
             >
@@ -120,7 +121,7 @@ export default function MatchingContent() {
               className={cn(
                 'px-4 py-2 rounded-full text-sm font-bold transition-colors',
                 myMode
-                  ? themeClass('bg-black text-white', 'bg-gray-900 text-white')
+                  ? themeClass('bg-black text-white', 'bg-gray-900 text-white dark:bg-slate-100 dark:text-gray-900')
                   : themeClass('bg-white dark:bg-slate-800 dark:text-slate-100 border-2 border-black dark:border-[#f1f3f8] hover:bg-gray-100 dark:hover:bg-slate-700', 'bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700')
               )}
             >

@@ -232,7 +232,15 @@ describe('inferResult', () => {
     expect(inferResult({} as MatchScore)).toBeNull();
   });
 
-  it('ignores the tiebreak field — set winner is decided by my vs opp only', () => {
+  it.each([
+    [7, 5, 'win'],
+    [5, 7, 'loss'],
+    [0, 0, 'draw'],
+  ])('decides a 6-6 set by its tie-break (%i-%i)', (my, opp, result) => {
+    expect(inferResult(score([6, 6, [my, opp]]))).toBe(result);
+  });
+
+  it('ignores the tiebreak field when the games differ', () => {
     // my < opp in the set, even though tb my > tb opp -> counts as a lost set.
     expect(inferResult(score([6, 7, [9, 7]]))).toBe('loss');
   });

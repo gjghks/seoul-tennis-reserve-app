@@ -14,6 +14,7 @@ import ListLoadError from '@/components/ui/ListLoadError';
 import { useListAddress } from '@/lib/hooks/useListAddress';
 import { useMyMode } from '@/lib/hooks/useMyMode';
 import { useReturnToFirstPage } from '@/lib/hooks/useReturnToFirstPage';
+import { useTurnPage } from '@/lib/hooks/useTurnPage';
 import ProfileGate from '@/components/profile/ProfileGate';
 
 const CHOICES = { district: ['', ...DISTRICTS.map((d) => d.nameKo)], status: ['available', 'completed', 'expired'] };
@@ -37,6 +38,7 @@ export default function TransfersContent() {
   });
 
   useReturnToFirstPage({ offset, setOffset, isEmpty: !authLoading && !isLoading && !isValidating && !error && transfers.length === 0, mutate });
+  const { listRef, turnPage } = useTurnPage({ offset, setOffset, isLoading });
 
   const currentPage = offset / TRANSFER_PAGE_SIZE + 1;
   const totalPages = Math.ceil(total / TRANSFER_PAGE_SIZE);
@@ -90,7 +92,7 @@ export default function TransfersContent() {
                 className={cn(
                   'px-4 py-2 rounded-full text-sm font-bold transition-colors',
                   !myMode
-                    ? themeClass('bg-black text-white', 'bg-gray-900 text-white')
+                    ? themeClass('bg-black text-white', 'bg-gray-900 text-white dark:bg-slate-100 dark:text-gray-900')
                     : themeClass('bg-white dark:bg-slate-800 dark:text-slate-100 border-2 border-black dark:border-[#f1f3f8] hover:bg-gray-100 dark:hover:bg-slate-700', 'bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700')
                 )}
               >
@@ -102,7 +104,7 @@ export default function TransfersContent() {
                 className={cn(
                   'px-4 py-2 rounded-full text-sm font-bold transition-colors',
                   myMode
-                    ? themeClass('bg-black text-white', 'bg-gray-900 text-white')
+                    ? themeClass('bg-black text-white', 'bg-gray-900 text-white dark:bg-slate-100 dark:text-gray-900')
                     : themeClass('bg-white dark:bg-slate-800 dark:text-slate-100 border-2 border-black dark:border-[#f1f3f8] hover:bg-gray-100 dark:hover:bg-slate-700', 'bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700')
                 )}
               >
@@ -119,7 +121,7 @@ export default function TransfersContent() {
               className={cn(
                 'whitespace-nowrap px-4 py-2 rounded-full text-sm font-bold transition-colors',
                 district === ''
-                  ? themeClass('bg-black text-white', 'bg-gray-900 text-white')
+                  ? themeClass('bg-black text-white', 'bg-gray-900 text-white dark:bg-slate-100 dark:text-gray-900')
                   : themeClass(
                       'bg-white dark:bg-slate-800 dark:text-slate-100 border-2 border-black dark:border-[#f1f3f8] hover:bg-gray-100 dark:hover:bg-slate-700',
                       'bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700'
@@ -136,7 +138,7 @@ export default function TransfersContent() {
                 className={cn(
                   'whitespace-nowrap px-4 py-2 rounded-full text-sm font-bold transition-colors',
                   district === d.nameKo
-                    ? themeClass('bg-black text-white', 'bg-gray-900 text-white')
+                    ? themeClass('bg-black text-white', 'bg-gray-900 text-white dark:bg-slate-100 dark:text-gray-900')
                     : themeClass(
                         'bg-white dark:bg-slate-800 dark:text-slate-100 border-2 border-black dark:border-[#f1f3f8] hover:bg-gray-100 dark:hover:bg-slate-700',
                         'bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-400 hover:bg-gray-50 dark:hover:bg-slate-700'
@@ -294,6 +296,7 @@ export default function TransfersContent() {
               </div>
             </div>
 
+            <div ref={listRef} className="scroll-mt-20">
             {error && !isLoading && (
               <ListLoadError what="양도 글" hasList={transfers.length > 0} isRetrying={isValidating} onRetry={handleRefresh} onFirstPage={offset > 0 ? () => setOffset(0) : undefined} />
             )}
@@ -321,15 +324,17 @@ export default function TransfersContent() {
               </div>
             )}
 
+            </div>
+
             {totalPages > 1 && (
               <div className="flex justify-center items-center gap-4 py-8">
-                <button type="button" onClick={() => setOffset(offset - TRANSFER_PAGE_SIZE)} disabled={currentPage === 1} className={pageButtonClass}>
+                <button type="button" onClick={() => turnPage(offset - TRANSFER_PAGE_SIZE)} disabled={currentPage === 1} className={pageButtonClass}>
                   이전
                 </button>
                 <span className={cn('text-sm', themeClass('font-bold dark:text-slate-100', 'text-gray-600 dark:text-slate-400'))}>
                   {currentPage} / {totalPages}
                 </span>
-                <button type="button" onClick={() => setOffset(offset + TRANSFER_PAGE_SIZE)} disabled={currentPage >= totalPages} className={pageButtonClass}>
+                <button type="button" onClick={() => turnPage(offset + TRANSFER_PAGE_SIZE)} disabled={currentPage >= totalPages} className={pageButtonClass}>
                   다음
                 </button>
               </div>

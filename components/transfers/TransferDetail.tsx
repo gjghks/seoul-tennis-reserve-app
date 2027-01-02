@@ -22,6 +22,7 @@ import ProfileGate from '@/components/profile/ProfileGate';
 import TransferRuleNotice from '@/components/transfers/TransferRuleNotice';
 import Spinner from '@/components/ui/Spinner';
 import { formatKST, getKSTComponents } from '@/lib/date';
+import { hasStarted } from '@/lib/playTime';
 import { sendJson } from '@/lib/utils/sendJson';
 
 const CLOSED_NOTICE: Partial<Record<TransferStatus, string>> = {
@@ -90,8 +91,11 @@ export default function TransferDetail({ id }: TransferDetailProps) {
   const isAvailable = transfer.status === 'available';
   const isReserved = transfer.status === 'reserved';
   const isOpen = isAvailable || isReserved;
+  // 시작한 경기도 자정까지는 '양도 가능'으로 남지만 관심 표시는 받지 않는다.
+  const canExpress = isAvailable && !hasStarted(transfer.play_date, transfer.play_time_start);
   // 예약중이면 수락된 분이 철회할 수 있어 아직 기다리는 중이다.
   const waitingOver = myInterest?.status === 'pending' && !isOpen;
+  const dealCancelled = myInterest?.status === 'accepted' && transfer.status === 'cancelled';
 
   // 관심 표시를 받지 못했을 때 '없음'으로 보이지 않게 그 자리에 대신 보여준다.
   const interestPlaceholder = interestError && !hasInterest
@@ -367,7 +371,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                     </Link>
                   </div>
                 ) : interestPlaceholder ?? (!myInterest ? (
-                  isAvailable ? (
+                  canExpress ? (
                     <ProfileGate feature="transfers">
                       <div className="space-y-4">
                         <div>
@@ -412,20 +416,20 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                     </ProfileGate>
                   ) : (
                     <div className="text-center p-4 bg-gray-100 dark:bg-slate-700 text-gray-500 dark:text-slate-400 rounded-lg font-bold">
-                      {CLOSED_NOTICE[transfer.status]}
+                      {CLOSED_NOTICE[isAvailable ? 'expired' : transfer.status]}
                     </div>
                   )
                 ) : (
                   <div className={cn(
                     'p-4 rounded-lg flex items-center justify-between gap-3',
-                    myInterest.status === 'pending' && themeClass('bg-gray-100 dark:bg-slate-700 border-2 border-black dark:border-[#f1f3f8]', 'bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700'),
-                    myInterest.status === 'accepted' && themeClass('bg-green-100 dark:bg-green-950/40 border-2 border-green-800 dark:border-green-700', 'bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-900'),
+                    (myInterest.status === 'pending' || dealCancelled) && themeClass('bg-gray-100 dark:bg-slate-700 border-2 border-black dark:border-[#f1f3f8]', 'bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700'),
+                    myInterest.status === 'accepted' && !dealCancelled && themeClass('bg-green-100 dark:bg-green-950/40 border-2 border-green-800 dark:border-green-700', 'bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-900'),
                     myInterest.status === 'rejected' && themeClass('bg-red-100 dark:bg-red-950/40 border-2 border-red-800 dark:border-red-700', 'bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900')
                   )}>
                     <div className="min-w-0">
                       <div className="font-bold flex items-center gap-2 mb-1">
                         내 관심 표시 
-                        {!waitingOver && (
+                        {!waitingOver && !dealCancelled && (
                           <span className={cn(
                             'text-xs px-2 py-0.5 rounded-full',
                             myInterest.status === 'pending' && 'bg-gray-200 dark:bg-slate-600 text-gray-700 dark:text-slate-200',
@@ -439,6 +443,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                       {myInterest.status === 'pending' && CLOSED_NOTICE[transfer.status] && (
                         <p className="mb-1 text-sm font-bold">{CLOSED_NOTICE[transfer.status]}</p>
                       )}
+                      {dealCancelled && <p className="mb-1 text-sm font-bold">판매자가 양도를 취소했습니다.</p>}
                       <p className="text-sm text-gray-600 dark:text-slate-300">{myInterest.message || '메시지 없음'}</p>
                     </div>
                     

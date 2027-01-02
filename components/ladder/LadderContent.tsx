@@ -211,7 +211,7 @@ export default function LadderContent() {
               className={cn(
                 'flex-1 py-2 font-black transition-colors',
                 matchType === 'singles' 
-                  ? themeClass('bg-black text-white', 'bg-gray-900 text-white')
+                  ? themeClass('bg-black text-white', 'bg-gray-900 text-white dark:bg-slate-100 dark:text-gray-900')
                   : themeClass('bg-white dark:bg-slate-800 text-black dark:text-slate-100 hover:bg-gray-100 dark:hover:bg-slate-700', 'bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700')
               )}
             >
@@ -224,7 +224,7 @@ export default function LadderContent() {
               className={cn(
                 'flex-1 py-2 font-black transition-colors',
                 matchType === 'doubles' 
-                  ? themeClass('bg-black text-white', 'bg-gray-900 text-white')
+                  ? themeClass('bg-black text-white', 'bg-gray-900 text-white dark:bg-slate-100 dark:text-gray-900')
                   : themeClass('bg-white dark:bg-slate-800 text-black dark:text-slate-100 hover:bg-gray-100 dark:hover:bg-slate-700', 'bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700')
               )}
             >

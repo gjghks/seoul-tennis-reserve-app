@@ -53,8 +53,10 @@ export function inferResult(score: MatchScore): MatchResult | null {
   let oppSetWins = 0;
 
   for (const set of score.sets) {
-    if (set.my > set.opp) mySetWins++;
-    else if (set.opp > set.my) oppSetWins++;
+    // 6-6에 타이브레이크 점수를 적은 세트는 타이브레이크로 승패를 정한다.
+    const { my, opp } = set.my === set.opp && set.tb ? set.tb : set;
+    if (my > opp) mySetWins++;
+    else if (opp > my) oppSetWins++;
   }
 
   if (mySetWins > oppSetWins) return 'win';

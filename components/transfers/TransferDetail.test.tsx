@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { InterestStatus, TransferStatus } from '@/lib/constants/transfers';
 
 let userId = 'seller';
@@ -34,12 +34,15 @@ const buttons = (name: string) => screen.queryAllByRole('button', { name }).leng
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.useFakeTimers({ now: new Date('2027-01-09T00:00:00Z'), toFake: ['Date'] });
   userId = 'seller';
   status = 'available';
   interests = [];
   mine = null;
   vi.spyOn(window, 'confirm').mockReturnValue(true);
 });
+
+afterEach(() => { vi.useRealTimers(); });
 
 it('lets the seller accept while nobody is accepted', () => {
   interests = [interest('a', 'pending'), interest('b', 'pending')];
@@ -148,4 +151,35 @@ it('거래가 진행 중이면 기다리는 구매자에게 승인 대기만 보
   render(<TransferDetail id="t" />);
   expect(screen.getByText('승인 대기')).toBeInTheDocument();
   expect(screen.queryByText(/글입니다/)).toBeNull();
+});
+
+it.each([
+  ['cancelled', true],
+  ['reserved', false],
+  ['completed', false],
+] as const)('수락된 구매자에게 %s 글의 결과를 알린다', (s, cancelled) => {
+  userId = 'buyer';
+  status = s;
+  mine = { id: 'a', status: 'accepted', message: null };
+  render(<TransferDetail id="t" />);
+  expect(screen.queryByText('판매자가 양도를 취소했습니다.') !== null).toBe(cancelled);
+  expect(screen.queryByText('승인됨') === null).toBe(cancelled);
+});
+
+it.each([
+  ['2027-01-10T00:59:00Z', true],
+  ['2027-01-10T01:00:00Z', false],
+])('10:00 경기: %s에 관심 표시를 받는지', (now, open) => {
+  vi.setSystemTime(new Date(now));
+  userId = 'buyer';
+  render(<TransferDetail id="t" />);
+  expect(buttons('관심 있어요 💛')).toBe(open ? 1 : 0);
+  expect(screen.queryByText('기간이 만료된 글입니다.') === null).toBe(open);
+});
+
+it('이미 시작한 글도 판매자는 거래를 끝낼 수 있다', () => {
+  vi.setSystemTime(new Date('2027-01-10T02:00:00Z'));
+  interests = [interest('a', 'pending')];
+  render(<TransferDetail id="t" />);
+  expect([buttons('수락'), buttons('양도 완료 처리')]).toEqual([1, 1]);
 });

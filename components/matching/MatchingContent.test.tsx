@@ -64,7 +64,8 @@ it('쪽을 넘기면 화면 맨 위로 올라간다', async () => {
   for (const name of ['다음', '이전']) {
     scrollTo.mockClear();
     fireEvent.click(await screen.findByRole('button', { name }));
-    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    // 부드럽게 올리면 이미 받은 쪽이 바로 그려지면서 멈춘다.
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'instant' });
   }
 });
 
