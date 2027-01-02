@@ -9,8 +9,10 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 let dir: string;
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'health-test-'));
+  // serve: 줄마다 한 번의 응답. 부를 때마다 다음 줄을 쓰고, 빈 줄이나 끝난 뒤는 오류(-f)로 답한다.
+  const serve = 'serve() { echo x >> "$HOME/$1"; local body; body=$(sed -n "$(wc -l < "$HOME/$1")p" <<<"${!1}"); [ -n "$body" ] || exit 22; echo "$body"; }';
   const fakes = {
-    curl: 'case "$*" in *api/trends*) [ -n "$TRENDS" ] || exit 22; echo "$TRENDS";; *api/popular-courts*) [ -n "$POPULAR" ] || exit 22; echo "$POPULAR";; *) exit 22;; esac',
+    curl: serve + '\ncase "$*" in *api/trends*) [ -n "$TRENDS" ] || exit 22; echo "$TRENDS";; *api/popular-courts*) [ -n "$POPULAR" ] || exit 22; echo "$POPULAR";; *api/weather*) serve WEATHER;; *api/dust-alert*) serve DUST;; *) exit 22;; esac',
     docker: '[ "$1" = logs ] || exit 1; echo -e "$LOGS"', systemctl: 'exit 1', journalctl: 'exit 1', sleep: 'exit 0',
   };
   for (const [name, body] of Object.entries(fakes)) {
@@ -24,13 +26,13 @@ const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toI
 const trends = (at: string | null) => JSON.stringify({ dailyTrends: [{ day: '2026-12-31' }], period: { from: hoursAgo(168), to: hoursAgo(0) }, lastSnapshotAt: at });
 const popular = (at: string | null) => JSON.stringify({ courts: at ? [{ name: '시설' }] : [], updatedAt: at });
 
-function health(TRENDS: string, POPULAR: string, LOGS = '') {
+function health(TRENDS: string, POPULAR: string, LOGS = '', { WEATHER = '', DUST = '' } = {}) {
   const { stdout, status } = spawnSync('bash', [resolve('deploy/check-health.sh')], {
     encoding: 'utf8', timeout: 10_000,
-    env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, HOME: dir, TRENDS, POPULAR, LOGS },
+    env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, HOME: dir, TRENDS, POPULAR, LOGS, WEATHER, DUST },
   });
   const result = (name: string) => stdout.split('\n').find((line) => line.slice(6).trim() === name)?.slice(0, 4).trim();
-  return { snapshots: result('snapshots'), popular: result('popular'), official: result('official'), external: result('ext. courts'), status };
+  return { snapshots: result('snapshots'), popular: result('popular'), official: result('official'), external: result('ext. courts'), weather: result('weather'), dust: result('dust alert'), status, stdout };
 }
 
 it.each([
@@ -64,4 +66,17 @@ it.each([
   ['이름이 겹쳐도 다른 시설', ['failed: INDEP_A1', 'failed: INDEP_A', 'failed: INDEP_A11'], 'OK'],
 ])('외부 코트 수집: %s', (_, results, expected) => {
   expect(health('', '', results.map(run).join('\\n')).external).toBe(expected);
+});
+
+const weather = (temperature: number | null) => JSON.stringify({ temperature, humidity: 37, sky: null });
+const dust = JSON.stringify({ hasAlert: false, alerts: [] });
+it.each([
+  ['정상', [weather(-3.9)], [dust], 'OK', 'OK'],
+  ['잠깐 끊겼다가 세 번째에 돌아옴', [weather(null), '', weather(0)], ['', '', dust], 'OK', 'OK'],
+  ['날씨만 계속 비어 있음', [weather(null), weather(null), weather(null), weather(1)], [dust], 'FAIL', 'OK'],
+  ['경보만 계속 오류', [weather(21)], ['', '', '', dust], 'OK', 'FAIL'],
+])('날씨와 미세먼지 경보: %s', (_, weatherBodies, dustBodies, expectedWeather, expectedDust) => {
+  const result = health('', '', '', { WEATHER: weatherBodies.join('\n'), DUST: dustBodies.join('\n') });
+  expect(result).toMatchObject({ weather: expectedWeather, dust: expectedDust });
+  expect(result.stdout).not.toMatch(/temperature|hasAlert/);
 });

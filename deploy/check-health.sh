@@ -62,6 +62,21 @@ weather_index_ok() {
   return 1
 }
 
+# Current weather (KMA) and fine-dust alerts (AirKorea): an expired key or a retired API version must not go unnoticed.
+# A short outage passes: the app keeps serving its last good value (weather 2 hours, alerts 3 hours), and the tries
+# are 70 seconds apart because the app does not ask a failed source again for 60 seconds.
+# answers <path> <pattern>
+answers() {
+  for try in 1 2 3; do
+    [ "$try" = 1 ] || sleep 70
+    curl -fsS -m 20 "http://127.0.0.1:3000$1" | grep -qE "$2" && return 0
+  done
+  return 1
+}
+# In the background, so that the waiting does not add up to the 5 minutes the workflow allows. The grid is the home page's.
+answers '/api/weather?nx=60&ny=127' '"temperature":-?[0-9]' >/dev/null 2>&1 & WEATHER_PID=$!
+answers /api/dust-alert '"hasAlert":(true|false)' >/dev/null 2>&1 & DUST_PID=$!
+
 # Statistics jobs run by cron-job.org. The pages keep showing old data when they stop, and missed
 # snapshots cannot be filled in later. updated_within <path> <json field> <hours>
 updated_within() {
@@ -83,6 +98,8 @@ check "reboot"       reboot_done
 check "ext. courts"  scrape_ok
 check "official"     official_ok
 check "weather idx"  weather_index_ok
+check "weather"      wait "$WEATHER_PID"
+check "dust alert"   wait "$DUST_PID"
 # Every 6 hours: one missed run is tolerated, two in a row are not.
 check "snapshots"    updated_within /api/trends lastSnapshotAt 13
 check "popular"      updated_within /api/popular-courts updatedAt 26

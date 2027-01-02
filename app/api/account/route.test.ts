@@ -19,6 +19,11 @@ vi.mock('@/lib/account/deleteAccount', () => ({
   deleteUserAccount: (...args: unknown[]) => mockDeleteUserAccount(...args),
 }));
 
+const mockReadNotices = vi.fn();
+const mockPush = vi.fn();
+vi.mock('@/lib/account/cancelNotices', () => ({ readCancelNotices: (...args: unknown[]) => mockReadNotices(...args) }));
+vi.mock('@/lib/pushNotification', () => ({ sendPushToUser: (...args: unknown[]) => mockPush(...args) }));
+
 const SESSION_USER_ID = '11111111-2222-4333-8444-555555555555';
 
 function makeRequest(body?: unknown, cookie?: string, extraHeaders: Record<string, string> = {}) {
@@ -36,6 +41,8 @@ describe('DELETE /api/account', () => {
     // Fresh module per test: the in-memory rate limiter (3/min) is module state.
     vi.resetModules();
     vi.clearAllMocks();
+    mockReadNotices.mockResolvedValue([]);
+    mockPush.mockResolvedValue(undefined);
     mockSupabaseClient.auth.signOut.mockResolvedValue({ error: null });
   });
 
@@ -109,7 +116,7 @@ describe('DELETE /api/account', () => {
     expect(response.status).toBe(200);
     expect(data).toEqual({ success: true });
     expect(mockDeleteUserAccount).toHaveBeenCalledTimes(1);
-    expect(mockDeleteUserAccount).toHaveBeenCalledWith(mockServiceClient, SESSION_USER_ID);
+    expect(mockDeleteUserAccount).toHaveBeenCalledWith(mockServiceClient, SESSION_USER_ID, expect.any(Function));
     expect(mockSupabaseClient.auth.signOut).toHaveBeenCalled();
 
     const setCookie = response.headers.get('set-cookie') ?? '';
@@ -141,6 +148,32 @@ describe('DELETE /api/account', () => {
     expect(data.error).toBe('회원 탈퇴 처리 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.');
     expect(JSON.stringify(data)).not.toContain('secret');
     expect(mockSupabaseClient.auth.signOut).not.toHaveBeenCalled();
+  });
+
+  describe('약속한 상대에게 알림', () => {
+    const payload = { title: '매칭 취소', body: '1월 5일 코트 매칭이 취소되었습니다', url: '/matching' };
+    const remove = async () => (await import('./route')).DELETE(makeRequest({ confirm: '탈퇴' }));
+
+    beforeEach(() => {
+      mockSupabaseClient.auth.getUser.mockResolvedValue({ data: { user: { id: SESSION_USER_ID } }, error: null });
+      mockReadNotices.mockResolvedValue([{ userId: 'a1', payload }, { userId: 'a2', payload }]);
+    });
+
+    it('지우기 전에 상대를 읽고, 글이 지워진 뒤에 한 번씩 보낸다', async () => {
+      mockDeleteUserAccount.mockImplementation(async (_client, _id, onDataDeleted: () => void) => {
+        expect(mockReadNotices).toHaveBeenCalledWith(mockServiceClient, SESSION_USER_ID);
+        expect(mockPush).not.toHaveBeenCalled();
+        onDataDeleted();
+      });
+      expect((await remove()).status).toBe(200);
+      expect(mockPush.mock.calls).toEqual([['a1', payload], ['a2', payload]]);
+    });
+
+    it('글이 지워지지 않았으면 보내지 않는다', async () => {
+      mockDeleteUserAccount.mockRejectedValue(new Error('step=database'));
+      expect((await remove()).status).toBe(500);
+      expect(mockPush).not.toHaveBeenCalled();
+    });
   });
 
   it('rate limits after 3 requests per minute', async () => {

@@ -250,6 +250,38 @@ describe('deleteUserAccount', () => {
   });
 });
 
+describe('deleteUserAccount: onDataDeleted', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+
+  it('runs once, right after the rows are gone, even when the cleanup is repeated or a later step fails', async () => {
+    const fake = createFakeClient({});
+    fake.deleteUser.mockResolvedValue({ data: { user: null }, error: { status: 500, message: 'FK' } });
+    const onDataDeleted = vi.fn(() => { fake.calls.push('onDataDeleted'); });
+
+    await expect(deleteUserAccount(fake.client, USER_ID, onDataDeleted)).rejects.toMatchObject({ step: 'auth' });
+    expect(fake.rpc).toHaveBeenCalledTimes(2);
+    expect(onDataDeleted).toHaveBeenCalledTimes(1);
+    expect(fake.calls.slice(0, 2)).toEqual([`rpc:delete_user_account:${USER_ID}`, 'onDataDeleted']);
+  });
+
+  it('does not run when the rows could not be deleted', async () => {
+    const fake = createFakeClient({});
+    fake.rpc.mockResolvedValueOnce({ data: null, error: { message: 'down' } } as never);
+    const onDataDeleted = vi.fn();
+    await expect(deleteUserAccount(fake.client, USER_ID, onDataDeleted)).rejects.toMatchObject({ step: 'database' });
+    expect(onDataDeleted).not.toHaveBeenCalled();
+  });
+
+  it('does not stop the deletion when it throws', async () => {
+    const fake = createFakeClient({});
+    const summary = await deleteUserAccount(fake.client, USER_ID, () => { throw new Error('push'); });
+    expect(summary.authUserDeleted).toBe(true);
+  });
+});
+
 describe('sweepOrphanedUserStorage', () => {
   const LIVE = '22222222-2222-4333-8444-555555555555';
   const GONE = '33333333-2222-4333-8444-555555555555';

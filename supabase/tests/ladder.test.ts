@@ -49,17 +49,27 @@ it.each([
   ['NTRP 3.5', 1300], ['ntrp3.5 중급', 1300], ['구력 10년, NTRP: 4.0', 1400], ['NTRP 10 초급', 1000],
   ['3.5', 1300], [' 4 ', 1400], ['3.0~3.5', 1200], ['3.5 - 4.0', 1300], ['7.5', 1200], ['10', 1200],
   ['중급', 1200], ['중상', 1400], ['', 1200], [null, 1200],
+  // 숫자가 NTRP 앞에 있거나 사이에 괄호·약이 있는 경우
+  ['4.5 NTRP', 1500], ['4 ntrp', 1400], ['4.5(NTRP)', 1500], ['3.0~3.5 NTRP', 1200], ['구력 3년 4.5NTRP', 1500],
+  ['NTRP(4.5)', 1500], ['NTRP 약 4.5', 1500], ['NTRP: 약 [4.5]', 1500], ['NTRP 4.5.', 1500], ['NTRP 4.5점', 1500],
+  ['4.5 NTRP 10년', 1500], ['구력 5년, NTRP 3.5', 1300], ['10 NTRP', 1200], ['NTRP 45 초급', 1000], ['NTRP 3년 초급', 1000],
+  // 소수로 쓴 숫자 하나
+  ['4.5 정도', 1500], ['4.5+', 1500], ['약 4.5', 1500], ['중급(3.5)', 1300], ['3.0~3.5 정도', 1200], ['4.5 대회 경험 많음', 1500], ['4.5부터 5.0', 1500],
+  // 단위가 붙은 숫자는 수준이 아니다
+  ['3.5년', 1200], ['4.5 년 초급', 1000], ['3.5~4.0년', 1200], ['구력 4.5', 1200], ['1.5부 상급', 1600], ['4.5대', 1200], ['6.5세', 1200],
+  ['4.5개월', 1200], ['4.5 개월 초급', 1000], ['4.5회', 1200], ['4.5점', 1200], ['4.5 점', 1200], ['4.5%', 1200],
+  ['4 정도', 1200], ['12.5', 1200], ['7.5 정도', 1200], ['0.5 정도', 1200], ['2026.5.3 대회', 1200],
 ])('상대 수준 %j은(는) %i점으로 계산한다', async (level, elo) => {
   const { user, record } = await createPlayer();
   await record(1, 'win', level);
   expect(await db.as(user, 'select opponent_elo from public.elo_history')).toEqual([{ opponent_elo: elo }]);
 });
 
-it('규칙을 바꾼 마이그레이션이 이미 저장된 경기의 점수도 다시 계산한다', async () => {
+it.each(['20270102000002_ladder_opponent_level.sql', '20270102000004_ladder_level_forms.sql'])('%s은 이미 저장된 경기의 점수도 다시 계산한다', async (file) => {
   const { user, record, rating } = await createPlayer();
   await record(1, 'win', '구력 10년 중급');
   await db.admin('update public.player_profiles set singles_elo = 1204, singles_peak_elo = 1204 where user_id = $1', [user]);
-  const sql = readFileSync(path.resolve(__dirname, '../migrations/20270102000002_ladder_opponent_level.sql'), 'utf8');
+  const sql = readFileSync(path.resolve(__dirname, '../migrations', file), 'utf8');
   await db.admin(sql.match(/^select public\.ladder_recompute[^;]+;/m)![0]);
   expect(await rating()).toMatchObject({ singles_elo: 1220, singles_peak_elo: 1220, singles_matches: 1 });
 });

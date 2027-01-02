@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabaseClient, createServiceRoleClient } from '@/lib/supabaseServer';
 import { createRateLimiter } from '@/lib/rateLimit';
 import { deleteUserAccount } from '@/lib/account/deleteAccount';
+import { readCancelNotices } from '@/lib/account/cancelNotices';
+import { sendPushToUser } from '@/lib/pushNotification';
 import { ACCOUNT_DELETE_CONFIRM_TEXT } from '@/lib/account/constants';
 
 // Irreversible + expensive: keep the budget tight.
@@ -78,7 +80,11 @@ export async function DELETE(request: NextRequest) {
 
   try {
     // The id comes from the verified session only — never from the request body.
-    await deleteUserAccount(createServiceRoleClient(), user.id);
+    const serviceClient = createServiceRoleClient();
+    const notices = await readCancelNotices(serviceClient, user.id);
+    await deleteUserAccount(serviceClient, user.id, () => {
+      for (const { userId, payload } of notices) sendPushToUser(userId, payload);
+    });
   } catch {
     // deleteUserAccount already logged a PII-free description of the failure.
     return NextResponse.json(

@@ -208,10 +208,14 @@ function addCounts(a: Record<string, number>, b: Record<string, number>): Record
  * @param userId        auth.users id. Callers must derive it from a trusted
  *                      source (the session, or an admin lookup) — never from
  *                      request input.
+ * @param onDataDeleted Called once, as soon as the public rows are gone (step 1).
+ *                      Not at the end: when a later step fails, the posts are
+ *                      already deleted and a retry no longer finds them.
  */
 export async function deleteUserAccount(
   serviceClient: SupabaseClient,
   userId: string,
+  onDataDeleted?: () => void,
 ): Promise<AccountDeletionSummary> {
   if (!UUID_RE.test(userId)) {
     fail('validate', new Error('userId must be a uuid'));
@@ -220,6 +224,11 @@ export async function deleteUserAccount(
   // 1) Database (single transaction inside the function). Nothing else has
   //    been touched if this fails.
   let database = await runDatabaseCleanup(serviceClient, userId);
+  try {
+    onDataDeleted?.();
+  } catch (error) {
+    console.error(`[account-deletion] onDataDeleted failed: ${describeErrorSafely(error)}`);
+  }
 
   // 2) Storage
   const storage = {} as Record<UserImageBucket, number>;
