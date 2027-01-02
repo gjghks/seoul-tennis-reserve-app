@@ -4,7 +4,7 @@ export type QueryLengthBucket = '0' | '1' | '2-3' | '4-6' | '7+';
 
 export type SearchRankingProfile = 'balanced' | 'precision' | 'recall';
 
-export const SEARCH_ALGO_VERSION = 'court-search-v2.4';
+export const SEARCH_ALGO_VERSION = 'court-search-v2.5';
 
 export const LEGACY_SEARCH_ALGO_VERSION = 'court-search-v1-legacy-substring';
 
@@ -250,6 +250,8 @@ const scoreFieldMatch = (query: QueryFeatures, target: MatchTokens): number => {
 /** 거의 모든 코트 이름에 들어 있어 무엇을 찾는지 알려 주지 않는 말. */
 const GENERIC_WORDS = new Set(['테니스장', '테니스', '코트']);
 
+const ATTACHED_GENERIC_WORD = /(?<=\S)(테니스장|테니스코트|테니스|코트)(?=\s|$)/g;
+
 /** 여러 단어로 된 검색어에서 코트를 가려낼 단어들. 한 단어이거나 흔한 말뿐이면 비어 있다. */
 const getQueryWords = (query: QueryFeatures): QueryFeatures[] => {
   const words = query.normalized.split(' ');
@@ -337,6 +339,14 @@ export const rankCourtsByQuery = <T extends SearchableCourt>(
 
       return a.index - b.index;
     });
+
+  if (ranked.length === 0) {
+    // '뚝섬테니스장'처럼 붙여 쓴 검색어는 끝의 흔한 말을 떼고 한 번 더 찾는다.
+    const separated = features.normalized.replace(ATTACHED_GENERIC_WORD, '');
+    if (separated !== features.normalized) {
+      return rankCourtsByQuery(courts, separated, options);
+    }
+  }
 
   return ranked.slice(0, limit).map((item) => item.court);
 };

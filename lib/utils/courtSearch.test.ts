@@ -91,6 +91,16 @@ describe('courtSearch utilities', () => {
       expect(ids('강남구 보라매')).toEqual([]);
     });
 
+    it('테니스장이나 코트를 붙여 써도 찾는다', () => {
+      expect(ids('뚝섬테니스장')).toEqual(['ttukseom']);
+      expect(ids('마루공원코트')).toEqual(['maru']);
+      expect(ids('보라매테니스장 야간')).toEqual(['boramaeNight']);
+      // 그대로 찾아지면 넓히지 않는다
+      expect(ids('장충테니스장')).toEqual(['jangchung']);
+      expect(ids('부산테니스장')).toEqual([]);
+      expect(ids('zzzz코트')).toEqual([]);
+    });
+
     it('자치구를 빼고 찾을 때는 자치구와 맞추지 않는다', () => {
       expect(ids('강남구 마루공원', { includeDistrict: false })).toEqual([]);
     });
