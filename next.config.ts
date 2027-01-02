@@ -1,9 +1,11 @@
 import type { NextConfig } from "next";
 import withSerwistInit from "@serwist/next";
+import { PRECACHED_PUBLIC_FILES } from "./lib/swCacheRules";
 
 const withSerwist = withSerwistInit({
   swSrc: "app/sw.ts",
   swDest: "public/sw.js",
+  globPublicPatterns: PRECACHED_PUBLIC_FILES,
   disable: process.env.NODE_ENV === "development",
 });
 

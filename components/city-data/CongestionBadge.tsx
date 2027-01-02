@@ -5,6 +5,7 @@ import useSWR from 'swr';
 import { useThemeClass } from '@/lib/cn';
 import { useScrollFade } from '@/lib/hooks/useScrollFade';
 import { getKSTComponents } from '@/lib/date';
+import { isAreaTooFar } from '@/components/city-data/areaDistance';
 
 interface CongestionBadgeProps {
   lat: number;
@@ -32,6 +33,7 @@ interface CongestionData {
 interface CongestionResponse {
   area: string;
   areaCode: string;
+  matchedAreaDistance?: number;
   congestion: CongestionData | null;
 }
 
@@ -69,7 +71,7 @@ function resolveCongestionColor(level: string) {
       };
     default:
       return {
-        bg: 'bg-gray-100 dark:bg-slate-800', text: 'text-gray-500 dark:text-slate-400', dot: 'bg-gray-400',
+        bg: 'bg-gray-100 dark:bg-slate-800', text: 'text-gray-600 dark:text-slate-400', dot: 'bg-gray-400',
         bgNeo: 'bg-gray-200 dark:bg-slate-700', textNeo: 'text-black/60 dark:text-slate-300',
       };
   }
@@ -117,7 +119,7 @@ export default function CongestionBadge({ lat, lng, isNeoBrutalism, variant = 'c
     );
   }
 
-  if (!data?.congestion) return null;
+  if (!data?.congestion || isAreaTooFar(data.matchedAreaDistance)) return null;
 
   const { congestion, area } = data;
   const color = resolveCongestionColor(congestion.level);
@@ -146,7 +148,7 @@ export default function CongestionBadge({ lat, lng, isNeoBrutalism, variant = 'c
             <div>
               <p className={themeClass(
                 'text-xs text-black/60 dark:text-slate-400 font-bold uppercase',
-                'text-xs text-gray-400 dark:text-slate-500'
+                'text-xs text-gray-500 dark:text-slate-400'
               )}>주변 혼잡도</p>
               <div className="flex items-center gap-2">
                 <span className={themeClass(
@@ -158,7 +160,7 @@ export default function CongestionBadge({ lat, lng, isNeoBrutalism, variant = 'c
                 </span>
                 <span className={themeClass(
                   'text-[11px] font-bold text-black/60 dark:text-slate-400',
-                  'text-[11px] text-gray-400 dark:text-slate-500'
+                  'text-[11px] text-gray-500 dark:text-slate-400'
                 )}>
                   {area}
                 </span>
@@ -173,7 +175,7 @@ export default function CongestionBadge({ lat, lng, isNeoBrutalism, variant = 'c
           </p>
           <div className={themeClass(
             'flex items-center gap-1.5 text-[11px] font-bold text-black/60 dark:text-slate-400 mt-1',
-            'flex items-center gap-1.5 text-[11px] text-gray-400 dark:text-slate-500 mt-1'
+            'flex items-center gap-1.5 text-[11px] text-gray-500 dark:text-slate-400 mt-1'
           )}>
             <span>현재 약 {formatPopulation(congestion.populationMin)}~{formatPopulation(congestion.populationMax)}명</span>
             <span>·</span>
@@ -189,7 +191,7 @@ export default function CongestionBadge({ lat, lng, isNeoBrutalism, variant = 'c
             onClick={() => setExpanded(prev => !prev)}
             className={themeClass(
               'mt-3 pt-3 border-t-2 border-black/15 dark:border-slate-600 w-full flex items-center justify-between text-xs font-black text-black/60 dark:text-slate-400',
-              'mt-3 pt-3 border-t border-gray-100 dark:border-slate-800 w-full flex items-center justify-between text-xs text-gray-400 dark:text-slate-500'
+              'mt-3 pt-3 border-t border-gray-100 dark:border-slate-800 w-full flex items-center justify-between text-xs text-gray-500 dark:text-slate-400'
             )}
             aria-expanded={expanded}
           >
@@ -218,7 +220,7 @@ export default function CongestionBadge({ lat, lng, isNeoBrutalism, variant = 'c
                       >
                         <span className={themeClass(
                           'text-[10px] font-black text-black/60 dark:text-slate-400',
-                          'text-[10px] text-gray-400 dark:text-slate-500'
+                          'text-[10px] text-gray-500 dark:text-slate-400'
                         )}>
                           {formatForecastTime(f.time)}
                         </span>

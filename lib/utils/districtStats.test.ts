@@ -150,6 +150,12 @@ describe('computeDistrictStats — facility dedup (PLACENM)', () => {
     expect(stats.availableCourts).toBe(1);
     expect(stats.freeCourts).toBe(1);
   });
+
+  it('ignores ended rows when deciding whether a facility is free, unless all have ended', () => {
+    const ended = svc({ SVCID: 'S1', SVCSTATNM: '접수종료', PAYATNM: '무료' });
+    expect(computeDistrictStats([ended, svc({ SVCID: 'S2', PAYATNM: '유료' })]).freeCourts).toBe(0);
+    expect(computeDistrictStats([ended]).freeCourts).toBe(1);
+  });
 });
 
 describe('computeDistrictStats — open/close time window', () => {

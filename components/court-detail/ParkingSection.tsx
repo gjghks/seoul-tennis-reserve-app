@@ -3,6 +3,7 @@
 import { useState, useMemo, useCallback } from 'react';
 import useSWR from 'swr';
 import { useThemeClass } from '@/lib/cn';
+import { isAreaTooFar } from '@/components/city-data/areaDistance';
 import MapAppSelector from '@/components/ui/MapAppSelector';
 import type { MapDestination } from '@/lib/utils/mapNavigation';
 
@@ -63,7 +64,7 @@ function formatDistance(km: number): string {
 function formatRates(payYn: boolean, rates: number, timeRates: number, addRates: number, addTimeRates: number): string {
   if (!payYn) return '무료';
   if (rates === 0 && addRates > 0) return `${timeRates}분 무료 / +${addRates.toLocaleString('ko-KR')}원·${addTimeRates}분`;
-  if (rates === 0) return '무료';
+  if (rates === 0) return '유료 (요금 정보 없음)';
   return `${rates.toLocaleString('ko-KR')}원/${timeRates}분`;
 }
 
@@ -81,7 +82,6 @@ function formatParkingType(type: string): { label: string; color: string; colorN
 }
 
 const INITIAL_SHOW_COUNT = 5;
-const MAX_AREA_DISTANCE_METERS = 1000;
 
 export default function ParkingSection({ lat, lng, isNeoBrutalism }: ParkingSectionProps) {
   const themeClass = useThemeClass();
@@ -120,7 +120,7 @@ export default function ParkingSection({ lat, lng, isNeoBrutalism }: ParkingSect
 
   if (isLoading && !data) return null;
   if (!sortedParking.length) return null;
-  if (data?.matchedAreaDistance !== undefined && data.matchedAreaDistance > MAX_AREA_DISTANCE_METERS) return null;
+  if (isAreaTooFar(data?.matchedAreaDistance)) return null;
 
   return (
     <div className={isNeoBrutalism
@@ -163,7 +163,7 @@ export default function ParkingSection({ lat, lng, isNeoBrutalism }: ParkingSect
             {visibleParking.map((p, idx) => {
               const typeInfo = formatParkingType(p.type);
               const rateText = formatRates(p.payYn, p.rates, p.timeRates, p.addRates, p.addTimeRates);
-              const isFree = !p.payYn || (p.rates === 0 && p.addRates === 0);
+              const isFree = !p.payYn;
 
               return (
                 <div key={`${p.name}-${p.lat}-${p.lng}-${idx}`} className="p-4 hover:bg-gray-50/50 dark:hover:bg-slate-800/50 transition-colors">
@@ -185,7 +185,7 @@ export default function ParkingSection({ lat, lng, isNeoBrutalism }: ParkingSect
                       </div>
                       <div className={themeClass(
                         'flex items-center gap-1.5 text-[11px] font-bold text-black/60 dark:text-slate-400',
-                        'flex items-center gap-1.5 text-[11px] text-gray-400 dark:text-slate-400'
+                        'flex items-center gap-1.5 text-[11px] text-gray-500 dark:text-slate-400'
                       )}>
                         <span>{formatDistance(p.distance)}</span>
                         <span>·</span>
@@ -197,8 +197,8 @@ export default function ParkingSection({ lat, lng, isNeoBrutalism }: ParkingSect
                       </div>
                       {p.address && (
                         <p className={themeClass(
-                          'text-[11px] text-black/30 dark:text-slate-500 font-bold mt-0.5 truncate',
-                          'text-[11px] text-gray-300 dark:text-slate-500 mt-0.5 truncate'
+                          'text-[11px] text-black/60 dark:text-slate-400 font-bold mt-0.5 truncate',
+                          'text-[11px] text-gray-500 dark:text-slate-400 mt-0.5 truncate'
                         )}>
                           {p.address}
                         </p>
@@ -229,7 +229,7 @@ export default function ParkingSection({ lat, lng, isNeoBrutalism }: ParkingSect
               onClick={() => setShowAll(prev => !prev)}
               className={themeClass(
                 'w-full py-3 text-center text-xs font-black text-black/60 dark:text-slate-400 border-t-2 border-black/15 dark:border-slate-700 hover:bg-black/5 dark:hover:bg-slate-800 transition-colors',
-                'w-full py-3 text-center text-xs text-gray-400 dark:text-slate-500 border-t border-gray-100 dark:border-slate-800 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors'
+                'w-full py-3 text-center text-xs text-gray-500 dark:text-slate-400 border-t border-gray-100 dark:border-slate-800 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors'
               )}
             >
               {showAll ? '접기' : `나머지 ${sortedParking.length - INITIAL_SHOW_COUNT}개 더보기`}

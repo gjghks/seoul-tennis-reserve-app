@@ -22,3 +22,14 @@ export function leaveCrossOriginToBrowser(
 ): void {
   if (new URL(event.request.url).origin !== origin) event.stopImmediatePropagation();
 }
+
+/**
+ * 앱을 처음 열 때 기기에 미리 저장할 public 파일. 알림 아이콘과 코트 사진이 없을 때의 그림만 둔다.
+ * 나머지(코트 사진, 설치용 아이콘)는 필요할 때 받는다.
+ */
+export const PRECACHED_PUBLIC_FILES = [
+  'manifest.json',
+  'icons/icon-96x96.png',
+  'icons/icon-192x192.png',
+  'images/court-placeholder.svg',
+];

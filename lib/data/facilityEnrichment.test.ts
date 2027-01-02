@@ -43,6 +43,11 @@ describe('findEnrichment — 2026-09-29 audit fixes', () => {
     expect(jn?.area).toBe(3049);
   });
 
+  it('shows 중랑물재생센터 as 인조잔디 after the 2027-01 resurfacing', () => {
+    const e = findEnrichment('2027년 중랑물재생센터 테니스장 A', '성동구', '중랑물재생센터>테니스장');
+    expect(e).toMatchObject({ surfaceCategory: 'artificial_grass', surfaceDisplay: '인조잔디', surfaces: [{ type: '인조잔디', count: null }] });
+  });
+
   it('attaches the 공단-run 오금공원 테니스장 attributes (not the 오금동 51 정구장)', () => {
     const e = findEnrichment('오금공원 테니스장', '송파구', '오금공원');
     expect(e).toMatchObject({ address: '동남로 263 (오금공원)', manager: '송파구시설관리공단', surfaceCategory: 'unknown' });

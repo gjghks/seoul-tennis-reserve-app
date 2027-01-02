@@ -24,8 +24,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it.each(['dust-alert', 'air-quality'])('%s caches a failed lookup only briefly', async (route) => {
-  const res = await get(route, route);
+it('dust-alert answers a failed lookup with an error that nobody caches, not with "no alert"', async () => {
+  const res = await get('dust-alert', 'dust-alert');
+  expect(res.status).toBe(503);
+  expect(res.headers.get('Cache-Control')).toBe('no-store');
+  expect(await res.json()).not.toHaveProperty('hasAlert');
+});
+
+it('air-quality caches a failed lookup only briefly', async () => {
+  const res = await get('air-quality', 'air-quality');
   expect(res.status).toBe(200);
   expect(res.headers.get('Cache-Control')).toContain('s-maxage=300,');
 });
@@ -70,6 +77,16 @@ it('weather waits before asking the KMA again after a failure', async () => {
   const calls = fetchMock.mock.calls.length;
   await get('weather?nx=60&ny=127', 'weather');
   expect(fetchMock).toHaveBeenCalledTimes(calls);
+});
+
+it('weather asks the KMA again about a minute after a failure', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  await get('weather?nx=60&ny=127', 'weather');
+  vi.setSystemTime(Date.now() + 61_000);
+  fetchMock.mockResolvedValue(observed);
+  const body = await (await get('weather?nx=60&ny=127', 'weather')).json();
+  vi.useRealTimers();
+  expect(body).toMatchObject({ temperature: -3 });
 });
 
 it('air-quality caches a missing reading only briefly', async () => {

@@ -1,0 +1,39 @@
+import { render } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
+import type { SeoulService } from '@/lib/seoulApi';
+import type { District } from '@/lib/constants/districts';
+
+vi.mock('next/dynamic', () => ({ default: () => () => null }));
+vi.mock('@/contexts/ThemeContext', () => ({ useTheme: () => ({ isNeoBrutalism: false }) }));
+vi.mock('@/lib/cn', () => ({ useThemeClass: () => (_: string, minimal: string) => minimal, cn: (...c: unknown[]) => c.filter(Boolean).join(' ') }));
+vi.mock('@/lib/hooks/useOfficialStatus', () => ({ useOfficialStatus: (court: unknown) => ({ court }) }));
+vi.mock('@/lib/hooks/useReservationTip', () => ({ useReservationTip: () => ({ handleReservationClick: vi.fn() }) }));
+vi.mock('@/lib/hooks/useRecentCourts', () => ({ useRecentCourts: () => ({ addRecentCourt: vi.fn() }) }));
+vi.mock('@/components/favorite/FavoriteButton', () => ({ default: () => null }));
+vi.mock('@/components/ui/ShareButton', () => ({ default: () => null }));
+vi.mock('@/components/review/ReviewSection', () => ({ default: () => null }));
+vi.mock('@/components/alert/CourtAlertButton', () => ({ default: () => null }));
+vi.mock('@/components/weather/WeatherInfoCard', () => ({ default: () => null }));
+vi.mock('@/components/court-detail/SimilarCourts', () => ({ default: () => null }));
+
+import CourtDetailClient from './CourtDetailClient';
+
+const court = {
+  SVCID: 'INDEP_EP001', SVCNM: '은평 테니스장', SVCSTATNM: '접수중', AREANM: '은평구', PLACENM: '은평', PAYATNM: '유료',
+  SVCURL: 'https://example.com', X: '', Y: '', V_MIN: '', V_MAX: '', RCPTBGNDT: '', RCPTENDDT: '', DTLCONT: '', IMGURL: '',
+} as unknown as SeoulService;
+const text = (openDates: { dates: string[]; checkedAt: string } | null) => {
+  render(<CourtDetailClient court={court} district={{ slug: 'eunpyeong-gu', nameKo: '은평구' } as District} districtSlug="eunpyeong-gu" similarCourts={[]} openDates={openDates} />);
+  return document.body.textContent;
+};
+
+it('예약 가능한 날을 보여주면 오늘 자리만 확인된다고 하지 않는다', () => {
+  const shown = text({ dates: ['2099-01-01'], checkedAt: new Date().toISOString() });
+  expect(shown).toContain('예약 가능한 날');
+  expect(shown).not.toContain('오늘 자리만 확인됩니다');
+  expect(shown).toContain('시간대별로 남은 자리는 예약 사이트에서 확인해 주세요.');
+});
+
+it('예약 가능한 날을 모르면 오늘 자리만 확인된다고 알린다', () => {
+  expect(text(null)).toContain('여기서는 오늘 자리만 확인됩니다.');
+});

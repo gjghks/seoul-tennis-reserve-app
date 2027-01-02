@@ -387,6 +387,14 @@ describe('seoulApi', () => {
       expect(merged.map(c => c.SVCID)).toEqual(['S2']);
     });
 
+    it('drops a notice row, but not when it is the only row of its facility', async () => {
+      const { mergeWithIndependentCourts } = await import('./seoulApi');
+      const notice = row({ SVCID: 'N1', AREANM: '동작구', PLACENM: '동작구 테니스장', SVCNM: '동작테니스장 공지 ' });
+      const court = row({ SVCID: 'S1', AREANM: '동작구', PLACENM: '동작구 테니스장', SVCNM: '27년_동작테니스장 / 평일 / 2번코트' });
+      expect(mergeWithIndependentCourts([notice, court], []).map(c => c.SVCID)).toEqual(['S1']);
+      expect(mergeWithIndependentCourts([notice], []).map(c => c.SVCID)).toEqual(['N1']);
+    });
+
     it('keeps the 현저 independent fallback while the Seoul API has no 현저 rows', async () => {
       const { mergeWithIndependentCourts } = await import('./seoulApi');
       const merged = mergeWithIndependentCourts([row({ SVCID: 'S9', PLACENM: '가좌테니스장' })], [hyeonjeo, other]);

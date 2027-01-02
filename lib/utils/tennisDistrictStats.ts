@@ -44,6 +44,12 @@ export function facilityIdentityOf(svc: SeoulService): string {
   return `${svc.AREANM}|${facilityKeyOf(svc)}`;
 }
 
+/** 한 시설의 회차로 무료 시설인지 본다. 접수가 끝난 회차는 모두 끝났을 때만 본다. */
+export function isFreeFacility(rows: SeoulService[]): boolean {
+  const current = rows.filter(row => row.SVCSTATNM !== '접수종료');
+  return (current.length > 0 ? current : rows).some(row => row.PAYATNM === '무료');
+}
+
 /**
  * Build per-district headline stats keyed by **physical facility**, not by
  * reservation service row.

@@ -84,7 +84,7 @@ const DistrictCard = memo(function DistrictCard({
               </span>
             </span>
           ) : showsExternal ? (
-            <span className="text-[10px] sm:text-xs font-bold text-amber-600 dark:text-amber-300 uppercase shrink-0">
+            <span className="text-[10px] sm:text-xs font-bold text-amber-700 dark:text-amber-300 uppercase shrink-0">
               외부예약
             </span>
           ) : total > 0 ? (
@@ -108,7 +108,7 @@ const DistrictCard = memo(function DistrictCard({
       style={{ animationDelay: `${index * 30}ms` } as React.CSSProperties}
     >
       <div className="w-full flex items-center justify-between gap-2">
-        <h3 className={`font-medium text-sm sm:text-base transition-colors truncate ${total === 0 ? 'text-gray-400 dark:text-slate-400' : `text-gray-900 dark:text-slate-100 ${tone.minHover}`}`}>
+        <h3 className={`font-medium text-sm sm:text-base transition-colors truncate ${total === 0 ? 'text-gray-500 dark:text-slate-400' : `text-gray-900 dark:text-slate-100 ${tone.minHover}`}`}>
           {district.nameKo}
         </h3>
         {loading ? (
@@ -119,15 +119,15 @@ const DistrictCard = memo(function DistrictCard({
             {available}개
           </span>
         ) : showsExternal ? (
-          <span className="text-[10px] sm:text-xs text-amber-600 dark:text-amber-300 shrink-0">
+          <span className="text-[10px] sm:text-xs text-amber-700 dark:text-amber-300 shrink-0">
             외부예약
           </span>
         ) : total > 0 ? (
-          <span className="text-[10px] sm:text-xs text-gray-400 dark:text-slate-400 shrink-0">
+          <span className="text-[10px] sm:text-xs text-gray-500 dark:text-slate-400 shrink-0">
             {closedLabel}
           </span>
         ) : (
-          <span className="text-[10px] sm:text-xs text-gray-300 dark:text-slate-500 shrink-0">
+          <span className="text-[10px] sm:text-xs text-gray-500 dark:text-slate-400 shrink-0">
             -
           </span>
         )}

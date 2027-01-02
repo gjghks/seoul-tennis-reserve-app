@@ -5,7 +5,7 @@ import { useThemeClass } from '@/lib/cn';
 import { AnimatedWeatherIcon } from '@/components/icons/weather';
 import type { AirQualityData } from '@/lib/airQualityApi';
 import { resolveAirQualityGradeColor, isAirQualityBad, resolvePmColor, resolvePmColorNeo, resolvePmColorLight, resolveDustAlert, getDustAlertColor } from '@/lib/airQualityApi';
-import type { SeoulDustAlertStatus } from '@/lib/airkoreaApi';
+import { useDustAlert, useKmaWeather, type KmaWeather } from './useWeatherData';
 
 interface WeatherBadgeProps {
   nx: number;
@@ -15,35 +15,13 @@ interface WeatherBadgeProps {
   district?: string;
 }
 
-interface WeatherResponse {
-  temperature: number | null;
-  humidity: number | null;
-  rainfall: number | null;
-  windSpeed: number | null;
-  sky: string | null;
-}
-
-const weatherFetcher = async (url: string): Promise<WeatherResponse> => {
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error('Failed to fetch weather');
-  }
-  return response.json();
-};
-
 const airFetcher = async (url: string): Promise<AirQualityData> => {
   const response = await fetch(url);
   if (!response.ok) throw new Error('Failed to fetch air quality');
   return response.json();
 };
 
-const dustAlertFetcher = async (url: string): Promise<SeoulDustAlertStatus> => {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error('Failed to fetch dust alert');
-  return response.json();
-};
-
-function resolveWeatherState(weather: WeatherResponse) {
+function resolveWeatherState(weather: KmaWeather) {
   const snow = weather.sky === '눈' || weather.sky === '비/눈';
   const rain = weather.sky === '비' || weather.sky === '소나기' || weather.sky === '비/눈' || (weather.rainfall ?? 0) > 0;
 
@@ -65,13 +43,7 @@ function resolveWeatherState(weather: WeatherResponse) {
 export default function WeatherBadge({ nx, ny, isOutdoor = false, compact = false, district }: WeatherBadgeProps) {
   const themeClass = useThemeClass();
 
-  const { data, isLoading } = useSWR<WeatherResponse>(`/api/weather?nx=${nx}&ny=${ny}`, weatherFetcher, {
-    revalidateOnFocus: false,
-    revalidateOnReconnect: true,
-    refreshInterval: 10 * 60 * 1000,
-    dedupingInterval: 10 * 60 * 1000,
-    keepPreviousData: true,
-  });
+  const { data, isLoading } = useKmaWeather(nx, ny);
 
   const airQualityUrl = district ? `/api/air-quality?district=${encodeURIComponent(district)}` : null;
   const { data: airData } = useSWR<AirQualityData>(airQualityUrl, airFetcher, {
@@ -82,45 +54,28 @@ export default function WeatherBadge({ nx, ny, isOutdoor = false, compact = fals
     keepPreviousData: true,
   });
 
-  const { data: officialAlert } = useSWR<SeoulDustAlertStatus>(
-    '/api/dust-alert',
-    dustAlertFetcher,
-    {
-      revalidateOnFocus: false,
-      revalidateOnReconnect: true,
-      refreshInterval: 30 * 60 * 1000,
-      dedupingInterval: 30 * 60 * 1000,
-      keepPreviousData: true,
-    }
-  );
+  const officialAlert = useDustAlert();
 
-  if (isLoading) {
-    if (compact) return null;
-    return (
-      <div className={themeClass('h-10 w-44 skeleton-neo', 'h-10 w-40 skeleton rounded-full')} />
-    );
-  }
-
-  if (!data) {
-    return null;
-  }
-
-  const hasWeatherData = [data.temperature, data.humidity, data.rainfall, data.windSpeed].some((value) => value !== null) || data.sky !== null;
-  if (!hasWeatherData || data.temperature === null) {
-    return null;
-  }
-
-  const weatherState = resolveWeatherState(data);
-  const hasPrecipitation = weatherState.warning !== null;
+  // 기온이 없어도 대기질과 경보는 보여준다
+  const weather = data && data.temperature !== null ? { ...data, temperature: data.temperature } : null;
+  const weatherState = weather && resolveWeatherState(weather);
+  const hasPrecipitation = weatherState != null && weatherState.warning !== null;
   const warningLabel = isOutdoor && hasPrecipitation ? weatherState.warning : null;
   const airBad = airData ? isAirQualityBad(airData.grade) : false;
   const airGradeColor = airData?.grade ? resolveAirQualityGradeColor(airData.grade) : null;
   const dustAlert = resolveDustAlert(officialAlert, airData);
   const dustAlertColor = dustAlert ? getDustAlertColor(dustAlert.level) : null;
 
-  if (compact) {
-    const hasAirData = airData && airData.grade !== '정보없음' && airGradeColor;
+  const hasAirData = airData && airData.grade !== '정보없음' && airGradeColor;
 
+  if (!weather && !dustAlert && !(compact ? hasAirData : airBad)) {
+    if (!isLoading || compact) return null;
+    return (
+      <div className={themeClass('h-10 w-44 skeleton-neo', 'h-10 w-40 skeleton rounded-full')} />
+    );
+  }
+
+  if (compact) {
     let pillStyle: { bg: string; text: string; border: string };
     let pillStyleNeo: { bg: string; text: string; border: string };
 
@@ -151,12 +106,16 @@ export default function WeatherBadge({ nx, ny, isOutdoor = false, compact = fals
         `inline-flex flex-wrap max-w-full items-center gap-x-1.5 gap-y-0.5 px-3 py-1.5 rounded-[5px] border-2 ${pillStyleNeo.border} ${pillStyleNeo.bg} ${pillStyleNeo.text} text-xs font-black`,
         `inline-flex flex-wrap max-w-full items-center gap-x-1.5 gap-y-0.5 px-3 py-1.5 rounded-2xl border ${pillStyle.border} ${pillStyle.bg} ${pillStyle.text} text-xs font-semibold`
       )}>
-        <AnimatedWeatherIcon sky={data.sky} rainfall={data.rainfall} size={16} />
-        <span>{Math.round(data.temperature)}°C</span>
-        {data.sky && <span className={themeClass('opacity-70', 'opacity-70')}>{data.sky}</span>}
+        {weather && (
+          <>
+            <AnimatedWeatherIcon sky={weather.sky} rainfall={weather.rainfall} size={16} />
+            <span>{Math.round(weather.temperature)}°C</span>
+            {weather.sky && <span className={themeClass('opacity-70', 'opacity-70')}>{weather.sky}</span>}
+          </>
+        )}
         {hasAirData && (
           <>
-            <span className={themeClass('opacity-40', 'opacity-30')}>·</span>
+            {weather && <span className={themeClass('opacity-40', 'opacity-30')}>·</span>}
             <span className="text-sm leading-none">{airGradeColor!.icon}</span>
             <span>{airData!.grade}</span>
             {!dustAlert && airData!.pm25 !== null && (
@@ -177,22 +136,24 @@ export default function WeatherBadge({ nx, ny, isOutdoor = false, compact = fals
 
   return (
     <div className="flex items-center gap-2 flex-wrap">
-      <div
-        className={themeClass(
-          'inline-flex items-center gap-2 px-3 py-2 bg-white dark:bg-slate-800 border-2 border-black dark:border-slate-700 rounded-[5px] shadow-[3px_3px_0px_0px_#000] dark:shadow-[3px_3px_0px_0px_#f1f3f8]',
-          'inline-flex items-center gap-2 px-3 py-2 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-full'
-        )}
-      >
-        <AnimatedWeatherIcon sky={data.sky} rainfall={data.rainfall} size={18} />
-        <span className={themeClass('text-sm font-black text-black dark:text-slate-100', 'text-sm font-semibold text-gray-800 dark:text-slate-200')}>
-          {Math.round(data.temperature)}°C
-        </span>
-        {hasPrecipitation && (
-          <span className={themeClass('text-xs font-bold text-black/80 dark:text-slate-300', 'text-xs text-gray-500 dark:text-slate-400')}>
-            강수 {data.rainfall ?? 0}mm
+      {weather && (
+        <div
+          className={themeClass(
+            'inline-flex items-center gap-2 px-3 py-2 bg-white dark:bg-slate-800 border-2 border-black dark:border-slate-700 rounded-[5px] shadow-[3px_3px_0px_0px_#000] dark:shadow-[3px_3px_0px_0px_#f1f3f8]',
+            'inline-flex items-center gap-2 px-3 py-2 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-full'
+          )}
+        >
+          <AnimatedWeatherIcon sky={weather.sky} rainfall={weather.rainfall} size={18} />
+          <span className={themeClass('text-sm font-black text-black dark:text-slate-100', 'text-sm font-semibold text-gray-800 dark:text-slate-200')}>
+            {Math.round(weather.temperature)}°C
           </span>
-        )}
-      </div>
+          {hasPrecipitation && (
+            <span className={themeClass('text-xs font-bold text-black/80 dark:text-slate-300', 'text-xs text-gray-500 dark:text-slate-400')}>
+              강수 {weather.rainfall ?? 0}mm
+            </span>
+          )}
+        </div>
+      )}
 
       {warningLabel && (
         <span

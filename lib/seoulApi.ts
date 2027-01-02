@@ -1,5 +1,6 @@
 import type { FacilityTag } from '@/lib/utils/facilityTags';
 import { cleanCourtName } from '@/lib/utils/courtName';
+import { facilityIdentityOf } from '@/lib/utils/tennisDistrictStats';
 import http from 'node:http';
 import { getKSTDateString, parseKST } from '@/lib/date';
 import { createClient } from '@supabase/supabase-js';
@@ -115,10 +116,18 @@ const SEOUL_API_EXCLUDED_COURTS: ReadonlyArray<{ areanm: string; keyword: string
     { areanm: '도봉구', keyword: '다락원' },
 ];
 
-function isExcludedSeoulApiCourt(court: SeoulService): boolean {
+/** '동작테니스장 공지'처럼 안내만 올린 행. */
+const isNoticeRow = (court: SeoulService) => (court.SVCNM ?? '').trim().endsWith('공지');
+
+function isExcludedSeoulApiCourt(court: SeoulService, courts: SeoulService[]): boolean {
     // 서울시가 시험용으로 올린 시설('테스트>어린이테스트'). 실제 코트인 '서울숲>서울숲 테니스장 테스트'가
     // 빠지지 않도록 이름이 '테스트'로 시작할 때만 뺀다.
     if ((court.PLACENM ?? '').trim().startsWith('테스트')) return true;
+    // 그 시설의 다른 행이 없으면 시설이 통째로 사라지므로 남긴다.
+    if (isNoticeRow(court)) {
+        const facility = facilityIdentityOf(court);
+        if (courts.some(other => !isNoticeRow(other) && facilityIdentityOf(other) === facility)) return true;
+    }
     return SEOUL_API_EXCLUDED_COURTS.some(
         excluded =>
             court.AREANM === excluded.areanm &&
@@ -161,7 +170,7 @@ export function mergeWithIndependentCourts(
     courts: SeoulService[],
     independentCourts: SeoulService[],
 ): SeoulService[] {
-    const seoulRows = courts.filter(court => !court.SVCID.startsWith('INDEP_') && !isExcludedSeoulApiCourt(court));
+    const seoulRows = courts.filter(court => !court.SVCID.startsWith('INDEP_') && !isExcludedSeoulApiCourt(court, courts));
     const supersededIds = new Set(
         INDEPENDENT_FALLBACK_FOR_SEOUL_API
             .filter(fallback => hasSeoulApiRowsFor(seoulRows, fallback.areanm, fallback.keyword))

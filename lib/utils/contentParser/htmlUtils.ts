@@ -49,19 +49,8 @@ export const getSanitizedHtml = (content: string) => {
   html = html.replace(/<meta[^>]*\/?>/gi, '');
   html = html.replace(/<\/?(?:head|title|html|body)[^>]*>/gi, '');
   
-  const styleBlocks: string[] = [];
-  html = html.replace(/<style[^>]*>([\s\S]*?)<\/style>/gi, (match, cssContent) => {
-    let scopedCss = cssContent
-      .replace(/:root\s*\{/g, '.seoul-detail-content {')
-      .replace(/body\s*\{/g, '.seoul-detail-content {')
-      .replace(/\*\s*\{/g, '.seoul-detail-content * {');
-    
-    scopedCss = scopedCss.replace(/([#.\w][\w\-]*)\s*\{/g, '.seoul-detail-content $1 {');
-    scopedCss = scopedCss.replace(/\.seoul-detail-content\s+\.seoul-detail-content/g, '.seoul-detail-content');
-    
-    styleBlocks.push(scopedCss);
-    return '';
-  });
+  // 안내문에 든 CSS는 쓰지 않는다. DOMPurify를 거친 내용만 돌려준다.
+  html = html.replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '');
   
   const sanitized = DOMPurify.sanitize(html, {
     ALLOWED_TAGS: ['p', 'br', 'strong', 'b', 'em', 'i', 'u', 'span', 'div', 
@@ -73,9 +62,5 @@ export const getSanitizedHtml = (content: string) => {
     ALLOW_DATA_ATTR: false,
   });
   
-  const styleTag = styleBlocks.length > 0 
-    ? `<style>${styleBlocks.join('\n')}</style>` 
-    : '';
-  
-  return styleTag + `<div class="seoul-detail-content">${sanitized}</div>`;
+  return `<div class="seoul-detail-content">${sanitized}</div>`;
 };

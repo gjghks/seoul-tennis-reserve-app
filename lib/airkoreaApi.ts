@@ -4,6 +4,8 @@ const API_KEY = process.env.AIRKOREA_API_KEY;
 const BASE_URL = 'https://apis.data.go.kr/B552584/UlfptcaAlarmInqireSvc';
 const REQUEST_TIMEOUT_MS = 8_000;
 const CACHE_TTL_MS = 30 * 60 * 1000;
+/** 실패한 조회는 이 시간 동안 다시 부르지 않는다. 방문자마다 시간 제한까지 기다리지 않게 한다. */
+const RETRY_AFTER_MS = 60 * 1000;
 /** 조회가 계속 실패하면 이 시간까지만 마지막 결과를 쓴다. 이미 해제된 경보가 계속 보이지 않게 한다. */
 const MAX_STALE_MS = 3 * 60 * 60 * 1000;
 
@@ -29,17 +31,6 @@ export interface SeoulDustAlertStatus {
   highestItemCode: 'PM10' | 'PM25' | null;
   highestValue: number | null;
   updatedAt: string;
-}
-
-interface DustAlertCache {
-  data: SeoulDustAlertStatus;
-  timestamp: number;
-}
-
-let dustAlertCache: DustAlertCache | null = null;
-
-function isCacheFresh(): boolean {
-  return !!dustAlertCache && (Date.now() - dustAlertCache.timestamp) < CACHE_TTL_MS;
 }
 
 interface AirKoreaApiItem {
@@ -97,7 +88,7 @@ function parseApiItem(raw: AirKoreaApiItem): DustAlertItem {
   };
 }
 
-function buildAlertStatus(alerts: DustAlertItem[]): SeoulDustAlertStatus {
+function buildAlertStatus(alerts: DustAlertItem[], updatedAt: string): SeoulDustAlertStatus {
   if (alerts.length === 0) {
     return {
       hasAlert: false,
@@ -105,7 +96,7 @@ function buildAlertStatus(alerts: DustAlertItem[]): SeoulDustAlertStatus {
       highestLevel: null,
       highestItemCode: null,
       highestValue: null,
-      updatedAt: new Date().toISOString(),
+      updatedAt,
     };
   }
 
@@ -123,13 +114,13 @@ function buildAlertStatus(alerts: DustAlertItem[]): SeoulDustAlertStatus {
     highestLevel,
     highestItemCode: highest.itemCode,
     highestValue: highest.issueVal,
-    updatedAt: new Date().toISOString(),
+    updatedAt,
   };
 }
 
-async function fetchAlarms(year: number, signal: AbortSignal): Promise<AirKoreaApiItem[]> {
+async function fetchAlarms(year: number): Promise<AirKoreaApiItem[]> {
   const url = `${BASE_URL}/getUlfptcaAlarmInfo?serviceKey=${encodeURIComponent(API_KEY ?? '')}&returnType=json&numOfRows=100&pageNo=1&year=${year}`;
-  const res = await fetch(url, { cache: 'no-store', signal });
+  const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
 
   if (!res.ok) {
     throw new Error(`AirKorea API HTTP ${res.status}`);
@@ -144,11 +135,41 @@ async function fetchAlarms(year: number, signal: AbortSignal): Promise<AirKoreaA
   return json.response.body.items || [];
 }
 
-export async function getSeoulDustAlertStatus(): Promise<SeoulDustAlertStatus> {
-  if (isCacheFresh()) {
-    return dustAlertCache!.data;
-  }
+/** 발령 연도 하나의 조회 상태. 연도마다 따로 기억해 실패한 쪽만 다시 부른다. */
+interface YearLookup {
+  items: AirKoreaApiItem[];
+  receivedAt: number;
+  nextAt: number;
+  error?: unknown;
+  pending?: Promise<void>;
+}
 
+const lookups = new Map<number, YearLookup>();
+
+async function lookUpYear(year: number): Promise<YearLookup> {
+  const lookup = lookups.get(year) ?? { items: [], receivedAt: 0, nextAt: 0 };
+  lookups.set(year, lookup);
+  if (Date.now() < lookup.nextAt) return lookup;
+
+  lookup.pending ??= fetchAlarms(year)
+    .then((items) => {
+      lookup.items = items;
+      lookup.receivedAt = Date.now();
+      lookup.nextAt = lookup.receivedAt + CACHE_TTL_MS;
+    })
+    .catch((error) => {
+      console.error(`AirKorea dust alert lookup for ${year} failed:`, error);
+      lookup.error = error;
+      lookup.nextAt = Date.now() + RETRY_AFTER_MS;
+    })
+    .finally(() => {
+      lookup.pending = undefined;
+    });
+  await lookup.pending;
+  return lookup;
+}
+
+export async function getSeoulDustAlertStatus(): Promise<SeoulDustAlertStatus> {
   if (!API_KEY) {
     throw new Error('AIRKOREA_API_KEY is missing');
   }
@@ -157,31 +178,17 @@ export async function getSeoulDustAlertStatus(): Promise<SeoulDustAlertStatus> {
   const { year, month, day } = getKSTComponents();
   const years = month === 1 && day <= 2 ? [year, year - 1] : [year];
 
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const results = await Promise.all(years.map(lookUpYear));
+  const isUsable = (lookup: YearLookup) => Date.now() - lookup.receivedAt <= MAX_STALE_MS;
+  const usable = results.filter(isUsable);
+  const activeSeoulAlerts = usable
+    .flatMap((lookup) => lookup.items)
+    .filter(item => isAlertActive(item) && isSeoulRelated(item))
+    .map(parseApiItem);
 
-  try {
-    const items = (await Promise.all(years.map((y) => fetchAlarms(y, controller.signal)))).flat();
+  // 찾은 경보는 바로 알리고, '경보 없음'은 모든 연도를 확인했을 때만 답한다.
+  const missing = results.find((lookup) => !isUsable(lookup));
+  if (missing && activeSeoulAlerts.length === 0) throw missing.error;
 
-    const activeSeoulAlerts = items
-      .filter(item => isAlertActive(item) && isSeoulRelated(item))
-      .map(parseApiItem);
-
-    const status = buildAlertStatus(activeSeoulAlerts);
-
-    dustAlertCache = { data: status, timestamp: Date.now() };
-    return status;
-  } catch (error) {
-    console.error('AirKorea dust alert API fetch failed:', error);
-
-    if (dustAlertCache && Date.now() - dustAlertCache.timestamp <= MAX_STALE_MS) {
-      console.warn('Serving stale dust alert data from cache');
-      return dustAlertCache.data;
-    }
-
-    // 빈 결과로 바꾸면 '경보 없음'이 정상 응답처럼 1시간 캐시된다.
-    throw error;
-  } finally {
-    clearTimeout(timeoutId);
-  }
+  return buildAlertStatus(activeSeoulAlerts, new Date(Math.min(...usable.map((lookup) => lookup.receivedAt))).toISOString());
 }

@@ -1,15 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createRateLimiter } from '@/lib/rateLimit';
-import { getSeoulDustAlertStatus, type SeoulDustAlertStatus } from '@/lib/airkoreaApi';
-
-const emptyResponse = (): SeoulDustAlertStatus => ({
-  hasAlert: false,
-  alerts: [],
-  highestLevel: null,
-  highestItemCode: null,
-  highestValue: null,
-  updatedAt: new Date().toISOString(),
-});
+import { getSeoulDustAlertStatus } from '@/lib/airkoreaApi';
 
 const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 30 });
 
@@ -35,8 +26,10 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error('Dust alert unavailable:', error);
-    return NextResponse.json(emptyResponse(), {
-      headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' },
-    });
+    // '경보 없음'으로 답하면 실제 경보가 가려진다.
+    return NextResponse.json(
+      { error: '미세먼지 경보 정보를 불러오지 못했습니다.' },
+      { status: 503, headers: { 'Cache-Control': 'no-store' } },
+    );
   }
 }

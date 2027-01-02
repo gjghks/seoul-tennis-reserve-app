@@ -4,7 +4,7 @@ export type QueryLengthBucket = '0' | '1' | '2-3' | '4-6' | '7+';
 
 export type SearchRankingProfile = 'balanced' | 'precision' | 'recall';
 
-export const SEARCH_ALGO_VERSION = 'court-search-v2.3';
+export const SEARCH_ALGO_VERSION = 'court-search-v2.4';
 
 export const LEGACY_SEARCH_ALGO_VERSION = 'court-search-v1-legacy-substring';
 
@@ -26,6 +26,8 @@ interface SearchableCourt {
 interface RankedCourt<T> {
   court: T;
   score: number;
+  /** 검색어가 한 칸에 그대로 이어져 나온다. 단어가 흩어져 맞은 코트보다 먼저 보여준다. */
+  isWholeMatch: boolean;
   isAvailable: boolean;
   index: number;
 }
@@ -245,6 +247,15 @@ const scoreFieldMatch = (query: QueryFeatures, target: MatchTokens): number => {
   return score;
 };
 
+/** 거의 모든 코트 이름에 들어 있어 무엇을 찾는지 알려 주지 않는 말. */
+const GENERIC_WORDS = new Set(['테니스장', '테니스', '코트']);
+
+/** 여러 단어로 된 검색어에서 코트를 가려낼 단어들. 한 단어이거나 흔한 말뿐이면 비어 있다. */
+const getQueryWords = (query: QueryFeatures): QueryFeatures[] => {
+  const words = query.normalized.split(' ');
+  return words.length > 1 ? words.filter((word) => !GENERIC_WORDS.has(word)).map(getQueryFeatures) : [];
+};
+
 export const rankCourtsByQuery = <T extends SearchableCourt>(
   courts: T[],
   query: string,
@@ -255,6 +266,7 @@ export const rankCourtsByQuery = <T extends SearchableCourt>(
     return [];
   }
 
+  const words = getQueryWords(features);
   const includeDistrict = options.includeDistrict ?? true;
   const isAvailable = options.isAvailable ?? ((court: T) => court.SVCSTATNM === '접수중' || (court.SVCSTATNM ?? '').includes('예약가능'));
   const limit = options.limit ?? courts.length;
@@ -262,13 +274,26 @@ export const rankCourtsByQuery = <T extends SearchableCourt>(
 
   const ranked: RankedCourt<T>[] = courts
     .map((court, index) => {
-      const nameScore = scoreFieldMatch(features, getMatchTokens(court.SVCNM));
-      const placeScore = scoreFieldMatch(features, getMatchTokens(court.PLACENM));
-      const districtScore = includeDistrict ? scoreFieldMatch(features, getMatchTokens(court.AREANM)) : 0;
+      const name = getMatchTokens(court.SVCNM);
+      const place = getMatchTokens(court.PLACENM);
+      const district = getMatchTokens(includeDistrict ? court.AREANM : '');
+      const scoreCourt = (part: QueryFeatures): number => {
+        const nameScore = scoreFieldMatch(part, name);
+        return (
+          nameScore +
+          Math.round(scoreFieldMatch(part, place) * profile.placeWeight) +
+          Math.round(scoreFieldMatch(part, district) * profile.districtWeight) +
+          (nameScore > 0 ? profile.nameMatchBoost : 0)
+        );
+      };
 
-      let score = nameScore + Math.round(placeScore * profile.placeWeight) + Math.round(districtScore * profile.districtWeight);
-      if (nameScore > 0) {
-        score += profile.nameMatchBoost;
+      let score = scoreCourt(features);
+      const isWholeMatch = score > 0;
+      if (!isWholeMatch) {
+        const wordScores = words.map(scoreCourt);
+        if (wordScores.every((wordScore) => wordScore > 0)) {
+          score = wordScores.reduce((sum, wordScore) => sum + wordScore, 0);
+        }
       }
       // 맞는 코트끼리의 순서만 바꾼다. 맞지 않는 코트에 더하면 결과에 끼어든다.
       if (score > 0 && isAvailable(court)) {
@@ -278,12 +303,16 @@ export const rankCourtsByQuery = <T extends SearchableCourt>(
       return {
         court,
         score,
+        isWholeMatch,
         isAvailable: isAvailable(court),
         index,
       };
     })
     .filter((item) => item.score > 0)
     .sort((a, b) => {
+      if (a.isWholeMatch !== b.isWholeMatch) {
+        return a.isWholeMatch ? -1 : 1;
+      }
       if (b.score !== a.score) {
         return b.score - a.score;
       }

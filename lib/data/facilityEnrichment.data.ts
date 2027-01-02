@@ -181,12 +181,12 @@ const FACILITY_DATA: FacilityEnrichment[] = [
     "courtCount": 2,
     "surfaces": [
       {
-        "type": "클레이",
+        "type": "인조잔디",
         "count": null
       }
     ],
-    "surfaceCategory": "clay",
-    "surfaceDisplay": "클레이",
+    "surfaceCategory": "artificial_grass",
+    "surfaceDisplay": "인조잔디",
     "area": 1400,
     "siteArea": 1400,
     "builtYear": 1993,

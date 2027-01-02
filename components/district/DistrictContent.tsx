@@ -434,7 +434,7 @@ export default function DistrictContent({
 
                   return (
                     <div className="mt-8">
-                      <p className={`text-xs mb-3 ${themeClass('text-black/60 dark:text-slate-400 font-bold uppercase', 'text-gray-400 dark:text-slate-500')}`}>
+                      <p className={`text-xs mb-3 ${themeClass('text-black/60 dark:text-slate-400 font-bold uppercase', 'text-gray-500 dark:text-slate-400')}`}>
                         접수중인 코트가 있는 다른 지역
                       </p>
                       <div className="flex flex-wrap justify-center gap-2">
@@ -475,7 +475,7 @@ export default function DistrictContent({
                     <h2 className={`text-base ${themeClass('font-black text-black dark:text-slate-100 uppercase tracking-tight group-hover:text-[#16a34a]', 'font-semibold text-gray-800 dark:text-slate-200 group-hover:text-green-700')}`}>
                       {placeName}
                     </h2>
-                    <span className={`text-xs ${themeClass('font-bold text-black/60 dark:text-slate-400', 'text-gray-400 dark:text-slate-500')}`}>
+                    <span className={`text-xs ${themeClass('font-bold text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')}`}>
                       {placeAvailable > 0 ? getGroupStatusLabel(placeCourts) : `${placeCourts.length}개`}
                     </span>
                   </button>
@@ -491,12 +491,12 @@ export default function DistrictContent({
                         return (
                           <div
                             key={court.SVCID}
-                            className={`p-5 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8] transition-all ${
+                            className={`min-w-0 p-5 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8] transition-all ${
                               isAvailable || isExternal ? 'bg-white dark:bg-slate-800' : 'bg-gray-100 dark:bg-slate-800'
                             }`}
                           >
-                            <div className="flex justify-between items-start mb-3">
-                              <div className="flex-1">
+                            <div className="flex justify-between items-start gap-2 mb-3">
+                              <div className="flex-1 min-w-0">
                                 <Link
                                   href={`/${district}/${encodeURIComponent(court.SVCID)}`}
                                   className="group"
@@ -507,7 +507,7 @@ export default function DistrictContent({
                                 </Link>
                                 <FacilityTags tags={facilityTags} maxTags={3} className="mt-2" />
                               </div>
-                              <span className={`px-3 py-1 text-xs font-black uppercase border-2 border-black rounded-[3px] ${
+                              <span className={`shrink-0 whitespace-nowrap px-3 py-1 text-xs font-black uppercase border-2 border-black rounded-[3px] ${
                                 isExternal
                                   ? 'bg-[#93c5fd] text-black'
                                   : isAvailable
@@ -518,7 +518,7 @@ export default function DistrictContent({
                               </span>
                             </div>
 
-                            <div className="flex items-center justify-between mt-4">
+                            <div className="flex flex-wrap items-center justify-between gap-2 mt-4">
                               <div className="flex gap-2 text-xs font-bold">
                                 <span className="bg-[#facc15] text-black px-2 py-1 border-2 border-black rounded-[3px]">
                                   {court.PAYATNM}
@@ -563,10 +563,10 @@ export default function DistrictContent({
                       return (
                         <div
                           key={court.SVCID}
-                          className="card p-5 bg-white dark:bg-slate-800"
+                          className="card min-w-0 p-5 bg-white dark:bg-slate-800"
                         >
-                          <div className="flex justify-between items-start mb-2">
-                            <div className="flex-1">
+                          <div className="flex justify-between items-start gap-2 mb-2">
+                            <div className="flex-1 min-w-0">
                               <Link
                                 href={`/${district}/${encodeURIComponent(court.SVCID)}`}
                                 className="group"
@@ -577,7 +577,7 @@ export default function DistrictContent({
                               </Link>
                               <FacilityTags tags={facilityTags} maxTags={3} className="mt-2" />
                             </div>
-                            <span className={`badge ${
+                            <span className={`badge shrink-0 whitespace-nowrap ${
                               isExternal
                                 ? 'bg-blue-100 text-blue-700 border border-blue-200'
                                 : isAvailable
@@ -588,8 +588,8 @@ export default function DistrictContent({
                             </span>
                           </div>
 
-                          <div className="flex items-center justify-between mt-4">
-                            <div className="flex gap-2 text-xs text-gray-400 dark:text-slate-300">
+                          <div className="flex flex-wrap items-center justify-between gap-2 mt-4">
+                            <div className="flex gap-2 text-xs text-gray-600 dark:text-slate-300">
                               <span className="bg-gray-100 dark:bg-slate-700 px-2 py-1 rounded">
                                 {court.PAYATNM}
                               </span>

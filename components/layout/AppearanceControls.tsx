@@ -93,7 +93,7 @@ export default function AppearanceControls() {
         })}
       </Group>
 
-      <p className="text-[11px] leading-snug text-gray-400 dark:text-slate-500">
+      <p className="text-[11px] leading-snug text-gray-500 dark:text-slate-400">
         시즌 ‘자동’은 날짜에 따라 테마가 자동으로 바뀝니다. 모드·테마·시즌 설정은 이 기기에 저장됩니다.
       </p>
     </div>

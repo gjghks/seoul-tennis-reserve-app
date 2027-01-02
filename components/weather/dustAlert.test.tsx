@@ -4,9 +4,9 @@ import { beforeEach, expect, it, vi } from 'vitest';
 const clear = { temperature: 10, humidity: 40, rainfall: 0, windSpeed: 2, sky: '맑음' };
 const item = (itemCode: string, issueGbn: string, issueVal: number) =>
   ({ sn: issueVal, itemCode, issueGbn, issueVal, issueDate: '2027-03-01', issueTime: '10:00', districtName: '서울', moveName: '서울권역', clearDate: null, clearTime: null });
-let kma: object;
+let kma: object | undefined;
 let air: object | undefined;
-let alert: object;
+let alert: object | undefined;
 vi.mock('swr', () => ({
   default: (key: string | null) => ({
     data: key?.startsWith('/api/weather') ? kma : key?.startsWith('/api/air-quality') ? air : key === '/api/dust-alert' ? alert : undefined,
@@ -70,4 +70,22 @@ it('banner details describe the alert named in the banner', () => {
   render(<DustAlertBanner />);
   fireEvent.click(screen.getByRole('button', { expanded: false }));
   expect(screen.getByText(/농도:/)).toHaveTextContent('경보 (농도: 400');
+});
+
+it.each([
+  ['an empty answer', { temperature: null, humidity: null, rainfall: null, windSpeed: null, sky: null }],
+  ['no answer', undefined],
+])('badges keep the air grade and the alert without a temperature: %s', (_name, weather) => {
+  kma = weather;
+  const compact = render(<WeatherBadge nx={60} ny={127} district="중구" compact />).container;
+  expect(compact).toHaveTextContent('🚫매우나쁨미세먼지 주의보 발령 중');
+  expect(compact).not.toHaveTextContent(/°C|·/);
+  const full = render(<WeatherBadge nx={60} ny={127} district="중구" />).container;
+  expect(full).toHaveTextContent('미세먼지 주의보 발령 중');
+  expect(full).not.toHaveTextContent('°C');
+});
+
+it('badge is hidden when nothing is known', () => {
+  kma = air = alert = undefined;
+  expect(render(<WeatherBadge nx={60} ny={127} district="중구" compact />).container).toBeEmptyDOMElement();
 });

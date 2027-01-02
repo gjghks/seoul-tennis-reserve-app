@@ -2,6 +2,7 @@ import { fetchTennisDataWithStatuses, SeoulService } from '@/lib/seoulApi';
 import { createAnonSupabaseClient, createServiceRoleClient } from '@/lib/supabaseServer';
 import { isIndependentCourt } from '@/lib/data/independentCourts';
 import { bookingPressure } from '@/lib/utils/courtStatus';
+import { isFreeFacility } from '@/lib/utils/tennisDistrictStats';
 import { KOREAN_TO_SLUG } from '@/lib/constants/districts';
 
 interface ReviewRow {
@@ -93,7 +94,7 @@ function buildSeoulApiStats(services: SeoulService[]) {
   }
 
   for (const [facilityName, facilityCourts] of facilityMap) {
-    const isFree = facilityCourts.some((c) => c.PAYATNM === '무료');
+    const isFree = isFreeFacility(facilityCourts);
 
     let normalizedName = normalizeFacilityName(facilityName);
     if (normalizedName === '테니스장' || normalizedName.length <= 3) {

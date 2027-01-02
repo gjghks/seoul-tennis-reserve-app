@@ -27,6 +27,7 @@ export default function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
   const modalRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
   const titleId = useId();
+  const contentId = useId();
 
   const contentLength = content.trim().length;
   const isValid = category !== null && contentLength >= 5 && contentLength <= 500;
@@ -74,7 +75,7 @@ export default function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
     const first = focusableEls[0];
     const last = focusableEls[focusableEls.length - 1];
 
-    if (e.shiftKey && document.activeElement === first) {
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === modal)) {
       e.preventDefault();
       last.focus();
     } else if (!e.shiftKey && document.activeElement === last) {
@@ -124,15 +125,15 @@ export default function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
       <div
         ref={modalRef}
         role="document"
+        tabIndex={-1}
         className={cn(
-          'relative w-full max-w-md p-6',
+          'relative w-full max-w-md p-6 outline-none',
           themeClass(
             'bg-[#fffbeb] dark:bg-slate-800 border-[3px] border-black dark:border-[#f1f3f8] shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:shadow-[6px_6px_0px_0px_#f1f3f8]',
             'bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-gray-200 dark:border-slate-700'
           )
         )}
         onClick={(e) => e.stopPropagation()}
-        onKeyDown={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-5">
           <h2 id={titleId} className={cn(
@@ -149,7 +150,7 @@ export default function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
               'w-8 h-8 flex items-center justify-center text-lg',
               themeClass(
                 'border-2 border-black dark:border-[#f1f3f8] bg-white dark:bg-slate-700 hover:bg-red-100 dark:hover:bg-slate-600 font-black',
-                'text-gray-400 dark:text-slate-500 hover:text-gray-600 dark:hover:text-slate-300 rounded-full hover:bg-gray-100 dark:hover:bg-slate-700'
+                'text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-300 rounded-full hover:bg-gray-100 dark:hover:bg-slate-700'
               )
             )}
           >
@@ -195,13 +196,14 @@ export default function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
         </div>
 
         <div className="mb-4">
-          <p className={cn(
-            'text-sm mb-2',
+          <label htmlFor={contentId} className={cn(
+            'block text-sm mb-2',
             themeClass('font-bold', 'text-gray-600 dark:text-slate-300 font-medium')
           )}>
             내용
-          </p>
+          </label>
           <textarea
+            id={contentId}
             value={content}
             onChange={(e) => setContent(e.target.value)}
             placeholder="개선할 점이나 원하는 기능을 자유롭게 적어주세요 (5자 이상)"
@@ -211,13 +213,13 @@ export default function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
               'w-full resize-none text-sm p-3',
               themeClass(
                 'border-2 border-black dark:border-[#f1f3f8] bg-white dark:bg-slate-700 placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-black',
-                'border border-gray-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-700 placeholder:text-gray-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+                'border border-gray-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-700 placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent'
               )
             )}
           />
           <p className={cn(
             'text-xs mt-1 text-right',
-            themeClass('font-mono', 'text-gray-400 dark:text-slate-500')
+            themeClass('font-mono', 'text-gray-500 dark:text-slate-400')
           )}>
             {contentLength}/500
           </p>

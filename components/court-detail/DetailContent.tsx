@@ -209,7 +209,7 @@ function DetailContent({ content }: { content: string }) {
         </>
       )}
 
-      <div className="mt-5 flex items-start gap-2 text-xs text-gray-500 dark:text-slate-400 bg-gray-100 dark:bg-slate-800 rounded-lg p-3">
+      <div className="mt-5 flex items-start gap-2 text-xs text-gray-600 dark:text-slate-400 bg-gray-100 dark:bg-slate-800 rounded-lg p-3">
         <span>💡</span>
         <span>자세한 내용은 예약 페이지에서 확인해 주세요. 정보는 변경될 수 있습니다.</span>
       </div>

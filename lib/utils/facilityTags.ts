@@ -17,7 +17,7 @@ const SURFACE_TAG_MAP: Record<string, { key: string; label: string; color: strin
 
 const TAG_LIMIT = 5;
 
-const NEGATION_PATTERNS = ['없음', '불가', '미설치', '안됨', '없는'];
+const NEGATION_PATTERNS = ['없음', '불가', '미설치', '안됨', '없는', '없으', '없습'];
 
 function isNegated(text: string, keyword: string): boolean {
   const idx = text.indexOf(keyword);
@@ -70,11 +70,14 @@ function toMinutes(time: string): number | null {
 }
 
 function extractReservationTag(text: string): FacilityTag | null {
-  const monthlyMatch = text.match(/(?:월|한\s*달)\s*(\d{1,2})\s*회/);
-  if (!monthlyMatch) return null;
+  // '매월 2회 오픈'이나 '월 3회 이상 시 이용 정지'는 한 사람의 예약 한도가 아니다.
+  const limit = [...text.matchAll(/(매\s*|\d\s*)?(?:월|한\s*달)\s*(\d{1,2})\s*회(?!\s*(?:오픈|이상))/g)].find((match) => {
+    const nearby = text.slice(Math.max(0, match.index - 30), match.index + match[0].length + 15);
+    return !match[1] && /예약|이용|사용/.test(nearby);
+  });
+  if (!limit) return null;
 
-  const count = Number(monthlyMatch[1]);
-  if (Number.isNaN(count)) return null;
+  const count = Number(limit[2]);
 
   return {
     key: 'reservation-limit',

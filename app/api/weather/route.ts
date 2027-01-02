@@ -47,7 +47,7 @@ const CACHE_TTL = 30 * 60;
 /** 갱신이 계속 실패해도 unstable_cache는 옛 값을 기한 없이 돌려준다. 이보다 오래된 값은 쓰지 않는다. */
 const MAX_AGE_MS = 2 * 60 * 60 * 1000;
 /** 기상청 호출이 실패한 격자는 이 시간 동안 다시 부르지 않는다. */
-const RETRY_AFTER_MS = 5 * 60 * 1000;
+const RETRY_AFTER_MS = 60 * 1000;
 /** 기상청이 응답하지 않을 때 기다리는 시간. 하늘 상태는 없어도 되므로 기온을 오래 붙잡지 않게 짧게 둔다. */
 const REQUEST_TIMEOUT_MS = 8_000;
 const SKY_TIMEOUT_MS = 3_000;

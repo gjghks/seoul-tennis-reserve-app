@@ -287,10 +287,10 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
                   key={label}
                   className={`text-center text-xs py-1 ${
                     i === 0
-                      ? themeClass('font-bold text-red-500', 'font-medium text-red-400')
+                      ? themeClass('font-bold text-red-500', 'font-medium text-red-600 dark:text-red-400')
                       : i === 6
-                        ? themeClass('font-bold text-blue-500', 'font-medium text-blue-400')
-                        : themeClass('font-bold text-black/60 dark:text-slate-400', 'font-medium text-gray-400 dark:text-slate-500')
+                        ? themeClass('font-bold text-blue-500', 'font-medium text-blue-600 dark:text-blue-400')
+                        : themeClass('font-bold text-black/60 dark:text-slate-400', 'font-medium text-gray-500 dark:text-slate-400')
                   }`}
                 >
                   {label}
@@ -316,6 +316,8 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
                 const dayOfWeek = (firstDay + i) % 7;
                 const isSunday = dayOfWeek === 0;
                 const isSaturday = dayOfWeek === 6;
+                // 기본 테마의 오늘 칸은 노란 바탕이라 검은 글자로 둔다.
+                const showsWeekendColor = !isSelected && !(today && isNeoBrutalism);
 
                 return (
                   <button
@@ -338,9 +340,9 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
                             ? 'hover:bg-gray-100 dark:hover:bg-slate-700 rounded-[3px]'
                             : 'hover:bg-gray-50 dark:hover:bg-slate-800 rounded-lg'
                     } ${
-                      !isSelected && isSunday ? themeClass('text-red-500', 'text-red-400') : ''
+                      showsWeekendColor && isSunday ? themeClass('text-red-500', 'text-red-600 dark:text-red-400') : ''
                     } ${
-                      !isSelected && isSaturday ? themeClass('text-blue-500', 'text-blue-400') : ''
+                      showsWeekendColor && isSaturday ? themeClass('text-blue-500', 'text-blue-600 dark:text-blue-400') : ''
                     }`}
                   >
                     <span className={isNeoBrutalism ? 'font-bold text-xs sm:text-sm' : 'text-xs sm:text-sm'}>
@@ -372,7 +374,7 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
               ].map(item => (
                 <div key={item.label} className="flex items-center gap-1.5">
                   <span className={`w-2.5 h-2.5 rounded-full ${item.cls}`} />
-                  <span className={`text-xs ${themeClass('text-black/60 dark:text-slate-400 font-bold', 'text-gray-400 dark:text-slate-500')}`}>{item.label}</span>
+                  <span className={`text-xs ${themeClass('text-black/60 dark:text-slate-400 font-bold', 'text-gray-500 dark:text-slate-400')}`}>{item.label}</span>
                 </div>
               ))}
             </div>
@@ -389,7 +391,7 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
             { label: '최다 접수일', value: peakDayNum > 0 ? `${animPeakDay}일` : '-' },
           ].map(item => (
             <div key={item.label} className={`${cardClass} p-4 text-center`}>
-              <p className={`text-xs mb-1 ${themeClass('text-black/60 dark:text-slate-400 font-bold uppercase', 'text-gray-400 dark:text-slate-500')}`}>{item.label}</p>
+              <p className={`text-xs mb-1 ${themeClass('text-black/60 dark:text-slate-400 font-bold uppercase', 'text-gray-500 dark:text-slate-400')}`}>{item.label}</p>
               <p className={`text-xl ${themeClass('font-black text-black dark:text-slate-100', 'font-bold text-gray-900 dark:text-slate-100')}`}>{item.value}</p>
             </div>
           ))}
@@ -425,7 +427,7 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
                     <circle cx="56" cy="10" r="2" className={themeClass('fill-black', 'fill-gray-400')} style={{ animation: 'fav-sparkle 2.5s ease-in-out infinite', animationDelay: '0s' }} />
                     <circle cx="6" cy="46" r="1.5" className={themeClass('fill-black', 'fill-gray-400')} style={{ animation: 'fav-sparkle 2.5s ease-in-out infinite', animationDelay: '0.5s' }} />
                   </svg>
-                  <p className={themeClass('text-black/60 dark:text-slate-400', 'text-gray-400 dark:text-slate-500')}>
+                  <p className={themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')}>
                     {selectedDate === todayKey ? '지금 접수중인 테니스장이 없습니다.' : '이 날짜에 접수하는 테니스장이 없습니다.'}
                   </p>
                 </div>
@@ -448,7 +450,7 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
                             <p className={`text-sm truncate ${themeClass('font-bold text-black dark:text-slate-100', 'font-medium text-gray-900 dark:text-slate-100')}`}>
                               {court.SVCNM}
                             </p>
-                            <p className={`text-xs mt-0.5 ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-400 dark:text-slate-500')}`}>
+                            <p className={`text-xs mt-0.5 ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')}`}>
                               {court.PLACENM} · {court.AREANM}
                             </p>
                           </div>
@@ -459,12 +461,12 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
                                 : 'bg-green-100 text-green-700'
                               : isNeoBrutalism
                                 ? 'bg-gray-200 text-black border border-black font-bold'
-                                : 'bg-gray-100 text-gray-500'
+                                : 'bg-gray-100 text-gray-600'
                           }`}>
                             {getStatusLabel(court)}
                           </span>
                         </div>
-                        <div className={`flex items-center gap-3 mt-2 text-xs ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-400 dark:text-slate-500')}`}>
+                        <div className={`flex items-center gap-3 mt-2 text-xs ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')}`}>
                           <span>접수: {court.RCPTBGNDT?.slice(0, 10)} ~ {court.RCPTENDDT?.slice(0, 10)}</span>
                           <span>{court.PAYATNM}</span>
                         </div>

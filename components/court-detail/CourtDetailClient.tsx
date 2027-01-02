@@ -282,7 +282,7 @@ export default function CourtDetailClient({ court: savedCourt, district, distric
                       ? isExternal
                         ? 'bg-gradient-to-r from-blue-600 to-blue-500 text-white hover:from-blue-700 hover:to-blue-600 shadow-blue-200'
                         : 'bg-gradient-to-r from-green-600 to-green-500 text-white hover:from-green-700 hover:to-green-600 shadow-green-200'
-                      : 'bg-gray-200 dark:bg-slate-700 text-gray-400 dark:text-slate-400 cursor-not-allowed shadow-none'
+                      : 'bg-gray-200 dark:bg-slate-700 text-gray-600 dark:text-slate-400 cursor-not-allowed shadow-none'
                   }`
               }
             >
@@ -312,7 +312,9 @@ export default function CourtDetailClient({ court: savedCourt, district, distric
             {!isExternal && <ReservationNotice checkedAt={checkedAt} />}
             {hasTodayOnlyStatus(court) && (
               <p className={cn('mt-3 text-center text-sm', isNeoBrutalism ? 'font-bold text-black/70 dark:text-slate-300' : 'text-gray-600 dark:text-slate-300')}>
-                여기서는 오늘 자리만 확인됩니다. 다른 날짜는 예약 사이트에서 확인해 주세요.
+                {openDates
+                  ? '시간대별로 남은 자리는 예약 사이트에서 확인해 주세요.'
+                  : '여기서는 오늘 자리만 확인됩니다. 다른 날짜는 예약 사이트에서 확인해 주세요.'}
               </p>
             )}
           </div>
@@ -330,7 +332,7 @@ export default function CourtDetailClient({ court: savedCourt, district, distric
               priority
             />
           ) : court.IMGURL && imageError ? (
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-400 dark:text-slate-500">
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-600 dark:text-slate-400">
               <svg className="w-12 h-12 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z" />
               </svg>
@@ -361,7 +363,7 @@ export default function CourtDetailClient({ court: savedCourt, district, distric
               }>
                 {item.icon}
               </div>
-              <p className={themeClass('text-xs text-black/60 dark:text-slate-400 mb-1 font-bold uppercase', 'text-xs text-gray-400 dark:text-slate-400 mb-1')}>{item.label}</p>
+              <p className={themeClass('text-xs text-black/60 dark:text-slate-400 mb-1 font-bold uppercase', 'text-xs text-gray-500 dark:text-slate-400 mb-1')}>{item.label}</p>
               <p className={themeClass('font-black text-black dark:text-slate-100 text-sm truncate', 'font-semibold text-gray-800 dark:text-slate-200 text-sm truncate')}>{item.value}</p>
             </div>
           ))}
@@ -375,7 +377,7 @@ export default function CourtDetailClient({ court: savedCourt, district, distric
             }>
               📅
             </div>
-            <p className={themeClass('text-xs text-black/60 dark:text-slate-400 mb-1 font-bold uppercase', 'text-xs text-gray-400 dark:text-slate-400 mb-1')}>예약기준</p>
+            <p className={themeClass('text-xs text-black/60 dark:text-slate-400 mb-1 font-bold uppercase', 'text-xs text-gray-500 dark:text-slate-400 mb-1')}>예약기준</p>
             <p className={themeClass('font-black text-black dark:text-slate-100 text-sm truncate', 'font-semibold text-gray-800 dark:text-slate-200 text-sm truncate')}>
               {court.REVSTDDAY === '0' ? '이용 당일' : court.REVSTDDAY ? `이용 ${court.REVSTDDAY}일 전` : '예약처 확인'}
             </p>
@@ -394,28 +396,28 @@ export default function CourtDetailClient({ court: savedCourt, district, distric
               {enrichment.courtCount > 0 && (
                 <div className={`flex flex-col items-center justify-center p-4 ${themeClass('bg-white dark:bg-slate-800', 'bg-white dark:bg-slate-800')}`}>
                   <span className="text-lg mb-1">🎾</span>
-                  <p className={themeClass('text-xs text-black/60 dark:text-slate-400 font-bold', 'text-xs text-gray-400 dark:text-slate-400')}>코트</p>
+                  <p className={themeClass('text-xs text-black/60 dark:text-slate-400 font-bold', 'text-xs text-gray-500 dark:text-slate-400')}>코트</p>
                   <p className={themeClass('font-black text-black dark:text-slate-100 text-sm', 'font-semibold text-gray-800 dark:text-slate-200 text-sm')}>{enrichment.courtCount}면</p>
                 </div>
               )}
               {enrichment.surfaceDisplay && (
                 <div className={`flex flex-col items-center justify-center p-4 ${themeClass('bg-white dark:bg-slate-800', 'bg-white dark:bg-slate-800')}`}>
                   <span className="text-lg mb-1">🏗️</span>
-                  <p className={themeClass('text-xs text-black/60 dark:text-slate-400 font-bold', 'text-xs text-gray-400 dark:text-slate-400')}>바닥재</p>
+                  <p className={themeClass('text-xs text-black/60 dark:text-slate-400 font-bold', 'text-xs text-gray-500 dark:text-slate-400')}>바닥재</p>
                   <p className={themeClass('font-black text-black dark:text-slate-100 text-sm', 'font-semibold text-gray-800 dark:text-slate-200 text-sm')}>{enrichment.surfaceDisplay}</p>
                 </div>
               )}
               {enrichment.area > 0 && (
                 <div className={`flex flex-col items-center justify-center p-4 ${themeClass('bg-white dark:bg-slate-800', 'bg-white dark:bg-slate-800')}`}>
                   <span className="text-lg mb-1">📐</span>
-                  <p className={themeClass('text-xs text-black/60 dark:text-slate-400 font-bold', 'text-xs text-gray-400 dark:text-slate-400')}>코트 면적</p>
+                  <p className={themeClass('text-xs text-black/60 dark:text-slate-400 font-bold', 'text-xs text-gray-500 dark:text-slate-400')}>코트 면적</p>
                   <p className={themeClass('font-black text-black dark:text-slate-100 text-sm', 'font-semibold text-gray-800 dark:text-slate-200 text-sm')}>{enrichment.area.toLocaleString()}㎡</p>
                 </div>
               )}
               {enrichment.builtYear && (
                 <div className={`flex flex-col items-center justify-center p-4 ${themeClass('bg-white dark:bg-slate-800', 'bg-white dark:bg-slate-800')}`}>
                   <span className="text-lg mb-1">🏛️</span>
-                  <p className={themeClass('text-xs text-black/60 dark:text-slate-400 font-bold', 'text-xs text-gray-400 dark:text-slate-400')}>준공</p>
+                  <p className={themeClass('text-xs text-black/60 dark:text-slate-400 font-bold', 'text-xs text-gray-500 dark:text-slate-400')}>준공</p>
                   <p className={themeClass('font-black text-black dark:text-slate-100 text-sm', 'font-semibold text-gray-800 dark:text-slate-200 text-sm')}>
                     {enrichment.builtYear}년 ({getKSTComponents().year - enrichment.builtYear}년차)
                   </p>
@@ -424,7 +426,7 @@ export default function CourtDetailClient({ court: savedCourt, district, distric
               {enrichment.lighting && (
                 <div className={`flex flex-col items-center justify-center p-4 ${themeClass('bg-white dark:bg-slate-800', 'bg-white dark:bg-slate-800')}`}>
                   <span className="text-lg mb-1">💡</span>
-                  <p className={themeClass('text-xs text-black/60 dark:text-slate-400 font-bold', 'text-xs text-gray-400 dark:text-slate-400')}>{enrichment.lighting.count > 0 ? '조명탑' : '조명'}</p>
+                  <p className={themeClass('text-xs text-black/60 dark:text-slate-400 font-bold', 'text-xs text-gray-500 dark:text-slate-400')}>{enrichment.lighting.count > 0 ? '조명탑' : '조명'}</p>
                   <p className={themeClass('font-black text-black dark:text-slate-100 text-sm', 'font-semibold text-gray-800 dark:text-slate-200 text-sm')}>
                     {/* count 0 = 조명은 있으나 기수 미공개 (감사 2026-09-29: 다락원·관악구민·안양천 하드) */}
                     {enrichment.lighting.count > 0 ? `${enrichment.lighting.count}기` : '야간조명 있음'}{enrichment.lighting.lux ? ` (${enrichment.lighting.lux}lux)` : ''}
@@ -434,7 +436,7 @@ export default function CourtDetailClient({ court: savedCourt, district, distric
               {enrichment.manager && (
                 <div className={`flex flex-col items-center justify-center p-4 ${themeClass('bg-white dark:bg-slate-800', 'bg-white dark:bg-slate-800')}`}>
                   <span className="text-lg mb-1">🏢</span>
-                  <p className={themeClass('text-xs text-black/60 dark:text-slate-400 font-bold', 'text-xs text-gray-400 dark:text-slate-400')}>관리</p>
+                  <p className={themeClass('text-xs text-black/60 dark:text-slate-400 font-bold', 'text-xs text-gray-500 dark:text-slate-400')}>관리</p>
                   <p className={`${themeClass('font-black text-black dark:text-slate-100 text-sm', 'font-semibold text-gray-800 dark:text-slate-200 text-sm')} text-center break-keep`}>
                     {enrichment.manager}
                   </p>

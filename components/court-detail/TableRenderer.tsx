@@ -56,15 +56,15 @@ function TableRenderer({ rows }: { rows: string[][] }) {
                         ? 'font-semibold text-gray-700 dark:text-slate-200 bg-gray-100 dark:bg-slate-800 sticky left-0 z-10'
                         : isCurrentMonth
                           ? isEmpty
-                            ? 'bg-blue-50/50 dark:bg-blue-950/40 text-gray-400 dark:text-slate-500'
+                            ? 'bg-blue-50/50 dark:bg-blue-950/40 text-gray-500 dark:text-slate-400'
                             : 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-medium'
                           : isEmpty
-                            ? 'text-gray-300 dark:text-slate-500'
+                            ? 'text-gray-500 dark:text-slate-400'
                             : 'text-gray-600 dark:text-slate-400'
                     }`}
                   >
                     {isMonthlyTable && isEmpty ? (
-                      <span className="text-gray-300 dark:text-slate-500">-</span>
+                      <span className="text-gray-500 dark:text-slate-400">-</span>
                     ) : (
                       highlight(cell)
                     )}

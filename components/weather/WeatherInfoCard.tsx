@@ -9,8 +9,8 @@ import { useScrollFade } from '@/lib/hooks/useScrollFade';
 import { AnimatedWeatherIcon } from '@/components/icons/weather';
 import type { AirQualityData } from '@/lib/airQualityApi';
 import { resolveAirQualityGradeColor, isAirQualityBad, resolvePmColor, resolvePmColorNeo, resolveDustAlert, getDustAlertColor } from '@/lib/airQualityApi';
-import type { SeoulDustAlertStatus } from '@/lib/airkoreaApi';
 import type { LivingWeatherData } from '@/lib/livingWeatherApi';
+import { useDustAlert, useKmaWeather } from './useWeatherData';
 
 interface WeatherInfoCardProps {
   nx: number;
@@ -20,14 +20,6 @@ interface WeatherInfoCardProps {
   district?: string;
   courtLat?: number;
   courtLng?: number;
-}
-
-interface WeatherResponse {
-  temperature: number | null;
-  humidity: number | null;
-  rainfall: number | null;
-  windSpeed: number | null;
-  sky: string | null;
 }
 
 interface CityDataWeatherResponse {
@@ -48,21 +40,9 @@ interface CityDataWeatherResponse {
   } | null;
 }
 
-const weatherFetcher = async (url: string): Promise<WeatherResponse> => {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error('Failed to fetch weather');
-  return response.json();
-};
-
 const airFetcher = async (url: string): Promise<AirQualityData> => {
   const response = await fetch(url);
   if (!response.ok) throw new Error('Failed to fetch air quality');
-  return response.json();
-};
-
-const dustAlertFetcher = async (url: string): Promise<SeoulDustAlertStatus> => {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error('Failed to fetch dust alert');
   return response.json();
 };
 
@@ -120,13 +100,7 @@ export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, dis
   const [forecastExpanded, setForecastExpanded] = useState(false);
   const { scrollRef: forecastScrollRef, showFade: showForecastFade } = useScrollFade();
 
-  const { data, isLoading } = useSWR<WeatherResponse>(`/api/weather?nx=${nx}&ny=${ny}`, weatherFetcher, {
-    revalidateOnFocus: false,
-    revalidateOnReconnect: true,
-    refreshInterval: 10 * 60 * 1000,
-    dedupingInterval: 10 * 60 * 1000,
-    keepPreviousData: true,
-  });
+  const { data, isLoading } = useKmaWeather(nx, ny);
 
   const airQualityUrl = district ? `/api/air-quality?district=${encodeURIComponent(district)}` : null;
   const { data: airData } = useSWR<AirQualityData>(airQualityUrl, airFetcher, {
@@ -137,17 +111,7 @@ export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, dis
     keepPreviousData: true,
   });
 
-  const { data: officialAlert } = useSWR<SeoulDustAlertStatus>(
-    '/api/dust-alert',
-    dustAlertFetcher,
-    {
-      revalidateOnFocus: false,
-      revalidateOnReconnect: true,
-      refreshInterval: 30 * 60 * 1000,
-      dedupingInterval: 30 * 60 * 1000,
-      keepPreviousData: true,
-    }
-  );
+  const officialAlert = useDustAlert();
 
   const cityDataUrl = (courtLat && courtLng) ? `/api/city-data?lat=${courtLat}&lng=${courtLng}&fields=weather` : null;
   const { data: cityWeather, isLoading: isCityWeatherLoading } = useSWR<CityDataWeatherResponse>(cityDataUrl, cityDataFetcher, {

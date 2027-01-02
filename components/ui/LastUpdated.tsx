@@ -59,7 +59,7 @@ export default function LastUpdated({ timestamp, stale = false, className = '', 
     return (
       <div
         role="status"
-        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-500 text-white dark:bg-amber-600 ${className}`}
+        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-700 text-white ${className}`}
         title={`마지막 정상 데이터: ${formatExactTime(timestamp)} (${formatRelativeTime(timestamp)})`}
       >
         <svg className="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -72,7 +72,7 @@ export default function LastUpdated({ timestamp, stale = false, className = '', 
 
   return (
     <div
-      className={`flex items-center gap-1.5 text-xs ${themeClass('font-medium', '')} ${tone ?? themeClass('text-black/60 dark:text-slate-400', 'text-gray-400 dark:text-slate-500')} ${className}`}
+      className={`flex items-center gap-1.5 text-xs ${themeClass('font-medium', '')} ${tone ?? themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')} ${className}`}
       title={formatExactTime(timestamp)}
     >
       <svg

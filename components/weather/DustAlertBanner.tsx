@@ -1,15 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import useSWR from 'swr';
 import { useThemeClass } from '@/lib/cn';
-import type { SeoulDustAlertStatus, DustAlertItem } from '@/lib/airkoreaApi';
-
-const fetcher = async (url: string): Promise<SeoulDustAlertStatus> => {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error('Failed to fetch dust alert');
-  return response.json();
-};
+import type { DustAlertItem } from '@/lib/airkoreaApi';
+import { useDustAlert } from './useWeatherData';
 
 function formatItemCode(code: DustAlertItem['itemCode']): string {
   return code === 'PM25' ? '초미세먼지 (PM2.5)' : '미세먼지 (PM10)';
@@ -25,13 +19,7 @@ export default function DustAlertBanner() {
   const [dismissed, setDismissed] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
-  const { data } = useSWR<SeoulDustAlertStatus>('/api/dust-alert', fetcher, {
-    revalidateOnFocus: false,
-    revalidateOnReconnect: true,
-    refreshInterval: 30 * 60 * 1000,
-    dedupingInterval: 30 * 60 * 1000,
-    keepPreviousData: true,
-  });
+  const data = useDustAlert();
 
   if (!data?.hasAlert || dismissed) return null;
 

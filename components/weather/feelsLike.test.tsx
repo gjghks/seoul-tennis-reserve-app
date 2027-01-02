@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 
-let kma: object;
+let kma: object | undefined;
 let city: object;
 vi.mock('swr', () => ({
   default: (key: string | null) => ({
@@ -45,12 +45,24 @@ it.each(['home', 'detail'] as const)('%s card shows a real feels-like temperatur
   expect(cards[card]().container.textContent).toContain('체감 0°C');
 });
 
-it('shows only the values that exist, with no stray separators, when the city data stands in for the KMA', () => {
+it.each(['home', 'detail'] as const)('shows only the values that exist, with no stray separators, when the city data stands in for the KMA (%s)', (card) => {
   kma = { temperature: null, humidity: null, rainfall: null, windSpeed: null, sky: null };
   city = { ...city, sensibleTemp: -15 };
-  const { container } = cards.detail();
+  const { container } = cards[card]();
   expect(container.textContent).toContain('-10°C');
   expect(container.textContent).not.toMatch(/·|null|습도|바람/);
+});
+
+it('home card uses the city data while the KMA has not answered', () => {
+  kma = undefined;
+  city = { ...city, humidity: 50, windSpeed: 1.7 };
+  expect(cards.home().container.textContent).toMatch(/-10°C.*습도 50% · 바람 1.7m\/s/);
+});
+
+it('home card shows nothing when neither source has a temperature', () => {
+  kma = undefined;
+  city = { ...city, temp: null };
+  expect(cards.home().container).toBeEmptyDOMElement();
 });
 
 it('marks a missing hourly temperature with a dash', () => {

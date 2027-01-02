@@ -123,7 +123,7 @@ export default function FavoriteCourtSection() {
               </p>
               <Link
                 href={loginUrl}
-                className={`inline-block ${themeClass('bg-black text-[#facc15] font-bold px-4 py-2 rounded-[5px] border-2 border-black shadow-[3px_3px_0px_0px_#000] hover:translate-x-[3px] hover:translate-y-[3px] hover:shadow-none transition-all', 'bg-amber-500 text-white px-4 py-2 rounded-lg hover:bg-amber-600 transition-colors')}`}
+                className={`inline-block ${themeClass('bg-black text-[#facc15] font-bold px-4 py-2 rounded-[5px] border-2 border-black shadow-[3px_3px_0px_0px_#000] hover:translate-x-[3px] hover:translate-y-[3px] hover:shadow-none transition-all', 'bg-amber-700 text-white px-4 py-2 rounded-lg hover:bg-amber-800 transition-colors')}`}
               >
                 로그인하기
               </Link>

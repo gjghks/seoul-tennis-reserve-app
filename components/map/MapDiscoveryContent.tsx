@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useCallback, useRef } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { Map as KakaoMap, MapMarker, CustomOverlayMap, ZoomControl } from 'react-kakao-maps-sdk';
 import Link from 'next/link';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -61,6 +61,15 @@ function computeMapBounds(targetCourts: SeoulService[]): { center: { lat: number
   return { center, level: Math.max(level, 4) };
 }
 
+interface MapView {
+  center: { lat: number; lng: number };
+  /** 없으면 지금 배율을 그대로 둔다. */
+  level?: number;
+}
+
+const SEOUL_VIEW = { center: { lat: 37.5665, lng: 126.978 }, level: 8 };
+const MY_LOCATION_LEVEL = 5;
+
 interface MapDiscoveryContentProps {
   courts: SeoulService[];
   updatedAt: string;
@@ -75,10 +84,17 @@ export default function MapDiscoveryContent({ courts: savedCourts, updatedAt }: 
   const [selectedDistrict, setSelectedDistrict] = useState<string>('all');
   const [openedGroup, setSelectedGroup] = useState<CourtGroup | null>(null);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
-  const [mapCenter, setMapCenter] = useState({ lat: 37.5665, lng: 126.978 });
-  const [mapLevel, setMapLevel] = useState(8);
+  const [map, setMap] = useState<kakao.maps.Map | null>(null);
+  const [view, setView] = useState<MapView>(SEOUL_VIEW);
   const [locating, setLocating] = useState(false);
   const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // 손으로 옮기거나 확대한 것은 view에 남지 않으므로, 값이 같아도 누를 때마다 지도에 직접 적용한다.
+  useEffect(() => {
+    if (!map) return;
+    if (view.level) map.setLevel(view.level);
+    map.setCenter(new kakao.maps.LatLng(view.center.lat, view.center.lng));
+  }, [map, view]);
 
   const districtCourts = useMemo(() => {
     if (selectedDistrict === 'all') return courts;
@@ -136,7 +152,7 @@ export default function MapDiscoveryContent({ courts: savedCourts, updatedAt }: 
       hoverTimerRef.current = null;
     }
     setSelectedGroup(group);
-    setMapCenter({ lat: group.lat, lng: group.lng });
+    setView({ center: { lat: group.lat, lng: group.lng } });
   }, []);
 
   const handleLocateMe = useCallback(() => {
@@ -150,7 +166,7 @@ export default function MapDiscoveryContent({ courts: savedCourts, updatedAt }: 
       (pos) => {
         const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         setUserLocation(loc);
-        setMapCenter(loc);
+        setView({ center: loc, level: MY_LOCATION_LEVEL });
         setLocating(false);
       },
       (err) => {
@@ -187,11 +203,12 @@ export default function MapDiscoveryContent({ courts: savedCourts, updatedAt }: 
   }
 
   return (
-    <div className="relative flex flex-col" style={{ height: 'calc(100dvh - 56px - 56px)' }}>
+    // 화면이 낮아도 카카오 확대·축소 버튼(지도 위에서 189px까지)이 잘리지 않을 높이는 남긴다.
+    <div className="flex flex-col" style={{ height: 'calc(100dvh - 56px - 56px)', minHeight: 244 }}>
       {/* District filter chips */}
       <div
-        className={`absolute top-0 left-0 right-0 z-10 overflow-x-auto scrollbar-hide ${
-          themeClass('bg-nb-bg/90 backdrop-blur-sm', 'bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm')
+        className={`shrink-0 overflow-x-auto scrollbar-hide ${
+          themeClass('bg-nb-bg', 'bg-white dark:bg-slate-900')
         }`}
         style={{ paddingBottom: 4 }}
       >
@@ -201,8 +218,7 @@ export default function MapDiscoveryContent({ courts: savedCourts, updatedAt }: 
             onClick={() => {
               setSelectedDistrict('all');
               setSelectedGroup(null);
-              setMapCenter({ lat: 37.5665, lng: 126.978 });
-              setMapLevel(8);
+              setView({ ...SEOUL_VIEW });
             }}
             className={`shrink-0 px-3 py-1.5 text-xs font-bold transition-all ${
               selectedDistrict === 'all'
@@ -226,10 +242,7 @@ export default function MapDiscoveryContent({ courts: savedCourts, updatedAt }: 
                 setSelectedDistrict(d.nameKo);
                 setSelectedGroup(null);
                 const bounds = computeMapBounds(courts.filter(c => c.AREANM === d.nameKo));
-                if (bounds) {
-                  setMapCenter(bounds.center);
-                  setMapLevel(bounds.level);
-                }
+                if (bounds) setView(bounds);
               }}
               className={`shrink-0 px-3 py-1.5 text-xs font-bold transition-all ${
                 selectedDistrict === d.nameKo
@@ -249,200 +262,203 @@ export default function MapDiscoveryContent({ courts: savedCourts, updatedAt }: 
         </div>
       </div>
 
-      {/* Summary bar */}
-      <div
-        className={`absolute top-10 left-3 z-10 px-3 py-1.5 text-xs font-bold ${
-          themeClass(
-            'bg-white dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[2px_2px_0px_0px_#000] dark:shadow-[2px_2px_0px_0px_#f1f3f8] text-black dark:text-slate-100',
-            'bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-full shadow-sm text-gray-700 dark:text-slate-200'
-          )
-        }`}
-      >
-        전체 {districtCourts.length}개 · <span className={themeClass('text-[#16a34a] dark:text-[#4ade80]', 'text-green-700 dark:text-green-400')}>예약가능 {totalAvailable}개</span>
-      </div>
+      <div className="relative flex-1 min-h-0">
+        {/* Summary bar */}
+        <div
+          className={`absolute top-3 left-3 z-10 px-3 py-1.5 text-xs font-bold ${
+            themeClass(
+              'bg-white dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[2px_2px_0px_0px_#000] dark:shadow-[2px_2px_0px_0px_#f1f3f8] text-black dark:text-slate-100',
+              'bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-full shadow-sm text-gray-700 dark:text-slate-200'
+            )
+          }`}
+        >
+          전체 {districtCourts.length}개 · <span className={themeClass('text-[#16a34a] dark:text-[#4ade80]', 'text-green-700 dark:text-green-400')}>예약가능 {totalAvailable}개</span>
+        </div>
 
-      {/* Locate me button */}
-      <button
-        type="button"
-        onClick={handleLocateMe}
-        disabled={locating}
-        className={`absolute bottom-4 right-3 z-10 w-10 h-10 flex items-center justify-center transition-all ${
-          themeClass(
-            'bg-white dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[2px_2px_0px_0px_#000] dark:shadow-[2px_2px_0px_0px_#f1f3f8] hover:bg-gray-100 dark:hover:bg-slate-700',
-            'bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-full shadow-md hover:bg-gray-50 dark:hover:bg-slate-700'
-          )
-        }`}
-        aria-label="내 위치로 이동"
-      >
-        {locating ? (
-          <svg className="w-5 h-5 animate-spin text-gray-500" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-          </svg>
-        ) : (
-          <svg className={themeClass('w-5 h-5 text-black dark:text-slate-100', 'w-5 h-5 text-green-700 dark:text-green-400')} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="3" />
-            <path d="M12 2v4m0 12v4m10-10h-4M6 12H2" />
-          </svg>
-        )}
-      </button>
+        {/* Locate me button - 지도가 낮으면 축소 버튼과 겹치므로 그 왼쪽에 둔다 */}
+        <button
+          type="button"
+          onClick={handleLocateMe}
+          disabled={locating}
+          className={`absolute bottom-4 right-12 z-10 w-10 h-10 flex items-center justify-center transition-all ${
+            themeClass(
+              'bg-white dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[2px_2px_0px_0px_#000] dark:shadow-[2px_2px_0px_0px_#f1f3f8] hover:bg-gray-100 dark:hover:bg-slate-700',
+              'bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-full shadow-md hover:bg-gray-50 dark:hover:bg-slate-700'
+            )
+          }`}
+          aria-label="내 위치로 이동"
+        >
+          {locating ? (
+            <svg className="w-5 h-5 animate-spin text-gray-500" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+            </svg>
+          ) : (
+            <svg className={themeClass('w-5 h-5 text-black dark:text-slate-100', 'w-5 h-5 text-green-700 dark:text-green-400')} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M12 2v4m0 12v4m10-10h-4M6 12H2" />
+            </svg>
+          )}
+        </button>
 
-      {/* Map */}
-      <KakaoMap
-        center={mapCenter}
-        style={{ width: '100%', height: '100%' }}
-        level={mapLevel}
-        onClick={() => {
-          if (hoverTimerRef.current) {
-            clearTimeout(hoverTimerRef.current);
-            hoverTimerRef.current = null;
-          }
-          setSelectedGroup(null);
-        }}
-      >
-        <ZoomControl position="RIGHT" />
+        {/* Map */}
+        <KakaoMap
+          center={SEOUL_VIEW.center}
+          style={{ width: '100%', height: '100%' }}
+          level={SEOUL_VIEW.level}
+          onCreate={setMap}
+          onClick={() => {
+            if (hoverTimerRef.current) {
+              clearTimeout(hoverTimerRef.current);
+              hoverTimerRef.current = null;
+            }
+            setSelectedGroup(null);
+          }}
+        >
+          <ZoomControl position="RIGHT" />
 
-        {courtGroups.map(group => (
-          <MapMarker
-            key={group.key}
-            position={{ lat: group.lat, lng: group.lng }}
-            image={{
-              src: group.hasAvailable
-                ? 'https://t1.daumcdn.net/localimg/localimages/07/mapapidoc/markerStar.png'
-                : 'https://t1.daumcdn.net/localimg/localimages/07/mapapidoc/marker_red.png',
-              size: { width: 24, height: 35 },
-            }}
-            onClick={() => handleMarkerClick(group)}
-          />
-        ))}
+          {courtGroups.map(group => (
+            <MapMarker
+              key={group.key}
+              position={{ lat: group.lat, lng: group.lng }}
+              image={{
+                src: group.hasAvailable
+                  ? 'https://t1.daumcdn.net/localimg/localimages/07/mapapidoc/markerStar.png'
+                  : 'https://t1.daumcdn.net/localimg/localimages/07/mapapidoc/marker_red.png',
+                size: { width: 24, height: 35 },
+              }}
+              onClick={() => handleMarkerClick(group)}
+            />
+          ))}
 
-        {/* User location marker */}
-        {userLocation && (
-          <CustomOverlayMap position={userLocation} zIndex={20}>
-            <div className="relative">
-              <div className="w-4 h-4 bg-blue-500 border-2 border-white rounded-full shadow-lg" />
-              <div className="absolute inset-0 w-4 h-4 bg-blue-500 rounded-full animate-ping opacity-30" />
-            </div>
-          </CustomOverlayMap>
-        )}
+          {/* User location marker */}
+          {userLocation && (
+            <CustomOverlayMap position={userLocation} zIndex={20}>
+              <div className="relative">
+                <div className="w-4 h-4 bg-blue-500 border-2 border-white rounded-full shadow-lg" />
+                <div className="absolute inset-0 w-4 h-4 bg-blue-500 rounded-full animate-ping opacity-30" />
+              </div>
+            </CustomOverlayMap>
+          )}
 
-        {/* Selected group overlay */}
-        {selectedGroup && (
-          <CustomOverlayMap
-            position={{ lat: selectedGroup.lat, lng: selectedGroup.lng }}
-            yAnchor={1.15}
-            zIndex={10}
-            clickable
-          >
-            <div
-              style={{ width: 300, padding: 14, boxSizing: 'border-box', whiteSpace: 'normal' }}
-              className={
-                isNeoBrutalism
-                  ? 'bg-white border-2 border-black rounded-[5px] shadow-[3px_3px_0px_0px_#000]'
-                  : 'bg-white border border-gray-200 rounded-xl shadow-lg'
-              }
+          {/* Selected group overlay */}
+          {selectedGroup && (
+            <CustomOverlayMap
+              position={{ lat: selectedGroup.lat, lng: selectedGroup.lng }}
+              yAnchor={1.15}
+              zIndex={10}
+              clickable
             >
-              {/* Header */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ fontSize: 13, fontWeight: 700, color: isNeoBrutalism ? '#000' : '#111' }}>
-                    {selectedGroup.placeName}
-                    {selectedGroup.courts.length > 1 && (
-                      <span style={{ marginLeft: 4, fontSize: 11, fontWeight: 400, color: isNeoBrutalism ? 'rgba(0,0,0,0.4)' : '#999' }}>
-                        ({selectedGroup.courts.length}개)
-                      </span>
-                    )}
+              <div
+                style={{ width: 300, padding: 14, boxSizing: 'border-box', whiteSpace: 'normal' }}
+                className={
+                  isNeoBrutalism
+                    ? 'bg-white border-2 border-black rounded-[5px] shadow-[3px_3px_0px_0px_#000]'
+                    : 'bg-white border border-gray-200 rounded-xl shadow-lg'
+                }
+              >
+                {/* Header */}
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: isNeoBrutalism ? '#000' : '#111' }}>
+                      {selectedGroup.placeName}
+                      {selectedGroup.courts.length > 1 && (
+                        <span style={{ marginLeft: 4, fontSize: 11, fontWeight: 400, color: isNeoBrutalism ? 'rgba(0,0,0,0.4)' : '#999' }}>
+                          ({selectedGroup.courts.length}개)
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedGroup(null)}
+                    style={{ flexShrink: 0, marginLeft: 8, fontSize: 12, padding: 2, cursor: 'pointer', background: 'none', border: 'none', color: '#aaa' }}
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                {/* District badge */}
+                <div style={{ marginBottom: 8 }}>
+                  <span
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 600,
+                      padding: '2px 8px',
+                      borderRadius: isNeoBrutalism ? 3 : 12,
+                      background: isNeoBrutalism ? '#facc15' : '#f0fdf4',
+                      border: isNeoBrutalism ? '1px solid #000' : '1px solid #bbf7d0',
+                      color: isNeoBrutalism ? '#000' : '#15803d',
+                    }}
+                  >
+                    {selectedGroup.district}
+                  </span>
+                  <span style={{ marginLeft: 6, fontSize: 11, color: isNeoBrutalism ? 'rgba(0,0,0,0.4)' : '#9ca3af' }}>
+                    {getGroupStatusLabel(selectedGroup.courts)}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedGroup(null)}
-                  style={{ flexShrink: 0, marginLeft: 8, fontSize: 12, padding: 2, cursor: 'pointer', background: 'none', border: 'none', color: '#aaa' }}
-                >
-                  ✕
-                </button>
-              </div>
 
-              {/* District badge */}
-              <div style={{ marginBottom: 8 }}>
-                <span
+                {/* Court list */}
+                <div
+                  onWheel={(e) => e.stopPropagation()}
                   style={{
-                    fontSize: 11,
-                    fontWeight: 600,
-                    padding: '2px 8px',
-                    borderRadius: isNeoBrutalism ? 3 : 12,
-                    background: isNeoBrutalism ? '#facc15' : '#f0fdf4',
-                    border: isNeoBrutalism ? '1px solid #000' : '1px solid #bbf7d0',
-                    color: isNeoBrutalism ? '#000' : '#15803d',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 5,
+                    maxHeight: selectedGroup.courts.length > 6 ? 220 : undefined,
+                    overflowY: selectedGroup.courts.length > 6 ? 'auto' : undefined,
                   }}
                 >
-                  {selectedGroup.district}
-                </span>
-                <span style={{ marginLeft: 6, fontSize: 11, color: isNeoBrutalism ? 'rgba(0,0,0,0.4)' : '#9ca3af' }}>
-                  {getGroupStatusLabel(selectedGroup.courts)}
-                </span>
+                  {selectedGroup.courts.map(court => {
+                    const isAvailable = isCourtAccepting(court.SVCSTATNM);
+                    const shortName = getShortName(court.SVCNM, selectedGroup.placeName);
+                    const slug = KOREAN_TO_SLUG[court.AREANM];
+                    return (
+                      <Link
+                        key={court.SVCID}
+                        href={slug ? `/${slug}/${encodeURIComponent(court.SVCID)}` : '#'}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 8,
+                          width: '100%',
+                          textAlign: 'left',
+                          padding: '6px 10px',
+                          fontSize: 13,
+                          lineHeight: 1.4,
+                          textDecoration: 'none',
+                          border: isNeoBrutalism ? '1px solid rgba(0,0,0,0.15)' : '1px solid #e5e5e5',
+                          borderRadius: 5,
+                        }}
+                      >
+                        <span style={{
+                          fontWeight: 500,
+                          color: isNeoBrutalism ? '#000' : '#333',
+                          wordBreak: 'keep-all',
+                        }}>
+                          {shortName}
+                        </span>
+                        <span style={{
+                          flexShrink: 0,
+                          padding: '2px 8px',
+                          fontSize: 11,
+                          fontWeight: 700,
+                          borderRadius: 3,
+                          background: isAvailable ? (isNeoBrutalism ? '#a3e635' : '#dcfce7') : (isNeoBrutalism ? '#e5e5e5' : '#f3f4f6'),
+                          color: isAvailable ? (isNeoBrutalism ? '#000' : '#15803d') : (isNeoBrutalism ? 'rgba(0,0,0,0.4)' : '#9ca3af'),
+                        }}>
+                          {getStatusLabel(court)}
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
               </div>
-
-              {/* Court list */}
-              <div
-                onWheel={(e) => e.stopPropagation()}
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 5,
-                  maxHeight: selectedGroup.courts.length > 6 ? 220 : undefined,
-                  overflowY: selectedGroup.courts.length > 6 ? 'auto' : undefined,
-                }}
-              >
-                {selectedGroup.courts.map(court => {
-                  const isAvailable = isCourtAccepting(court.SVCSTATNM);
-                  const shortName = getShortName(court.SVCNM, selectedGroup.placeName);
-                  const slug = KOREAN_TO_SLUG[court.AREANM];
-                  return (
-                    <Link
-                      key={court.SVCID}
-                      href={slug ? `/${slug}/${encodeURIComponent(court.SVCID)}` : '#'}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 8,
-                        width: '100%',
-                        textAlign: 'left',
-                        padding: '6px 10px',
-                        fontSize: 13,
-                        lineHeight: 1.4,
-                        textDecoration: 'none',
-                        border: isNeoBrutalism ? '1px solid rgba(0,0,0,0.15)' : '1px solid #e5e5e5',
-                        borderRadius: 5,
-                      }}
-                    >
-                      <span style={{
-                        fontWeight: 500,
-                        color: isNeoBrutalism ? '#000' : '#333',
-                        wordBreak: 'keep-all',
-                      }}>
-                        {shortName}
-                      </span>
-                      <span style={{
-                        flexShrink: 0,
-                        padding: '2px 8px',
-                        fontSize: 11,
-                        fontWeight: 700,
-                        borderRadius: 3,
-                        background: isAvailable ? (isNeoBrutalism ? '#a3e635' : '#dcfce7') : (isNeoBrutalism ? '#e5e5e5' : '#f3f4f6'),
-                        color: isAvailable ? (isNeoBrutalism ? '#000' : '#15803d') : (isNeoBrutalism ? 'rgba(0,0,0,0.4)' : '#9ca3af'),
-                      }}>
-                        {getStatusLabel(court)}
-                      </span>
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
-          </CustomOverlayMap>
-        )}
-      </KakaoMap>
+            </CustomOverlayMap>
+          )}
+        </KakaoMap>
+      </div>
     </div>
   );
 }

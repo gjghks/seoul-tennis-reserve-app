@@ -5,8 +5,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { SeoulService } from '@/lib/seoulApi';
 
 vi.mock('@/contexts/TennisDataContext', () => ({ useTennisData: () => ({ data: undefined, mutate: vi.fn() }) }));
-vi.mock('@/contexts/ThemeContext', () => ({ useTheme: () => ({ isNeoBrutalism: false }) }));
-vi.mock('@/lib/cn', () => ({ useThemeClass: () => (_: string, minimal: string) => minimal }));
+const theme = vi.hoisted(() => ({ isNeoBrutalism: false }));
+vi.mock('@/contexts/ThemeContext', () => ({ useTheme: () => theme }));
+vi.mock('@/lib/cn', () => ({ useThemeClass: () => (neo: string, minimal: string) => (theme.isNeoBrutalism ? neo : minimal) }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock('react-simple-pull-to-refresh', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 // 합계만 확인한다. jsdom은 requestAnimationFrame과 performance.now의 기준이 달라 움직이는 시간이 일정하지 않다.
@@ -32,7 +33,7 @@ const listed = () => Array.from(document.body.textContent!.matchAll(/코트 ([A-
 const summary = (label: string) => screen.getByText(label).nextElementSibling?.textContent;
 
 beforeEach(() => { vi.useFakeTimers({ now: new Date('2027-01-15T03:00:00Z'), toFake: ['Date'] }); });
-afterEach(() => { vi.useRealTimers(); document.body.innerHTML = ''; });
+afterEach(() => { theme.isNeoBrutalism = false; vi.useRealTimers(); document.body.innerHTML = ''; });
 
 it('오늘은 지금 접수중인 회차만 센다', () => {
   render(page);
@@ -138,4 +139,17 @@ it('화면을 켜 둔 채 달이 바뀌어도 보고 있던 달을 기준으로 
   clickDay(20);
   expect(heading()).toBe('2027년 1월');
   expect(document.body.textContent).toContain('2027.01.20');
+});
+
+it.each([
+  ['토요일', 16, 'text-blue-500'],
+  ['일요일', 17, 'text-red-500'],
+])('기본 테마에서 노란 오늘 칸은 %s이어도 검은 글자다', (_, day, weekend) => {
+  theme.isNeoBrutalism = true;
+  vi.setSystemTime(new Date(`2027-01-${day}T03:00:00Z`));
+  render(page);
+  const cell = (d: number) => screen.getAllByText(String(d)).map((el) => el.closest('button.aspect-square')).find(Boolean)!.className;
+  expect(cell(day)).toContain('text-black');
+  expect(cell(day)).not.toContain(weekend);
+  expect(cell(day + 7)).toContain(weekend);
 });

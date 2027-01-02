@@ -7,26 +7,12 @@ import { precipitationKind, resolveCurrentSky } from '@/lib/utils/sky';
 import { AnimatedWeatherIcon } from '@/components/icons/weather';
 import type { AirQualityData } from '@/lib/airQualityApi';
 import { resolveAirQualityGradeColor, isAirQualityBad, resolvePmColorLight, resolveDustAlert } from '@/lib/airQualityApi';
-import type { SeoulDustAlertStatus } from '@/lib/airkoreaApi';
+import { useDustAlert, useKmaWeather } from './useWeatherData';
 
 interface HomeWeatherCardProps {
   nx: number;
   ny: number;
 }
-
-interface WeatherResponse {
-  temperature: number | null;
-  humidity: number | null;
-  rainfall: number | null;
-  windSpeed: number | null;
-  sky: string | null;
-}
-
-const weatherFetcher = async (url: string): Promise<WeatherResponse> => {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error('Failed to fetch weather');
-  return response.json();
-};
 
 const airFetcher = async (url: string): Promise<AirQualityData> => {
   const response = await fetch(url);
@@ -34,16 +20,13 @@ const airFetcher = async (url: string): Promise<AirQualityData> => {
   return response.json();
 };
 
-const dustAlertFetcher = async (url: string): Promise<SeoulDustAlertStatus> => {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error('Failed to fetch dust alert');
-  return response.json();
-};
-
 interface CityWeatherData {
   area: string;
   weather: {
+    temp: number | null;
     sensibleTemp: number | null;
+    humidity: number | null;
+    windSpeed: number | null;
     uvIndex: number | null;
     sunrise: string;
     sunset: string;
@@ -82,17 +65,7 @@ function resolveTennisMessage(
 export default function HomeWeatherCard({ nx, ny }: HomeWeatherCardProps) {
   const themeClass = useThemeClass();
 
-  const { data, isLoading } = useSWR<WeatherResponse>(
-    `/api/weather?nx=${nx}&ny=${ny}`,
-    weatherFetcher,
-    {
-      revalidateOnFocus: false,
-      revalidateOnReconnect: true,
-      refreshInterval: 10 * 60 * 1000,
-      dedupingInterval: 10 * 60 * 1000,
-      keepPreviousData: true,
-    }
-  );
+  const { data, isLoading } = useKmaWeather(nx, ny);
 
   const { data: airData } = useSWR<AirQualityData>(
     '/api/air-quality',
@@ -106,19 +79,9 @@ export default function HomeWeatherCard({ nx, ny }: HomeWeatherCardProps) {
     }
   );
 
-  const { data: officialAlert } = useSWR<SeoulDustAlertStatus>(
-    '/api/dust-alert',
-    dustAlertFetcher,
-    {
-      revalidateOnFocus: false,
-      revalidateOnReconnect: true,
-      refreshInterval: 30 * 60 * 1000,
-      dedupingInterval: 30 * 60 * 1000,
-      keepPreviousData: true,
-    }
-  );
+  const officialAlert = useDustAlert();
 
-  const { data: cityWeather } = useSWR<CityWeatherData>(
+  const { data: cityWeather, isLoading: isCityWeatherLoading } = useSWR<CityWeatherData>(
     '/api/city-data?area=%EA%B4%91%ED%99%94%EB%AC%B8%C2%B7%EB%8D%95%EC%88%98%EA%B6%81&fields=weather',
     cityDataFetcher,
     {
@@ -130,7 +93,13 @@ export default function HomeWeatherCard({ nx, ny }: HomeWeatherCardProps) {
     }
   );
 
-  if (isLoading && !data) {
+  // 기상청 기온이 없으면 서울시 도시데이터로 대신한다
+  const cw = cityWeather?.weather;
+  const kma = data && data.temperature !== null ? data : null;
+  const temperature = kma?.temperature ?? cw?.temp ?? null;
+
+  if (temperature === null) {
+    if (!isLoading && !isCityWeatherLoading) return null;
     return (
       <div className={themeClass(
         'mt-3 bg-black/15 backdrop-blur-sm rounded-[5px] border border-white/20 px-3 py-2.5 min-h-[68px]',
@@ -142,24 +111,22 @@ export default function HomeWeatherCard({ nx, ny }: HomeWeatherCardProps) {
     );
   }
 
-  if (!data || data.temperature === null) return null;
-
-  const temp = Math.round(data.temperature);
+  const temp = Math.round(temperature);
+  const { humidity, windSpeed } = kma ?? cw!;
+  const rainfall = kma?.rainfall ?? null;
   const dustAlert = resolveDustAlert(officialAlert, airData);
-  const cw = cityWeather?.weather;
-  const sky = resolveCurrentSky(data.sky, data.rainfall, cw);
-  const isRainOrSnow = precipitationKind(sky) !== null || (data.rainfall ?? 0) > 0;
-  const message = resolveTennisMessage(sky, data.rainfall, data.temperature, airData?.grade, dustAlert);
-
+  const sky = resolveCurrentSky(kma?.sky, rainfall, cw);
+  const isRainOrSnow = precipitationKind(sky) !== null || (rainfall ?? 0) > 0;
+  const message = resolveTennisMessage(sky, rainfall, temperature, airData?.grade, dustAlert);
 
   const sensibleTemp = cw?.sensibleTemp;
-  const showSensible = sensibleTemp != null && Math.abs(sensibleTemp - data.temperature) >= 2;
+  const showSensible = sensibleTemp != null && Math.abs(sensibleTemp - temperature) >= 2;
 
   const details: string[] = [];
   if (showSensible) details.push(`체감 ${Math.round(sensibleTemp)}°C`);
-  if (data.humidity !== null) details.push(`습도 ${data.humidity}%`);
-  if (data.windSpeed !== null) details.push(`바람 ${data.windSpeed}m/s`);
-  if (data.rainfall !== null && data.rainfall > 0) details.push(`강수 ${data.rainfall}mm`);
+  if (humidity !== null) details.push(`습도 ${humidity}%`);
+  if (windSpeed !== null) details.push(`바람 ${windSpeed}m/s`);
+  if (rainfall !== null && rainfall > 0) details.push(`강수 ${rainfall}mm`);
 
   const airGradeColor = airData?.grade ? resolveAirQualityGradeColor(airData.grade) : null;
 
@@ -169,7 +136,7 @@ export default function HomeWeatherCard({ nx, ny }: HomeWeatherCardProps) {
       'mt-3 bg-white/15 backdrop-blur-sm rounded-lg border border-white/20 px-3 py-2.5'
     )}>
       <div className="flex items-center gap-2.5">
-        <AnimatedWeatherIcon sky={sky} rainfall={data.rainfall} size={20} />
+        <AnimatedWeatherIcon sky={sky} rainfall={rainfall} size={20} />
         <div className="flex-1 min-w-0">
           <div className="flex items-baseline gap-1.5 flex-wrap">
             <span className={themeClass(

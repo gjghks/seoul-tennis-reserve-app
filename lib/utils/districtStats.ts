@@ -1,7 +1,7 @@
 import { SeoulService } from '@/lib/seoulApi';
 import { isIndependentCourt, TEMPORARY_CLOSURE_STATUS } from '@/lib/data/independentCourts';
 import { bookingPressure, isCourtAvailable, isExternalReservation } from '@/lib/utils/courtStatus';
-import { facilityKeyOf } from '@/lib/utils/tennisDistrictStats';
+import { facilityKeyOf, isFreeFacility } from '@/lib/utils/tennisDistrictStats';
 import { DISTRICTS, KOREAN_TO_SLUG } from '@/lib/constants/districts';
 
 export interface DistrictGuideStats {
@@ -65,22 +65,21 @@ export function computeDistrictStats(services: SeoulService[]): DistrictGuideSta
   // date-range) to physical facilities via PLACENM, matching the home page. Counts
   // and their paired rates (available/free) are therefore per-facility, so "시설 수"
   // means real courts, not the volatile number of open reservation windows.
-  const facilities = new Map<string, { available: boolean; rated: boolean; external: boolean; free: boolean }>();
+  const facilities = new Map<string, { available: boolean; rated: boolean; external: boolean; rows: SeoulService[] }>();
   for (const s of services) {
     const key = facilityKeyOf(s);
     const available = isCourtAvailable(s.SVCSTATNM);
     const rated = !isExternalReservation(s.SVCSTATNM) && s.SVCSTATNM !== TEMPORARY_CLOSURE_STATUS;
     const external = isIndependentCourt(s.SVCID);
-    const free = s.PAYATNM === '무료';
     const prev = facilities.get(key);
     if (prev) {
       // A facility qualifies if ANY of its reservation services qualifies.
       prev.available = prev.available || available;
       prev.rated = prev.rated || rated;
       prev.external = prev.external || external;
-      prev.free = prev.free || free;
+      prev.rows.push(s);
     } else {
-      facilities.set(key, { available, rated, external, free });
+      facilities.set(key, { available, rated, external, rows: [s] });
     }
   }
 
@@ -94,7 +93,7 @@ export function computeDistrictStats(services: SeoulService[]): DistrictGuideSta
     if (f.available) available++;
     if (f.rated) rated++;
     if (f.external) externalCount++;
-    if (f.free) free++;
+    if (isFreeFacility(f.rows)) free++;
   }
 
   // Competition (마감 비율) stays ROW-based on purpose: it measures how booked-up the

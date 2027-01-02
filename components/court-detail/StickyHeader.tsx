@@ -49,7 +49,7 @@ function StickyHeader({
                         ? 'bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-900'
                         : isAvailable
                           ? 'bg-green-100 dark:bg-green-950/40 text-green-700 dark:text-green-300'
-                          : 'bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-slate-400'
+                          : 'bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-400'
                     }`
               }`}>
                 {!isNeoBrutalism && <span className={`w-1.5 h-1.5 rounded-full ${isExternal ? 'bg-blue-500' : isAvailable ? 'bg-green-500' : 'bg-gray-400'}`} />}
