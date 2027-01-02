@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { confirmOpenedCourts, resolveStatuses } from './receptionStatus';
 import type { SeoulService } from './seoulApi';
 
@@ -250,4 +250,41 @@ it('늘 실패하는 페이지가 다른 코트의 확인을 막지 않는다', 
   vi.setSystemTime(Date.now() + 10 * 60_000);
   await confirmOpenedCourts(courts, new Map());
   expect(statusOf(opened('S6'))).toBe('예약마감');
+});
+
+describe('다시 시작된 뒤 되살린 상태', () => {
+  const savedRow = (status: string, minutesAgo = 10) => ({ svc_id: 'S1', status, updated_at: new Date(Date.now() - minutesAgo * 60_000).toISOString() });
+  let fresh: typeof import('./receptionStatus');
+  const shown = (court: SeoulService) => fresh.resolveStatuses([court])[0].SVCSTATNM;
+  beforeEach(async () => {
+    vi.resetModules();
+    delete (globalThis as { __officialStatuses?: unknown }).__officialStatuses;
+    fresh = await import('./receptionStatus');
+  });
+
+  it('자료가 그대로일 때만, 저장한 지 8시간이 될 때까지만 쓴다', async () => {
+    await fresh.restoreStatuses([reopened()], async () => [savedRow('예약마감')]);
+    expect(shown(reopened())).toBe('예약마감');
+    expect(shown({ ...reopened(), SVCSTATNM: '안내중' })).toBe('접수중');
+    vi.setSystemTime(Date.now() + 8 * HOUR);
+    expect(shown(reopened())).toBe('접수중');
+  });
+
+  it('접수 전에 저장한 안내중은 쓰지 않는다', async () => {
+    await fresh.restoreStatuses([opened()], async () => [savedRow('안내중')]);
+    expect(shown(opened())).toBe('접수중');
+  });
+
+  it('이미 확인한 상태가 있으면 DB를 읽지 않고, 읽는 사이에 확인했어도 덮지 않는다', async () => {
+    let answer = (_: ReturnType<typeof savedRow>[]) => {};
+    const late = fresh.restoreStatuses([reopened()], () => new Promise((resolve) => { answer = resolve; }));
+    serve('접수중');
+    await fresh.confirmOpenedCourts([reopened()], new Map([['S1', '예약마감']]));
+    answer([savedRow('예약마감')]);
+    await late;
+    expect(shown(reopened())).toBe('접수중');
+    const read = vi.fn(async () => [savedRow('예약마감')]);
+    await fresh.restoreStatuses([reopened()], read);
+    expect(read).not.toHaveBeenCalled();
+  });
 });

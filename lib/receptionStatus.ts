@@ -21,6 +21,8 @@ const GIVE_UP_AFTER = 6;
 const READING_MAX_AGE_MS = 14 * 60 * 60 * 1000;
 // 이만큼 연속으로 실패한 코트는 맨 뒤에서 읽어 다른 코트의 확인을 막지 않게 한다.
 const FAILING_AFTER = 3;
+// 다시 시작된 뒤 DB에서 되살리는 상태의 나이 한도. 알림 확인이 쉬는 밤(22:52~06:02)을 넘긴다.
+const RESTORE_MAX_AGE_MS = 8 * 60 * 60 * 1000;
 
 export interface OfficialReading {
   status: string;
@@ -41,10 +43,34 @@ interface CheckedCourt {
   failures: number;
 }
 
+interface RestoredStatus {
+  status: string;
+  /** 되살릴 때의 서울시 자료 값. 자료가 바뀌면 되살린 상태를 쓰지 않는다. */
+  feed: string;
+  /** DB에 저장된 시각(ms) */
+  at: number;
+}
+
+interface SharedState {
+  courts: Map<string, CheckedCourt>;
+  readings: Map<string, OfficialReading>;
+  failedRuns: number;
+  /** 다시 시작된 뒤 첫 확인 전까지만 쓰는, 지난 확인 때 저장한 상태 */
+  restored?: Map<string, RestoredStatus>;
+  restoring?: Promise<void>;
+  /** 이 프로세스에서 확인을 시작했는지. 그 뒤로는 되살린 상태를 쓰지 않는다. */
+  hasConfirmed?: boolean;
+}
+
 // 라우트마다 모듈이 따로 실릴 수 있어 프로세스 전체에서 함께 쓴다. 서버는 한 대다.
-const store = globalThis as typeof globalThis & { __officialStatuses?: { courts: Map<string, CheckedCourt>; readings: Map<string, OfficialReading>; failedRuns: number } };
-const state = (store.__officialStatuses ??= { courts: new Map(), readings: new Map(), failedRuns: 0 });
-const official = (svcId: string) => state.courts.get(svcId)?.status;
+const store = globalThis as typeof globalThis & { __officialStatuses?: SharedState };
+const state: SharedState = (store.__officialStatuses ??= { courts: new Map(), readings: new Map(), failedRuns: 0 });
+
+function official({ SVCID, SVCSTATNM }: SeoulService, now: number): string | undefined {
+  if (state.hasConfirmed) return state.courts.get(SVCID)?.status;
+  const saved = state.restored?.get(SVCID);
+  return saved && saved.feed === SVCSTATNM && now - saved.at < RESTORE_MAX_AGE_MS ? saved.status : undefined;
+}
 
 const toMs = (value: string | undefined) => (value ? parseKST(value).getTime() : NaN);
 
@@ -64,8 +90,8 @@ const isInReception = (court: SeoulService) => court.SVCSTATNM === '접수중' |
 
 function currentStatus(court: SeoulService, now: number): string {
   if (['접수중', '예약마감', '안내중'].includes(court.SVCSTATNM) && hasEnded(court, now)) return '접수종료';
-  if (isOpenedSinceUpdate(court, now)) return official(court.SVCID) ?? '접수중';
-  if (isInReception(court)) return official(court.SVCID) ?? court.SVCSTATNM;
+  if (isOpenedSinceUpdate(court, now)) return official(court, now) ?? '접수중';
+  if (isInReception(court)) return official(court, now) ?? court.SVCSTATNM;
   return court.SVCSTATNM;
 }
 
@@ -80,6 +106,35 @@ export function resolveStatuses(courts: SeoulService[]): SeoulService[] {
     return { ...court, SVCSTATNM: status };
   });
   return changed ? resolved : courts;
+}
+
+export interface SavedStatusRow {
+  svc_id: string;
+  status: string;
+  updated_at: string;
+}
+
+/**
+ * 서버가 다시 시작되면 확인해 둔 상태가 사라진다. 첫 확인 전까지 지난 확인 때 저장한 상태를 쓰도록 한 번만 읽는다.
+ * @param courts 서울시 자료를 받은 그대로의 온전한 목록
+ * @param read 이 시각(ISO) 뒤에 저장된 상태를 읽는다. 실패하면 서울시 자료를 그대로 쓴다.
+ */
+export async function restoreStatuses(courts: SeoulService[], read: (sinceIso: string) => Promise<SavedStatusRow[]>): Promise<void> {
+  if (state.hasConfirmed) return;
+  await (state.restoring ??= (async () => {
+    try {
+      const feeds = new Map(courts.map((court) => [court.SVCID, court.SVCSTATNM]));
+      const restored = new Map<string, RestoredStatus>();
+      for (const { svc_id, status, updated_at } of await read(new Date(Date.now() - RESTORE_MAX_AGE_MS).toISOString())) {
+        const feed = feeds.get(svc_id);
+        // 안내중은 그사이 접수가 시작됐을 수 있어 되살리지 않는다.
+        if (feed && status !== '안내중') restored.set(svc_id, { status, feed, at: Date.parse(updated_at) });
+      }
+      state.restored = restored;
+    } catch (error) {
+      console.error('Failed to restore confirmed statuses:', error);
+    }
+  })());
 }
 
 const PAGE_STATUSES: Record<string, string> = {
@@ -110,6 +165,8 @@ export async function confirmOpenedCourts(courts: SeoulService[], previous: Read
   const now = Date.now();
   const checked = courts.filter((court) => court.SVCID.startsWith('S') && !hasEnded(court, now) && (isInReception(court) || isOpenedSinceUpdate(court, now)));
   const ids = new Set(checked.map((court) => court.SVCID));
+  state.hasConfirmed = true;
+  state.restored = undefined;
   for (const id of state.courts.keys()) if (!ids.has(id)) state.courts.delete(id);
   for (const [id, { at }] of state.readings) if (now - at >= DAY_MS) state.readings.delete(id);
   if (checked.length === 0) {

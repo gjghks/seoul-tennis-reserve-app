@@ -141,7 +141,7 @@ export async function computePopularCourts(): Promise<PopularCourt[]> {
   const anonClient = createAnonSupabaseClient();
   const serviceClient = createServiceRoleClient();
   const [services, reviewResult, favoriteResult] = await Promise.all([
-    fetchTennisDataWithStatuses().catch(() => [] as SeoulService[]),
+    fetchTennisDataWithStatuses({ waitForNewest: true }).catch(() => [] as SeoulService[]),
     anonClient.from('reviews').select('user_id, court_id, court_name, district, place_name, rating'),
     serviceClient.from('favorites').select('user_id, svc_id, district, place_name'),
   ]);

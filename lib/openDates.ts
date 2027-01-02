@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { fetchWithin, OPTIONAL_READ_MS } from '@/lib/fetchWithin';
 import { FMCS_SCRAPE_TARGETS } from '@/lib/scrapers/fmcsScraper';
 import { SCRAPE_TARGETS } from '@/lib/scrapers/jungrangScraper';
 import { OPEN_DATES_MAX_AGE_MS } from '@/lib/openDatesAge';
@@ -17,7 +18,7 @@ export async function getOpenDates(svcId: string): Promise<OpenDatesInfo | null>
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!COLLECTED.has(svcId) || !url || !key) return null;
   try {
-    const { data, error } = await createClient(url, key)
+    const { data, error } = await createClient(url, key, { global: { fetch: fetchWithin(OPTIONAL_READ_MS) } })
       .from('court_status_cache').select('open_dates, open_dates_at').eq('svc_id', svcId).maybeSingle();
     if (error) throw error;
     if (!data?.open_dates || !data.open_dates_at || Date.now() - Date.parse(data.open_dates_at) > OPEN_DATES_MAX_AGE_MS) return null;

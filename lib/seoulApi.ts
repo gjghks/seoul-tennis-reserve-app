@@ -5,7 +5,8 @@ import http from 'node:http';
 import { getKSTDateString, parseKST } from '@/lib/date';
 import { createClient } from '@supabase/supabase-js';
 import { getIndependentCourts, TEMPORARY_CLOSURE_STATUS } from '@/lib/data/independentCourts';
-import { confirmOpenedCourts, resolveStatuses } from '@/lib/receptionStatus';
+import { fetchWithin, OPTIONAL_READ_MS } from '@/lib/fetchWithin';
+import { confirmOpenedCourts, resolveStatuses, restoreStatuses, type SavedStatusRow } from '@/lib/receptionStatus';
 import { getEnrichmentOperatingHours, getEnrichmentImageUrl } from '@/lib/data/facilityEnrichment';
 
 const API_KEY = process.env.SEOUL_OPEN_DATA_KEY;
@@ -13,6 +14,13 @@ const BASE_URL = 'http://openAPI.seoul.go.kr:8088';
 const REQUEST_TIMEOUT_MS = 8_000;
 const MAX_RETRIES = 2;
 const RETRY_DELAYS_MS = [1_000, 2_000] as const;
+// 조금씩 계속 오는 응답도 이 시간이면 끊는다. 모든 요청이 함께 기다리는 조회라 끝나지 않으면 안 된다.
+const REQUEST_DEADLINE_MS = 30_000;
+// 서울시가 답하지 않은 뒤, 예전 목록이 있으면 이만큼 지나서 다시 묻는다.
+const RETRY_AFTER_FAILURE_MS = 60_000;
+// 다시 물을 때 예전 목록을 두고 새 목록을 기다리는 시간
+const RETRY_PATIENCE_MS = 3_000;
+const SNAPSHOT_TIMEOUT_MS = 8_000;
 const CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes (matches ISR revalidate interval)
 const PAGE_SIZE = 1000;
 const MAX_FETCHABLE_ROWS = 5000;
@@ -50,8 +58,8 @@ export interface SeoulService {
     TELNO: string; // Tel No
     V_MIN: string; // Start Time
     V_MAX: string; // End Time
-    REVSTDDAYNM: string; // Reservation Standard Day
-    REVSTDDAY: string; // Reservation Standard Day Value
+    REVSTDDAYNM: string; // 취소 기준일 이름
+    REVSTDDAY: string; // 취소 기준일. 공식 페이지의 '취소기간: 이용일 N일 전까지'의 N이며 예약 기한이 아니다
     /** Precomputed by toCourtListItem() when DTLCONT is stripped from list payloads. */
     FACILITY_TAGS?: FacilityTag[];
 }
@@ -98,12 +106,26 @@ export function getServedDataMeta(): ServedDataMeta {
     return lastServedMeta;
 }
 
-function setServedMeta(timestampMs: number, forceStale = false, isPartial = false): void {
-    lastServedMeta = {
-        lastUpdatedAt: new Date(timestampMs).toISOString(),
-        isStale: forceStale || Date.now() - timestampMs >= CACHE_TTL_MS,
-        isPartial,
+interface LoadedCourts {
+    courts: SeoulService[];
+    meta: ServedDataMeta;
+}
+
+function loaded(courts: SeoulService[], timestampMs: number, forceStale = false, isPartial = false): LoadedCourts {
+    return {
+        courts,
+        meta: {
+            lastUpdatedAt: new Date(timestampMs).toISOString(),
+            isStale: forceStale || Date.now() - timestampMs >= CACHE_TTL_MS,
+            isPartial,
+        },
     };
+}
+
+/** 돌려주기 바로 전에 부른다. 부른 쪽이 getServedDataMeta()로 이 목록의 정보를 읽는다. */
+function serve({ courts, meta }: LoadedCourts): SeoulService[] {
+    lastServedMeta = meta;
+    return courts;
 }
 
 /**
@@ -317,7 +339,7 @@ function isCacheFresh(maxAgeMs: number): boolean {
  */
 function httpGet(url: string, timeoutMs: number): Promise<string> {
     return new Promise((resolve, reject) => {
-        const req = http.get(url, { timeout: timeoutMs }, (res) => {
+        const req = http.get(url, { timeout: timeoutMs, signal: AbortSignal.timeout(REQUEST_DEADLINE_MS) }, (res) => {
             if (res.statusCode && (res.statusCode < 200 || res.statusCode >= 300)) {
                 res.resume();
                 reject(new Error(`Seoul API HTTP ${res.statusCode}`));
@@ -337,12 +359,12 @@ function httpGet(url: string, timeoutMs: number): Promise<string> {
  * Service-role Supabase client for the durable snapshot cache. Returns null in
  * tests and when env is unconfigured so callers degrade gracefully.
  */
-function getServiceRoleClient() {
+function getServiceRoleClient(timeoutMs: number) {
     if (process.env.NODE_ENV === 'test') return null;
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
     if (!url || !key) return null;
-    return createClient(url, key, { auth: { persistSession: false } });
+    return createClient(url, key, { auth: { persistSession: false }, global: { fetch: fetchWithin(timeoutMs) } });
 }
 
 /**
@@ -359,7 +381,7 @@ async function persistSnapshot(courts: SeoulService[]): Promise<void> {
     // same large row at once. That stalled the production DB on 2026-12-30. Runtime writes it soon after.
     if (isBuildPhase()) return;
     try {
-        const client = getServiceRoleClient();
+        const client = getServiceRoleClient(SNAPSHOT_TIMEOUT_MS);
         if (!client) return;
         const { error } = await client
             .from('tennis_snapshot_cache')
@@ -375,9 +397,9 @@ async function persistSnapshot(courts: SeoulService[]): Promise<void> {
 }
 
 /** Read the last-good durable snapshot + its age. Returns null if absent/unconfigured. */
-async function readSnapshot(): Promise<{ data: SeoulService[]; updatedAt: number } | null> {
+async function readSnapshot(timeoutMs = SNAPSHOT_TIMEOUT_MS): Promise<TennisDataCache | null> {
     try {
-        const client = getServiceRoleClient();
+        const client = getServiceRoleClient(timeoutMs);
         if (!client) return null;
         const { data, error } = await client
             .from('tennis_snapshot_cache')
@@ -388,7 +410,7 @@ async function readSnapshot(): Promise<{ data: SeoulService[]; updatedAt: number
         const snapshot = data.snapshot as SeoulService[];
         if (!Array.isArray(snapshot) || snapshot.length === 0) return null;
         const parsed = data.updated_at ? Date.parse(data.updated_at) : Number.NaN;
-        return { data: snapshot, updatedAt: Number.isNaN(parsed) ? Date.now() : parsed };
+        return { data: snapshot, timestamp: Number.isNaN(parsed) ? Date.now() : parsed };
     } catch (error) {
         console.error('Unexpected error reading tennis snapshot:', error);
         return null;
@@ -406,146 +428,128 @@ export interface StatusConfirmation {
  * @param confirm 주면 새로 열린 코트와 watch가 고른 코트의 상태를 공식 페이지에서 확인한다. 느리므로 알림 확인만 쓴다.
  */
 export async function fetchTennisAvailability(maxAgeMs: number = CACHE_TTL_MS, confirm?: StatusConfirmation): Promise<SeoulService[]> {
-    const courts = await loadCourts(maxAgeMs);
-    const meta = lastServedMeta;
-    if (confirm && !meta.isStale && !meta.isPartial) {
-        await confirmOpenedCourts(courts, confirm.previous, confirm.watch(courts));
-        lastServedMeta = meta; // 확인하는 동안 다른 요청이 바꿨을 수 있다.
+    // 더 새로운 상태가 필요한 호출은 예전 목록으로는 할 일이 없다.
+    return serve(await loadWithReceptionStatuses(maxAgeMs, maxAgeMs < CACHE_TTL_MS, confirm));
+}
+
+async function loadWithReceptionStatuses(maxAgeMs: number, waitForNewest: boolean, confirm?: StatusConfirmation): Promise<LoadedCourts> {
+    const { courts, meta } = await (isBuildPhase() ? sharedBuildCourts() : loadLatestCourts(maxAgeMs, waitForNewest));
+    if (confirm) {
+        if (!meta.isStale && !meta.isPartial) await confirmOpenedCourts(courts, confirm.previous, confirm.watch(courts));
+    } else if (!meta.isPartial) {
+        await restoreStatuses(courts, readSavedStatuses);
     }
-    return resolveStatuses(courts);
+    return { courts: resolveStatuses(courts), meta };
+}
+
+/** 지난 알림 확인이 저장한 서울시 코트의 상태 */
+async function readSavedStatuses(sinceIso: string): Promise<SavedStatusRow[]> {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!url || !key) return [];
+    const { data, error } = await createClient(url, key, { global: { fetch: fetchWithin(OPTIONAL_READ_MS) } })
+        .from('court_status_cache')
+        .select('svc_id, status, updated_at')
+        .like('svc_id', 'S%')
+        .gte('updated_at', sinceIso);
+    if (error) throw error;
+    return data ?? [];
 }
 
 const isBuildPhase = () => process.env.NEXT_PHASE === 'phase-production-build';
-let buildLoad: Promise<{ courts: SeoulService[]; meta: ServedDataMeta }> | null = null;
+let buildLoad: Promise<LoadedCourts> | null = null;
 
 /**
  * 빌드는 화면 50여 개를 저장하는데, 불완전할 때 대신 보여줄 이전 화면이 없다. 그래서 일부가 빠진 목록이 오면
  * DB에 저장해 둔 온전한 목록을 쓴다. 한 번만 받아 모든 화면이 함께 쓰므로 서울시 장애 때도 빌드가 늦어지지 않는다.
  */
-async function loadCourtsForBuild() {
-    const courts = await loadLatestCourts(CACHE_TTL_MS);
-    const snapshot = lastServedMeta.isPartial ? await readSnapshot() : null;
-    if (!snapshot) return { courts, meta: lastServedMeta };
+async function loadCourtsForBuild(): Promise<LoadedCourts> {
+    const latest = await loadLatestCourts(CACHE_TTL_MS, true);
+    const snapshot = latest.meta.isPartial ? await readSnapshot() : null;
+    if (!snapshot) return latest;
     console.warn('Build: Seoul API data is incomplete, using the last-good durable snapshot');
-    setServedMeta(snapshot.updatedAt, true);
-    return { courts: prepareCourts(snapshot.data), meta: lastServedMeta };
+    return loadedOlder(snapshot);
 }
 
-async function sharedBuildCourts(): Promise<SeoulService[]> {
-    buildLoad ??= loadCourtsForBuild();
-    const { courts, meta } = await buildLoad;
-    lastServedMeta = meta;
-    return courts;
+const sharedBuildCourts = () => (buildLoad ??= loadCourtsForBuild());
+
+/** 서울시가 답하지 않을 때 대신 보여줄 예전 목록. 새 목록을 받으면 비운다. */
+let olderList: TennisDataCache | null = null;
+let failedAt = 0;
+
+const loadedOlder = ({ data, timestamp, isPartial }: TennisDataCache) => loaded(prepareCourts(data), timestamp, true, isPartial);
+
+/**
+ * 메모리의 목록과 DB에 저장한 목록 중 더 새로운 것. 다른 라우트의 모듈이 더 새로운 목록을 저장했을 수 있어
+ * 메모리에 있어도 DB를 본다.
+ */
+async function findOlderList(): Promise<TennisDataCache | null> {
+    const inMemory = tennisDataCache ?? olderList;
+    const snapshot = await readSnapshot(inMemory ? OPTIONAL_READ_MS : SNAPSHOT_TIMEOUT_MS);
+    return [inMemory, snapshot, olderList].reduce((best, list) => (list && (!best || list.timestamp > best.timestamp) ? list : best), null);
 }
 
-// async로 만들지 않는다: 한 박자 늦어지면 부른 쪽이 그사이 다른 요청이 바꾼 lastServedMeta를 읽을 수 있다.
-function loadCourts(maxAgeMs: number): Promise<SeoulService[]> {
-    return isBuildPhase() ? sharedBuildCourts() : loadLatestCourts(maxAgeMs);
+interface SeoulLoad {
+    /** 재시도까지 마친 결과 */
+    done: Promise<LoadedCourts>;
+    /** 처음 실패해 예전 목록을 찾은 때. 예전 목록이 없으면 끝나지 않는다. */
+    fellBack: Promise<void>;
 }
 
-async function loadLatestCourts(maxAgeMs: number): Promise<SeoulService[]> {
+let inFlight: SeoulLoad | null = null;
+
+function startLoad(): SeoulLoad {
+    let onFallback = () => {};
+    const fellBack = new Promise<void>(resolve => { onFallback = resolve; });
+    const done = loadFromSeoul(onFallback).finally(() => { inFlight = null; });
+    done.catch(() => {}); // 모두 예전 목록을 받아 기다리는 요청이 없을 수 있다.
+    return { done, fellBack };
+}
+
+/**
+ * 서울시에는 한 번에 하나만 묻고 모두 그 답을 함께 쓴다. 실패하면 예전 목록을 바로 돌려주고 재시도는 뒤에서 잇는다.
+ * 예전 목록이 없거나 waitForNewest이면 재시도가 끝날 때까지 기다린다.
+ */
+async function loadLatestCourts(maxAgeMs: number, waitForNewest: boolean): Promise<LoadedCourts> {
     if (isCacheFresh(maxAgeMs)) {
-        setServedMeta(tennisDataCache!.timestamp, false, tennisDataCache!.isPartial ?? false);
-        return tennisDataCache!.data;
+        const { data, timestamp, isPartial } = tennisDataCache!;
+        return loaded(data, timestamp, false, isPartial);
     }
 
     if (!API_KEY) {
         console.error('SEOUL_OPEN_DATA_KEY is missing');
-        setServedMeta(Date.now(), true, true);
-        return INCLUDE_INDEPENDENT_COURTS ? normalizeCourts(getIndependentCourts()) : [];
+        return loadedIndependentOnly();
     }
 
+    const older = olderList;
+    if (older && !waitForNewest && (inFlight || Date.now() - failedAt < RETRY_AFTER_FAILURE_MS)) return loadedOlder(older);
+
+    const { done, fellBack } = (inFlight ??= startLoad());
+    if (waitForNewest) return done;
+    const latest = await Promise.race([done, fellBack, ...(older ? [wait(RETRY_PATIENCE_MS)] : [])]);
+    if (latest) return latest;
+    const fallback = olderList ?? older;
+    return fallback ? loadedOlder(fallback) : done;
+}
+
+function loadedIndependentOnly(): LoadedCourts {
+    return loaded(INCLUDE_INDEPENDENT_COURTS ? normalizeCourts(getIndependentCourts()) : [], Date.now(), true, true);
+}
+
+async function loadFromSeoul(onFallback: () => void): Promise<LoadedCourts> {
     let lastError: unknown;
 
     for (let retryCount = 0; retryCount <= MAX_RETRIES; retryCount++) {
-        const attempt = retryCount + 1;
-
         try {
-            const firstUrl = `${BASE_URL}/${API_KEY}/json/ListPublicReservationSport/1/${PAGE_SIZE}/`;
-            const text = await httpGet(firstUrl, REQUEST_TIMEOUT_MS);
-
-            let data: SeoulApiResponse;
-            try {
-                data = JSON.parse(text);
-            } catch {
-                // 서울시 오류 응답에는 요청 주소가 들어 있어 API 키가 로그에 남는다.
-                throw new Error(`Seoul API returned non-JSON response: ${text.replaceAll(API_KEY, '***').slice(0, 200)}`);
-            }
-
-            if (!data.ListPublicReservationSport) {
-                throw new Error('Seoul API response missing ListPublicReservationSport (possible error code or maintenance)');
-            }
-
-            const totalCount = data.ListPublicReservationSport.list_total_count;
-            const allServices = [...data.ListPublicReservationSport.row];
-            let isPartial = false;
-
-            if (totalCount > PAGE_SIZE) {
-                const cappedTotal = Math.min(totalCount, MAX_FETCHABLE_ROWS);
-                const pagePromises: Promise<string>[] = [];
-
-                for (let start = PAGE_SIZE + 1; start <= cappedTotal; start += PAGE_SIZE) {
-                    const end = Math.min(start + PAGE_SIZE - 1, cappedTotal);
-                    const pageUrl = `${BASE_URL}/${API_KEY}/json/ListPublicReservationSport/${start}/${end}/`;
-                    pagePromises.push(httpGet(pageUrl, REQUEST_TIMEOUT_MS));
-                }
-
-                const results = await Promise.allSettled(pagePromises);
-
-                for (const result of results) {
-                    if (result.status === 'fulfilled') {
-                        try {
-                            const pageData: SeoulApiResponse = JSON.parse(result.value);
-                            if (pageData.ListPublicReservationSport?.row) {
-                                allServices.push(...pageData.ListPublicReservationSport.row);
-                            } else {
-                                isPartial = true;
-                                console.warn('Seoul API: additional page missing rows');
-                            }
-                        } catch {
-                            isPartial = true;
-                            console.warn('Seoul API: failed to parse additional page');
-                        }
-                    } else {
-                        isPartial = true;
-                        console.warn('Seoul API: additional page fetch failed:', result.reason);
-                    }
-                }
-            }
-
-            const tennisServices = allServices.filter(svc =>
-                (svc.MINCLASSNM === '테니스장' || svc.SVCNM.includes('테니스')) &&
-                SEOUL_DISTRICTS.includes(svc.AREANM)
-            );
-
-            const allCourts = prepareCourts(tennisServices);
-
-            // 새 데이터를 일찍 요청한 호출이 불완전한 응답을 받았다. 아직 유효한 온전한 목록을
-            // 덮어쓰지 않고, 받은 행은 그 호출에만 돌려준다.
-            const isDegraded = isPartial || tennisServices.length < SNAPSHOT_MIN_SEOUL_COURTS;
-            if (isDegraded && isCacheFresh(CACHE_TTL_MS) && !tennisDataCache!.isPartial) {
-                setServedMeta(Date.now(), false, true);
-                return allCourts;
-            }
-
-            tennisDataCache = {
-                data: allCourts,
-                timestamp: Date.now(),
-                isPartial: isDegraded,
-            };
-            setServedMeta(tennisDataCache.timestamp, false, isDegraded);
-
-            // Persist a durable cross-instance snapshot — ONLY when the Seoul API
-            // returned a healthy set, so a degraded response never overwrites a good one.
-            // A partial response (some pages failed) is also never persisted.
-            if (!isDegraded) {
-                await persistSnapshot(allCourts);
-            }
-
-            return allCourts;
+            const latest = await requestCourts();
+            olderList = null;
+            return latest;
         } catch (error) {
             lastError = error;
-            console.error(`Seoul API attempt ${attempt} failed:`, error);
+            console.error(`Seoul API attempt ${retryCount + 1} failed:`, error);
+            if (retryCount === 0 || !olderList) olderList = await findOlderList();
+            failedAt = Date.now();
+            if (olderList) onFallback();
 
             if (retryCount < MAX_RETRIES) {
                 await wait(RETRY_DELAYS_MS[retryCount]);
@@ -553,28 +557,96 @@ async function loadLatestCourts(maxAgeMs: number): Promise<SeoulService[]> {
         }
     }
 
-    // Failure path: serve the FRESHEST of (per-instance in-memory cache, durable
-    // snapshot). The in-memory cache must NOT short-circuit the durable snapshot —
-    // a warm instance can hold older data than a snapshot another instance persisted.
-    // Everything here is by definition stale (cache TTL already exceeded).
-    const snapshotResult = await readSnapshot();
-    const memTs = tennisDataCache?.timestamp ?? -1;
-    const snapTs = snapshotResult?.updatedAt ?? -1;
-
-    if (tennisDataCache && memTs >= snapTs) {
-        console.warn('Serving stale in-memory cache after Seoul API failures');
-        setServedMeta(memTs, true, tennisDataCache.isPartial ?? false);
-        return prepareCourts(tennisDataCache.data);
-    }
-    if (snapshotResult) {
-        console.warn('Serving last-good durable snapshot after Seoul API failures');
-        setServedMeta(snapTs, true);
-        return prepareCourts(snapshotResult.data);
+    if (olderList) {
+        console.warn('Serving an older court list after Seoul API failures');
+        return loadedOlder(olderList);
     }
 
     console.error('Seoul API failed with no durable fallback. Returning independent courts only:', lastError);
-    setServedMeta(Date.now(), true, true);
-    return INCLUDE_INDEPENDENT_COURTS ? normalizeCourts(getIndependentCourts()) : [];
+    return loadedIndependentOnly();
+}
+
+/** 서울시에서 목록을 한 번 받아 메모리와 DB에 저장한다. */
+async function requestCourts(): Promise<LoadedCourts> {
+    const firstUrl = `${BASE_URL}/${API_KEY}/json/ListPublicReservationSport/1/${PAGE_SIZE}/`;
+    const text = await httpGet(firstUrl, REQUEST_TIMEOUT_MS);
+
+    let data: SeoulApiResponse;
+    try {
+        data = JSON.parse(text);
+    } catch {
+        // 서울시 오류 응답에는 요청 주소가 들어 있어 API 키가 로그에 남는다.
+        throw new Error(`Seoul API returned non-JSON response: ${text.replaceAll(API_KEY!, '***').slice(0, 200)}`);
+    }
+
+    if (!data.ListPublicReservationSport) {
+        throw new Error('Seoul API response missing ListPublicReservationSport (possible error code or maintenance)');
+    }
+
+    const totalCount = data.ListPublicReservationSport.list_total_count;
+    const allServices = [...data.ListPublicReservationSport.row];
+    let isPartial = false;
+
+    if (totalCount > PAGE_SIZE) {
+        const cappedTotal = Math.min(totalCount, MAX_FETCHABLE_ROWS);
+        const pagePromises: Promise<string>[] = [];
+
+        for (let start = PAGE_SIZE + 1; start <= cappedTotal; start += PAGE_SIZE) {
+            const end = Math.min(start + PAGE_SIZE - 1, cappedTotal);
+            const pageUrl = `${BASE_URL}/${API_KEY}/json/ListPublicReservationSport/${start}/${end}/`;
+            pagePromises.push(httpGet(pageUrl, REQUEST_TIMEOUT_MS));
+        }
+
+        const results = await Promise.allSettled(pagePromises);
+
+        for (const result of results) {
+            if (result.status === 'fulfilled') {
+                try {
+                    const pageData: SeoulApiResponse = JSON.parse(result.value);
+                    if (pageData.ListPublicReservationSport?.row) {
+                        allServices.push(...pageData.ListPublicReservationSport.row);
+                    } else {
+                        isPartial = true;
+                        console.warn('Seoul API: additional page missing rows');
+                    }
+                } catch {
+                    isPartial = true;
+                    console.warn('Seoul API: failed to parse additional page');
+                }
+            } else {
+                isPartial = true;
+                console.warn('Seoul API: additional page fetch failed:', result.reason);
+            }
+        }
+    }
+
+    const tennisServices = allServices.filter(svc =>
+        (svc.MINCLASSNM === '테니스장' || svc.SVCNM.includes('테니스')) &&
+        SEOUL_DISTRICTS.includes(svc.AREANM)
+    );
+
+    const allCourts = prepareCourts(tennisServices);
+
+    // 새 데이터를 일찍 요청한 호출이 불완전한 응답을 받았다. 아직 유효한 온전한 목록을
+    // 덮어쓰지 않고, 받은 행은 그 호출에만 돌려준다.
+    const isDegraded = isPartial || tennisServices.length < SNAPSHOT_MIN_SEOUL_COURTS;
+    if (isDegraded && isCacheFresh(CACHE_TTL_MS) && !tennisDataCache!.isPartial) {
+        return loaded(allCourts, Date.now(), false, true);
+    }
+
+    tennisDataCache = {
+        data: allCourts,
+        timestamp: Date.now(),
+        isPartial: isDegraded,
+    };
+
+    // Persist a durable cross-instance snapshot — ONLY when the Seoul API
+    // returned a healthy set, so a degraded response never overwrites a good one.
+    // A partial response (some pages failed) is also never persisted.
+    // 저장이 늦어도 답을 미루지 않는다. 실패는 persistSnapshot이 기록한다.
+    if (!isDegraded) void persistSnapshot(allCourts);
+
+    return loaded(allCourts, tennisDataCache.timestamp, false, isDegraded);
 }
 
 type CachedIndependentStatusRow = {
@@ -599,6 +671,7 @@ export async function applyScrapedStatuses(services: SeoulService[]): Promise<Se
         const supabase = createClient(
             process.env.NEXT_PUBLIC_SUPABASE_URL,
             process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+            { global: { fetch: fetchWithin(OPTIONAL_READ_MS) } },
         );
 
         const { data, error } = await supabase
@@ -641,24 +714,28 @@ export async function applyScrapedStatuses(services: SeoulService[]): Promise<Se
  * Fetch tennis courts with scraped statuses applied.
  * Use this instead of fetchTennisAvailability() for all server components
  * and API routes that need accurate independent court statuses.
+ * @param waitForNewest 서울시가 한 번 실패해도 예전 목록을 바로 받지 않고 재시도까지 기다린다.
+ *   기다리는 방문자가 없고 결과를 저장하는 예약 작업에 쓴다. 30분 안의 목록은 그대로 쓴다.
  */
-export async function fetchTennisDataWithStatuses(): Promise<SeoulService[]> {
-    const services = await fetchTennisAvailability();
-    const meta = lastServedMeta;
-    const courts = await applyScrapedStatuses(services);
-    // 상태를 읽는 동안 다른 요청이 새 목록을 받았을 수 있다. 돌려주는 목록의 시각으로 되돌린다.
-    lastServedMeta = meta;
-    return courts;
+export async function fetchTennisDataWithStatuses({ waitForNewest = false } = {}): Promise<SeoulService[]> {
+    return serve(await loadWithStatuses(waitForNewest));
+}
+
+async function loadWithStatuses(waitForNewest: boolean): Promise<LoadedCourts> {
+    const { courts, meta } = await loadWithReceptionStatuses(CACHE_TTL_MS, waitForNewest);
+    return { courts: await applyScrapedStatuses(courts), meta };
 }
 
 /**
  * 저장되는 페이지(revalidate)용. 일부가 빠진 목록이면 오류를 던져 페이지를 새로 저장하지 않는다.
  * 그러면 Next.js가 이전에 저장한 온전한 페이지를 계속 보여주고 잠시 뒤 다시 시도한다.
  * 빌드와 개발 환경에는 이전 페이지가 없으므로 받은 목록을 그대로 쓴다(빌드는 loadCourtsForBuild 참고).
+ * 저장한 목록이 몇 시간 남으므로 예전 목록은 재시도까지 모두 실패했을 때만 쓴다.
  */
 export async function fetchCourtsForSavedPage(): Promise<{ courts: SeoulService[]; updatedAt: string }> {
-    const courts = await fetchTennisDataWithStatuses();
-    const { lastUpdatedAt, isPartial } = lastServedMeta;
+    const latest = await loadWithStatuses(true);
+    const { lastUpdatedAt, isPartial } = latest.meta;
+    const courts = serve(latest);
     if (isPartial && process.env.NODE_ENV === 'production' && !isBuildPhase()) {
         throw new Error('Saved page not regenerated: Seoul API data is incomplete');
     }
