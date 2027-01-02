@@ -304,6 +304,7 @@ All tables use Row Level Security (RLS). Storage buckets: `review-images` for re
 | Function | Purpose |
 |----------|---------|
 | `increment_site_visit()` | Atomic daily visit counter with KST timezone |
+| `get_visit_counts()` | Today's and total visits (summed in SQL, past the 1,000-row API limit) |
 | `get_daily_trends()` | Daily booking rate aggregation (bypasses PostgREST row limit) |
 | `get_latest_district_rates()` | Latest reservation rates per district |
 | `ladder_recompute()` | Rebuilds one player's ELO and `elo_history` from `game_records` (statement triggers on insert/update/delete; only records saved while opted in, `ladder_rated`). Not callable by users |

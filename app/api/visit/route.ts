@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAnonSupabaseClient } from '@/lib/supabaseServer';
 import { createRateLimiter } from '@/lib/rateLimit';
-import { getKSTDateString } from '@/lib/date';
 
 const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 10 });
 
@@ -13,29 +12,15 @@ interface VisitCounts {
 export async function GET() {
   try {
     const supabase = createAnonSupabaseClient();
-    const todayStr = getKSTDateString();
+    const { data, error } = await supabase.rpc('get_visit_counts');
+    const counts = data as Partial<VisitCounts> | null;
 
-    const [todayResult, totalResult] = await Promise.all([
-      supabase
-        .from('site_visits')
-        .select('visit_count')
-        .eq('visit_date', todayStr)
-        .maybeSingle(),
-      supabase
-        .from('site_visits')
-        .select('visit_count'),
-    ]);
-
-    const error = todayResult.error ?? totalResult.error;
-    if (error) {
-      console.error('Visit count error:', error);
+    if (error || typeof counts?.today !== 'number' || typeof counts.total !== 'number') {
+      console.error('Visit count error:', error ?? 'no counts');
       return NextResponse.json({ error: '방문자 수를 불러올 수 없습니다.' }, { status: 500 });
     }
 
-    const today = todayResult.data?.visit_count ?? 0;
-    const total = totalResult.data?.reduce((sum, row) => sum + row.visit_count, 0) ?? 0;
-
-    return NextResponse.json({ today, total } satisfies VisitCounts, {
+    return NextResponse.json({ today: counts.today, total: counts.total } satisfies VisitCounts, {
       headers: { 'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60' },
     });
   } catch {
