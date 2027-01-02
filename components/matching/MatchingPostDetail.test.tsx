@@ -96,3 +96,19 @@ it('경기 취소는 확인한 뒤에만 보낸다', async () => {
   await screen.findByRole('button', { name: '경기 취소' });
   vi.unstubAllGlobals();
 });
+
+it('경기 완료도 되돌릴 수 없다고 알리고 확인한 뒤에만 보낸다', async () => {
+  const fetchMock = vi.fn(async () => new Response('{}'));
+  vi.stubGlobal('fetch', fetchMock);
+  const confirmMock = vi.fn(() => false);
+  vi.stubGlobal('confirm', confirmMock);
+  show(null, { author_id: 'me', accepted_count: 1, applications: [] });
+  fireEvent.click(screen.getByRole('button', { name: '경기 완료' }));
+  expect(confirmMock).toHaveBeenCalledWith(expect.stringContaining('되돌릴 수 없'));
+  expect(fetchMock).not.toHaveBeenCalled();
+  confirmMock.mockReturnValue(true);
+  fireEvent.click(screen.getByRole('button', { name: '경기 완료' }));
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  await screen.findByRole('button', { name: '경기 완료' });
+  vi.unstubAllGlobals();
+});

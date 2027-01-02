@@ -238,7 +238,10 @@ export default function useRecordForm({
 
   const submit = useCallback(
     async (uploadAndGetImageUrls: () => Promise<string[]>) => {
-      if (!user) return;
+      if (!user) {
+        showToast('로그인이 풀렸습니다. 새 탭에서 로그인한 뒤 다시 저장해주세요.', 'error');
+        return;
+      }
 
       if (!validate()) {
         return;

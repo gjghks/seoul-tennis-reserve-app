@@ -136,8 +136,7 @@ export default function TournamentForm({ initialData, drawn = false, hasEntries 
       event.preventDefault();
 
       if (!user) {
-        showToast('대회 생성은 로그인 후 이용할 수 있습니다.', 'error');
-        router.push('/login?redirect=/tournaments/new');
+        showToast('로그인이 풀렸습니다. 새 탭에서 로그인한 뒤 다시 저장해주세요.', 'error');
         return;
       }
 

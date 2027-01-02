@@ -219,7 +219,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
       <div className="max-w-2xl mx-auto break-words">
         <button
           type="button"
-          onClick={() => router.back()}
+          onClick={() => router.push('/transfers')}
           className={cn(
             'mb-6 flex items-center text-sm font-bold transition-colors',
             themeClass('text-black dark:text-slate-100 hover:opacity-70', 'text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-slate-100')

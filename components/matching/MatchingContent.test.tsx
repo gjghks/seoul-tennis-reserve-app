@@ -5,6 +5,7 @@ import TransfersContent from '@/components/transfers/TransfersContent';
 import MatchingContent from './MatchingContent';
 
 let user: { id: string } | null;
+vi.mock('next/navigation', () => ({ usePathname: () => '/', useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams(window.location.search) }));
 vi.mock('@/lib/cn', () => ({ useThemeClass: () => (neo: string) => neo, cn: (...c: unknown[]) => c.filter(Boolean).join(' ') }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user }) }));
 vi.mock('@/components/profile/ProfileGate', () => ({ default: ({ children }: { children: React.ReactNode }) => children }));

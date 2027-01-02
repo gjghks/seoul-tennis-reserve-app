@@ -7,6 +7,8 @@ import { useThemeClass } from '@/lib/cn';
 import RecordForm from '@/components/records/RecordForm';
 import Link from 'next/link';
 import LoginPrompt from '@/components/auth/LoginPrompt';
+import LoginLostNotice from '@/components/auth/LoginLostNotice';
+import { useStayOpen } from '@/lib/hooks/useStayOpen';
 import Spinner from '@/components/ui/Spinner';
 
 export default function NewRecordPage() {
@@ -14,6 +16,7 @@ export default function NewRecordPage() {
   const { user, loading: authLoading } = useAuth();
   const themeClass = useThemeClass();
   const [showLogin, setShowLogin] = useState(false);
+  const formOpen = useStayOpen(!!user);
 
   if (authLoading) {
     return (
@@ -23,7 +26,7 @@ export default function NewRecordPage() {
     );
   }
 
-  if (!user) {
+  if (!formOpen) {
     return (
       <div className={`container mx-auto px-4 py-8 min-h-screen ${themeClass('bg-nb-bg', '')}`}>
         <div className={themeClass(
@@ -88,6 +91,7 @@ export default function NewRecordPage() {
           </h1>
         </div>
 
+        <LoginLostNotice />
         <RecordForm 
           mode="create" 
           onSuccess={(record) => router.push(`/records/${record.id}`)} 

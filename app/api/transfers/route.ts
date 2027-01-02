@@ -1,3 +1,4 @@
+import { charCount } from '@/lib/utils/sanitize';
 import { PAGE_BEYOND_END } from '@/lib/postgrest';
 import { NextRequest, NextResponse } from 'next/server';
 import { isAuthOutage } from '@/lib/authOutage';
@@ -152,7 +153,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: '종료 시간을 시작 시간 뒤로 골라주세요.' }, { status: 400 });
     }
 
-    if (typeof title !== 'string' || title.length < 2 || title.length > 100) {
+    if (typeof title !== 'string' || charCount(title) < 2 || title.length > 100) {
       return NextResponse.json({ error: '제목은 2~100자 사이여야 합니다.' }, { status: 400 });
     }
 

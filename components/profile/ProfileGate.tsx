@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { loginUrl } from '@/lib/utils/loginUrl';
 import { useThemeClass, cn } from '@/lib/cn';
+import { useStayOpen } from '@/lib/hooks/useStayOpen';
 import { useAuth } from '@/contexts/AuthContext';
 import { useUserProfile } from '@/lib/hooks/useUserProfile';
 import { useTennisProfile } from '@/lib/hooks/useTennisProfile';
@@ -27,9 +28,11 @@ const FEATURE_CONFIG = {
 interface ProfileGateProps {
   children: ReactNode;
   feature?: GateFeature;
+  /** 한 번 보여준 내용은 로그인이 풀려도 가리지 않는다. 쓰던 글이 남아야 하는 글쓰기 화면에 쓴다. */
+  stayOpen?: boolean;
 }
 
-export default function ProfileGate({ children, feature }: ProfileGateProps) {
+export default function ProfileGate({ children, feature, stayOpen = false }: ProfileGateProps) {
   const themeClass = useThemeClass();
   const { user, loading: authLoading } = useAuth();
   const pathname = usePathname();
@@ -98,6 +101,10 @@ export default function ProfileGate({ children, feature }: ProfileGateProps) {
       setIsSaving(false);
     }
   };
+
+  const ready = !authLoading && !!user && isProfileComplete(userProfile, tennisProfile?.ntrp_rating ?? null);
+  const opened = useStayOpen(ready);
+  if (stayOpen && opened) return <>{children}</>;
 
   if (authLoading || userLoading || tennisLoading) {
     return (

@@ -1,5 +1,6 @@
 'use client';
 
+import { charCount } from '@/lib/utils/sanitize';
 import { useState, useRef, useCallback, useEffect } from 'react';
 import Image from 'next/image';
 import { useAuth } from '@/contexts/AuthContext';
@@ -179,7 +180,7 @@ export default function ReviewForm({
 
     const newErrors: Record<string, string> = {};
     
-    if (content.length < 10) {
+    if (charCount(content.trim()) < 10) {
       newErrors.content = '후기는 10자 이상 작성해주세요.';
       setError('후기는 10자 이상 작성해주세요.');
     }
@@ -430,15 +431,15 @@ export default function ReviewForm({
 
         <button
           type="submit"
-          disabled={isSubmitting || content.length < 10}
+          disabled={isSubmitting || charCount(content.trim()) < 10}
           className={themeClass(
             `py-3 font-bold transition-all ${editingReview ? 'flex-1' : 'w-full'} border-2 border-black rounded-[5px] ${
-              isSubmitting || content.length < 10
+              isSubmitting || charCount(content.trim()) < 10
                 ? 'bg-gray-200 dark:bg-slate-700 text-black/60 dark:text-slate-400 cursor-not-allowed'
                 : 'bg-[#22c55e] text-black shadow-[3px_3px_0px_0px_#000] hover:translate-x-[3px] hover:translate-y-[3px] hover:shadow-none'
             }`,
             `py-3 font-bold transition-all ${editingReview ? 'flex-1' : 'w-full'} rounded-lg ${
-              isSubmitting || content.length < 10
+              isSubmitting || charCount(content.trim()) < 10
                 ? 'bg-gray-200 dark:bg-slate-700 text-gray-400 dark:text-slate-500 cursor-not-allowed'
                 : 'bg-green-600 text-white hover:bg-green-700'
             }`

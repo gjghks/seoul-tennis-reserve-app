@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useThemeClass, cn } from '@/lib/cn';
 import LoginPrompt from '@/components/auth/LoginPrompt';
+import LoginLostNotice from '@/components/auth/LoginLostNotice';
+import { useStayOpen } from '@/lib/hooks/useStayOpen';
 import ProfileGate from '@/components/profile/ProfileGate';
 import TournamentForm from '@/components/tournament/TournamentForm';
 import Link from 'next/link';
@@ -12,6 +14,7 @@ export default function NewTournamentPage() {
   const { user, loading: authLoading } = useAuth();
   const themeClass = useThemeClass();
   const [showLogin, setShowLogin] = useState(false);
+  const formOpen = useStayOpen(!!user);
 
   if (authLoading) {
     return (
@@ -23,7 +26,7 @@ export default function NewTournamentPage() {
     );
   }
 
-  if (!user) {
+  if (!formOpen) {
     return (
       <div className={`container mx-auto px-4 py-8 min-h-screen ${themeClass('bg-nb-bg', '')}`}>
         <div className={themeClass(
@@ -107,7 +110,8 @@ export default function NewTournamentPage() {
             <span>사용법</span>
           </Link>
         </div>
-        <ProfileGate feature="tournament">
+        <LoginLostNotice />
+        <ProfileGate feature="tournament" stayOpen>
           <TournamentForm />
         </ProfileGate>
       </div>

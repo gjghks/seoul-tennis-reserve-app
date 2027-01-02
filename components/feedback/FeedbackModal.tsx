@@ -1,5 +1,6 @@
 'use client';
 
+import { charCount } from '@/lib/utils/sanitize';
 import { useState, useEffect, useRef, useCallback, useId } from 'react';
 import { useThemeClass, cn } from '@/lib/cn';
 import { useToast } from '@/contexts/ToastContext';
@@ -31,7 +32,7 @@ export default function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
   const categoryId = useId();
 
   const contentLength = content.trim().length;
-  const isValid = category !== null && contentLength >= 5 && contentLength <= 500;
+  const isValid = category !== null && charCount(content.trim()) >= 5 && contentLength <= 500;
 
   const handleClose = useCallback(() => {
     setCategory(null);

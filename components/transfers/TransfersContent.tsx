@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import Link from 'next/link';
 import PullToRefresh from 'react-simple-pull-to-refresh';
 import { useThemeClass, cn } from '@/lib/cn';
@@ -20,9 +20,10 @@ export default function TransfersContent() {
   const { user } = useAuth();
   const [district, setDistrict] = useState<string>('');
   const [status, setStatus] = useState<TransferStatus>('available');
-  const [myMode, setMyMode] = useMyMode();
-  const [exampleOpen, setExampleOpen] = useState(false);
   const [offset, setOffset] = useState(0);
+  const toFirstPage = useCallback(() => setOffset(0), []);
+  const [myMode, setMyMode, followAddress] = useMyMode(toFirstPage);
+  const [exampleOpen, setExampleOpen] = useState(false);
 
   const { transfers, total, isLoading, isValidating, error, mutate } = useTransfers({
     limit: TRANSFER_PAGE_SIZE,
@@ -71,6 +72,7 @@ export default function TransfersContent() {
         </Link>
       </div>
 
+    {followAddress}
     <ProfileGate feature="transfers">
     <div className="relative min-h-[calc(100vh-200px)]">
       <div>
@@ -80,7 +82,7 @@ export default function TransfersContent() {
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => { setMyMode(false); setOffset(0); }}
+                onClick={() => { setMyMode(false); }}
                 className={cn(
                   'px-4 py-2 rounded-full text-sm font-bold transition-colors',
                   !myMode
@@ -92,7 +94,7 @@ export default function TransfersContent() {
               </button>
               <button
                 type="button"
-                onClick={() => { setMyMode(true); setOffset(0); }}
+                onClick={() => { setMyMode(true); }}
                 className={cn(
                   'px-4 py-2 rounded-full text-sm font-bold transition-colors',
                   myMode

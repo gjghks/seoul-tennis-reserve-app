@@ -6,12 +6,17 @@ export function sanitizeText(input: unknown): string | null {
   return input.replace(CONTROL_CHAR_REGEX, '').normalize('NFC').trim();
 }
 
+/** 이모지도 한 글자로 센다. DB(char_length)가 세는 방식과 같다. */
+export function charCount(text: string): number {
+  return Array.from(text).length;
+}
+
 export function validateTextLength(
   text: string,
   min: number,
   max: number
 ): boolean {
-  return text.length >= min && text.length <= max;
+  return charCount(text) >= min && text.length <= max;
 }
 
 export function validateDateRange(

@@ -26,7 +26,8 @@ export default function MatchingContent() {
   const [district, setDistrict] = useState<string>('');
   const [matchType, setMatchType] = useState<string>('');
   const [status, setStatus] = useState<string>('open');
-  const [myMode, setMyMode] = useMyMode();
+  const toFirstPage = useCallback(() => setOffset(0), []);
+  const [myMode, setMyMode, followAddress] = useMyMode(toFirstPage);
   const [exampleOpen, setExampleOpen] = useState(false);
 
   const { posts, total, isLoading, isValidating, error, mutate } = useMatchingPosts({
@@ -78,6 +79,7 @@ export default function MatchingContent() {
         </Link>
       </div>
 
+    {followAddress}
     <ProfileGate feature="matching">
       <>
       <PullToRefresh
@@ -95,7 +97,7 @@ export default function MatchingContent() {
           <div className="flex gap-2 mb-4">
             <button
               type="button"
-              onClick={() => { setMyMode(false); setOffset(0); }}
+              onClick={() => { setMyMode(false); }}
               className={cn(
                 'px-4 py-2 rounded-full text-sm font-bold transition-colors',
                 !myMode
@@ -107,7 +109,7 @@ export default function MatchingContent() {
             </button>
             <button
               type="button"
-              onClick={() => { setMyMode(true); setOffset(0); }}
+              onClick={() => { setMyMode(true); }}
               className={cn(
                 'px-4 py-2 rounded-full text-sm font-bold transition-colors',
                 myMode
