@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { resolveDustAlert } from './airQualityApi';
+import { getDustGrade, resolveAirWarning, resolveDustAlert } from './airQualityApi';
 
 const official = (highestLevel: '경보' | '주의보', highestItemCode: 'PM10' | 'PM25') =>
   ({ hasAlert: true, alerts: [], highestLevel, highestItemCode, highestValue: 1, updatedAt: '' });
@@ -62,4 +62,25 @@ it('uses a reading whose time cannot be read, judging it by when it was fetched'
   vi.stubGlobal('fetch', answer(row('중구', '')));
   const { getAirQualityByDistrict } = await import('./airQualityApi');
   expect((await getAirQualityByDistrict('중구'))?.grade).toBe('좋음');
+});
+
+it.each([
+  [30, 15, '좋음'], [31, 15, '보통'], [30, 16, '보통'], [80, 35, '보통'], [81, 10, '나쁨'], [10, 36, '나쁨'],
+  [150, 75, '나쁨'], [151, 10, '매우나쁨'], [10, 76, '매우나쁨'], [null, 20, '보통'], [90, null, '나쁨'], [null, null, '정보없음'],
+])('grades the dust by the worse of PM10 %s and PM2.5 %s: %s', (pm10, pm25, grade) => {
+  expect(getDustGrade({ pm10, pm25 })).toBe(grade);
+});
+
+it('blames the dust only when the dust is bad', () => {
+  expect(resolveAirWarning({ grade: '나쁨', pm10: 28, pm25: 14 })).toMatchObject({ label: '대기질', grade: '나쁨' });
+  expect(resolveAirWarning({ grade: '매우나쁨', pm10: null, pm25: null })).toMatchObject({ label: '대기질', grade: '매우나쁨' });
+  expect(resolveAirWarning({ grade: '나쁨', pm10: 28, pm25: 40 })).toMatchObject({ label: '미세먼지', grade: '나쁨' });
+  expect(resolveAirWarning({ grade: '보통', pm10: 28, pm25: 14 })).toBeNull();
+  expect(resolveAirWarning(undefined)).toBeNull();
+});
+
+it('does not name a deciding pollutant for the Seoul average', async () => {
+  vi.stubGlobal('fetch', answer(row('중구', '202701011000')));
+  const { getSeoulAverageAirQuality } = await import('./airQualityApi');
+  expect((await getSeoulAverageAirQuality())?.mainPollutant).toBe('');
 });

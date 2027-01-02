@@ -3,10 +3,10 @@
 import { resolveUvLabel } from '@/lib/utils/uv';
 import useSWR from 'swr';
 import { useThemeClass } from '@/lib/cn';
-import { precipitationKind, resolveCurrentSky } from '@/lib/utils/sky';
+import { precipitationKind, resolveCurrentSky, resolveRainOutlook } from '@/lib/utils/sky';
 import { AnimatedWeatherIcon } from '@/components/icons/weather';
 import type { AirQualityData } from '@/lib/airQualityApi';
-import { resolveAirQualityGradeColor, isAirQualityBad, resolvePmColorLight, resolveDustAlert } from '@/lib/airQualityApi';
+import { resolveAirQualityGradeColor, getDustGrade, resolveAirWarning, resolvePmColorLight, resolveDustAlert } from '@/lib/airQualityApi';
 import { refreshEvery, useDustAlert, useKmaWeather } from './useWeatherData';
 
 interface HomeWeatherCardProps {
@@ -33,7 +33,7 @@ interface CityWeatherData {
     pcpMsg: string;
     weatherTime?: string;
     precipType?: string;
-    forecast24h?: { time: string; sky: string }[];
+    forecast24h?: { time: string; sky: string; precipType?: string; rainChance?: number }[];
   } | null;
 }
 
@@ -47,7 +47,7 @@ function resolveTennisMessage(
   sky: string | null,
   rainfall: number | null,
   temperature: number,
-  airGrade?: string,
+  airWarning?: string,
   dustAlert?: ReturnType<typeof resolveDustAlert>
 ): string {
   const kind = precipitationKind(sky);
@@ -55,7 +55,7 @@ function resolveTennisMessage(
   if (kind === 'snow') return '눈이 와요. 실내 코트를 확인해보세요';
   if (kind === 'rain' || (rainfall ?? 0) > 0) return '우천 시 실내 코트를 확인해보세요';
   if (dustAlert) return `${dustAlert.label}! ${dustAlert.level === '경보' ? '야외 활동을 자제하세요' : '실내 코트를 추천합니다'}`;
-  if (airGrade && isAirQualityBad(airGrade)) return '미세먼지 주의! 실내 코트를 추천합니다';
+  if (airWarning) return airWarning;
   if (temperature < 0) return '기온이 낮아요. 방한 준비를 하세요';
   if (temperature > 33) return '무더위 주의! 충분한 수분을 섭취하세요';
   if (sky === '맑음' && temperature >= 5 && temperature <= 30) return '테니스 하기 좋은 날씨예요!';
@@ -105,7 +105,7 @@ export default function HomeWeatherCard({ nx, ny }: HomeWeatherCardProps) {
   const dustAlert = resolveDustAlert(officialAlert, airData);
   const sky = resolveCurrentSky(kma?.sky, rainfall, cw);
   const isRainOrSnow = precipitationKind(sky) !== null || (rainfall ?? 0) > 0;
-  const message = resolveTennisMessage(sky, rainfall, temperature, airData?.grade, dustAlert);
+  const message = resolveTennisMessage(sky, rainfall, temperature, resolveAirWarning(airData)?.message, dustAlert);
 
   const sensibleTemp = cw?.sensibleTemp;
   const showSensible = sensibleTemp != null && Math.abs(sensibleTemp - temperature) >= 2;
@@ -116,7 +116,8 @@ export default function HomeWeatherCard({ nx, ny }: HomeWeatherCardProps) {
   if (windSpeed !== null) details.push(`바람 ${windSpeed}m/s`);
   if (rainfall !== null && rainfall > 0) details.push(`강수 ${rainfall}mm`);
 
-  const airGradeColor = airData?.grade ? resolveAirQualityGradeColor(airData.grade) : null;
+  const dustGrade = getDustGrade(airData);
+  const rainOutlook = cw ? resolveRainOutlook(cw.pcpMsg, cw.forecast24h) : '';
 
   return (
     <div className={themeClass(
@@ -153,7 +154,7 @@ export default function HomeWeatherCard({ nx, ny }: HomeWeatherCardProps) {
             </p>
           </div>
         </div>
-        {airData && airData.grade !== '정보없음' && airGradeColor && (() => {
+        {airData && dustGrade !== '정보없음' && (() => {
           const gradeBg: Record<string, string> = {
             '좋음': 'bg-blue-500/20 border-blue-400/30',
             '보통': 'bg-green-500/20 border-green-400/30',
@@ -166,22 +167,22 @@ export default function HomeWeatherCard({ nx, ny }: HomeWeatherCardProps) {
             '나쁨': 'text-orange-300',
             '매우나쁨': 'text-red-300',
           };
-          const bg = gradeBg[airData.grade] ?? 'bg-white/15 border-white/20';
-          const txt = gradeText[airData.grade] ?? 'text-white';
+          const bg = gradeBg[dustGrade] ?? 'bg-white/15 border-white/20';
+          const txt = gradeText[dustGrade] ?? 'text-white';
 
           return (
             <div className={themeClass(
               `shrink-0 flex items-center gap-1.5 px-2 py-1 rounded-[5px] border ${bg}`,
               `shrink-0 flex items-center gap-1.5 px-2 py-1 rounded-md border ${bg}`
             )}>
-              <span className="text-sm leading-none">{airGradeColor.icon}</span>
+              <span className="text-sm leading-none">{resolveAirQualityGradeColor(dustGrade).icon}</span>
               <div>
                 <span className="text-[10px] text-white/85 block leading-tight">미세먼지</span>
                 <span className={themeClass(
                   `text-xs font-black ${txt}`,
                   `text-xs font-semibold ${txt}`
                 )}>
-                  {airData.grade}
+                  {dustGrade}
                 </span>
                 {airData.pm25 !== null && (
                   <span className={`text-[10px] ml-1 ${resolvePmColorLight('pm25', airData.pm25)}`}>
@@ -210,9 +211,9 @@ export default function HomeWeatherCard({ nx, ny }: HomeWeatherCardProps) {
               {`☀️ 자외선 ${resolveUvLabel(cw.uvIndex)} (${cw.uvIndex})`}
             </span>
           )}
-          {!isRainOrSnow && cw.pcpMsg && (
+          {!isRainOrSnow && rainOutlook && (
             <span className="text-[11px] text-white/80">
-              {cw.pcpMsg}
+              {rainOutlook}
             </span>
           )}
         </div>

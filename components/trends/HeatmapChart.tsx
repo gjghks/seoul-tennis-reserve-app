@@ -68,72 +68,70 @@ export default function HeatmapChart({ data, rateLabel }: HeatmapChartProps) {
   return (
     <div className="space-y-4">
       <div ref={gridRef} className="overflow-x-auto">
-        <div className="min-w-[320px]">
-          <div className="grid grid-cols-[auto_repeat(7,1fr)] gap-1">
-            <div />
-            {DAY_LABELS.map((label) => (
+        <div className="grid grid-cols-[auto_repeat(7,1fr)] gap-1">
+          <div />
+          {DAY_LABELS.map((label) => (
+            <div
+              key={label}
+              className={`text-center text-xs py-1.5 ${themeClass(
+                'font-black text-black dark:text-slate-100',
+                'font-medium text-gray-500 dark:text-slate-400'
+              )}`}
+            >
+              {label}
+            </div>
+          ))}
+
+          {TIME_SLOT_ORDER.map((slot) => (
+            <div key={slot} className="contents">
               <div
-                key={label}
-                className={`text-center text-xs py-1.5 ${themeClass(
-                  'font-black text-black dark:text-slate-100',
+                className={`text-[11px] pr-2 flex items-center justify-end whitespace-nowrap ${themeClass(
+                  'font-bold text-black dark:text-slate-100',
                   'font-medium text-gray-500 dark:text-slate-400'
                 )}`}
               >
-                {label}
+                {TIME_SLOT_LABELS[slot]}
               </div>
-            ))}
 
-            {TIME_SLOT_ORDER.map((slot) => (
-              <div key={slot} className="contents">
-                <div
-                  className={`text-[11px] pr-2 flex items-center justify-end whitespace-nowrap ${themeClass(
-                    'font-bold text-black dark:text-slate-100',
-                    'font-medium text-gray-500 dark:text-slate-400'
-                  )}`}
-                >
-                  {TIME_SLOT_LABELS[slot]}
-                </div>
+              {DAY_INDEX_ORDER.map((dayIdx, colIdx) => {
+                const cell = data[dayIdx]?.[slot];
+                const rate = cell?.avgBookingRate ?? 0;
+                const hasSample = (cell?.sampleCount ?? 0) > 0;
+                const isSelected = selected?.day === dayIdx && selected?.slot === slot;
+                const rowIndex = TIME_SLOT_ORDER.indexOf(slot);
+                const staggerDelay = (rowIndex * 7 + colIdx) * 30;
 
-                {DAY_INDEX_ORDER.map((dayIdx, colIdx) => {
-                  const cell = data[dayIdx]?.[slot];
-                  const rate = cell?.avgBookingRate ?? 0;
-                  const hasSample = (cell?.sampleCount ?? 0) > 0;
-                  const isSelected = selected?.day === dayIdx && selected?.slot === slot;
-                  const rowIndex = TIME_SLOT_ORDER.indexOf(slot);
-                  const staggerDelay = (rowIndex * 7 + colIdx) * 30;
-
-                  return (
-                    <button
-                      key={`${dayIdx}-${slot}`}
-                      type="button"
-                      onClick={() =>
-                        setSelected(
-                          isSelected ? null : { day: dayIdx, slot }
-                        )
+                return (
+                  <button
+                    key={`${dayIdx}-${slot}`}
+                    type="button"
+                    onClick={() =>
+                      setSelected(
+                        isSelected ? null : { day: dayIdx, slot }
+                      )
+                    }
+                    className={`
+                      aspect-square rounded-sm transition-all flex items-center justify-center text-[10px]
+                      ${isNeoBrutalism
+                        ? `border ${isSelected ? 'border-2 border-black scale-110 z-10' : 'border'} ${getCellColorNeo(hasSample ? rate : 0)}`
+                        : `${isSelected ? 'ring-2 ring-green-500 scale-110 z-10' : ''} ${getCellColorMinimal(hasSample ? rate : 0)}`
                       }
-                      className={`
-                        aspect-square rounded-sm transition-all flex items-center justify-center text-[10px]
-                        ${isNeoBrutalism
-                          ? `border ${isSelected ? 'border-2 border-black scale-110 z-10' : 'border'} ${getCellColorNeo(hasSample ? rate : 0)}`
-                          : `${isSelected ? 'ring-2 ring-green-500 scale-110 z-10' : ''} ${getCellColorMinimal(hasSample ? rate : 0)}`
-                        }
-                        ${hasSample ? 'cursor-pointer' : 'cursor-default opacity-50'}
-                        ${inView ? 'anim-cell-fade' : 'opacity-0'}
-                      `}
-                      style={{ animationDelay: `${staggerDelay}ms` }}
-                      aria-label={`${DAY_LABELS[colIdx]} ${getTimeSlotKorean(slot)}: ${hasSample ? `${rate}%` : '데이터 없음'}`}
-                    >
-                      {hasSample && rate > 0 && (
-                        <span className={`${themeClass('font-bold text-black', 'font-medium text-gray-700')} leading-none`}>
-                          {rate}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
+                      ${hasSample ? 'cursor-pointer' : 'cursor-default opacity-50'}
+                      ${inView ? 'anim-cell-fade' : 'opacity-0'}
+                    `}
+                    style={{ animationDelay: `${staggerDelay}ms` }}
+                    aria-label={`${DAY_LABELS[colIdx]} ${getTimeSlotKorean(slot)}: ${hasSample ? `${rate}%` : '데이터 없음'}`}
+                  >
+                    {hasSample && rate > 0 && (
+                      <span className={`${themeClass('font-bold text-black', 'font-medium text-gray-700')} leading-none`}>
+                        {rate}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
         </div>
       </div>
 

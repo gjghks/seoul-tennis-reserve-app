@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { forecastIcon, resolveCurrentSky } from './sky';
+import { forecastIcon, resolveCurrentSky, resolveRainOutlook } from './sky';
 
 it.each([
   ['흐림', '눈', '❄️'], ['흐림', '비/눈', '❄️'], ['흐림', '눈날림', '❄️'],
@@ -29,4 +29,18 @@ it('does not guess from old, missing or contradicting data', () => {
   expect(resolveCurrentSky(null, 0, { ...city, forecast24h: [] }, now)).toBeNull();
   expect(resolveCurrentSky(null, 0, { ...city, weatherTime: '' }, now)).toBeNull();
   expect(resolveCurrentSky(null, 0, null, now)).toBeNull();
+});
+
+const dryMsg = '비 또는 눈 소식이 없어요.';
+const hour = (time: string, precipType: string, rainChance = 60) => ({ time, precipType, rainChance });
+
+it.each([
+  ['dry now, snow later', [hour('202612310000', '없음', 0), hour('202612311700', '눈'), hour('202612311800', '눈')], '17시부터 눈 예보 (60%)'],
+  ['first wet hour after midnight', [hour('202612312300', '없음', 0), hour('202701010000', '비/눈', 70)], '내일 0시부터 비/눈 예보 (70%)'],
+  ['this hour counts', [hour('202612310000', '비')], '0시부터 비 예보 (60%)'],
+  ['a wet hour that has passed', [hour('202612302300', '비'), hour('202612310100', '없음', 0)], dryMsg],
+  ['no chance given', [hour('202612310900', '비', 0)], '9시부터 비 예보'],
+  ['no forecast', undefined, dryMsg],
+])('rain outlook: %s', (_name, forecast, expected) => {
+  expect(resolveRainOutlook(dryMsg, forecast, now)).toBe(expected);
 });

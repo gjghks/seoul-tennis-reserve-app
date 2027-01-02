@@ -3,12 +3,12 @@
 import { Fragment, useState } from 'react';
 import useSWR from 'swr';
 import { useThemeClass } from '@/lib/cn';
-import { forecastIcon, precipitationKind, resolveCurrentSky } from '@/lib/utils/sky';
+import { forecastIcon, precipitationKind, resolveCurrentSky, resolveRainOutlook } from '@/lib/utils/sky';
 import { resolveUvLabel } from '@/lib/utils/uv';
 import { useScrollFade } from '@/lib/hooks/useScrollFade';
 import { AnimatedWeatherIcon } from '@/components/icons/weather';
 import type { AirQualityData } from '@/lib/airQualityApi';
-import { resolveAirQualityGradeColor, isAirQualityBad, resolvePmColor, resolvePmColorNeo, resolveDustAlert, getDustAlertColor } from '@/lib/airQualityApi';
+import { resolveAirQualityGradeColor, isAirQualityBad, getDustGrade, resolveAirWarning, resolvePmColor, resolvePmColorNeo, resolveDustAlert, getDustAlertColor } from '@/lib/airQualityApi';
 import type { LivingWeatherData } from '@/lib/livingWeatherApi';
 import { refreshEvery, useDustAlert, useKmaWeather } from './useWeatherData';
 
@@ -61,13 +61,13 @@ const livingWeatherFetcher = async (url: string): Promise<LivingWeatherData> => 
 function resolveWarning(
   sky: string | null,
   rainfall: number | null,
-  airGrade?: string,
+  airWarning?: string,
   dustAlert?: ReturnType<typeof resolveDustAlert>
 ): string | null {
   if (precipitationKind(sky) === 'snow') return '실외 코트 강설 주의';
   if (precipitationKind(sky) === 'rain' || (rainfall ?? 0) > 0) return '실외 코트 우천 주의';
   if (dustAlert) return `${dustAlert.label}! ${dustAlert.level === '경보' ? '야외 활동을 자제하세요' : '실내 코트를 추천합니다'}`;
-  if (airGrade && isAirQualityBad(airGrade)) return '미세먼지 주의! 실내 코트를 추천합니다';
+  if (airWarning) return airWarning;
   return null;
 }
 
@@ -144,10 +144,10 @@ export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, dis
   const sky = resolveCurrentSky(primaryOk ? data.sky : null, rainfall, cityW);
 
   const dustAlert = resolveDustAlert(officialAlert, airData);
-  const warning = isOutdoor ? resolveWarning(sky, rainfall, airData?.grade, dustAlert) : null;
-  const airGradeColor = airData?.grade ? resolveAirQualityGradeColor(airData.grade) : null;
+  const warning = isOutdoor ? resolveWarning(sky, rainfall, resolveAirWarning(airData)?.message, dustAlert) : null;
+  const dustGrade = getDustGrade(airData);
   const dustAlertColor = dustAlert ? getDustAlertColor(dustAlert.level) : null;
-  const showAirQuality = airData && airData.grade !== '정보없음' && airGradeColor;
+  const showAirQuality = airData && dustGrade !== '정보없음';
 
   const alertPill = dustAlertColor && dustAlert && (
     <div className={themeClass(
@@ -166,6 +166,7 @@ export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, dis
 
   const forecast = uvData?.forecast24h ?? [];
   const hasForecast = forecast.length > 0;
+  const rainOutlook = uvData ? resolveRainOutlook(uvData.pcpMsg, forecast) : '';
 
   return (
     <div className={isNeoBrutalism
@@ -201,14 +202,14 @@ export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, dis
             <div className={themeClass('h-[2px] sm:h-auto sm:w-[2px] bg-black/10 dark:bg-slate-700 self-stretch', 'h-px sm:h-auto sm:w-px bg-gray-100 dark:bg-slate-800 self-stretch')} />
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-1.5">
-                <span className="text-xl leading-none">{airGradeColor.icon}</span>
+                <span className="text-xl leading-none">{resolveAirQualityGradeColor(dustGrade).icon}</span>
                 <div>
                   <p className={themeClass('text-xs text-black/60 dark:text-slate-400 font-bold uppercase', 'text-xs text-gray-500 dark:text-slate-400')}>미세먼지</p>
                   <p className={themeClass(
-                    `font-black text-base ${isAirQualityBad(airData.grade) ? 'text-red-600 dark:text-red-400' : 'text-black dark:text-slate-100'}`,
-                    `font-semibold text-base ${isAirQualityBad(airData.grade) ? 'text-red-600 dark:text-red-400' : 'text-gray-800 dark:text-slate-200'}`
+                    `font-black text-base ${isAirQualityBad(dustGrade) ? 'text-red-600 dark:text-red-400' : 'text-black dark:text-slate-100'}`,
+                    `font-semibold text-base ${isAirQualityBad(dustGrade) ? 'text-red-600 dark:text-red-400' : 'text-gray-800 dark:text-slate-200'}`
                   )}>
-                    {airData.grade}
+                    {dustGrade}
                   </p>
                 </div>
               </div>
@@ -319,12 +320,12 @@ export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, dis
               {uvData.sunset}
             </span>
           </div>
-          {!warning && uvData.pcpMsg && (
+          {!warning && rainOutlook && (
             <p className={themeClass(
               'text-[11px] font-bold text-black/60 dark:text-slate-400 flex-1 min-w-0 truncate',
               'text-[11px] text-gray-500 dark:text-slate-400 flex-1 min-w-0 truncate'
             )}>
-              {uvData.pcpMsg}
+              {rainOutlook}
             </p>
           )}
         </div>

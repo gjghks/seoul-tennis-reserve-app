@@ -133,6 +133,24 @@ export function isAirQualityBad(grade: string): boolean {
   return grade === '나쁨' || grade === '매우나쁨';
 }
 
+/** 미세먼지 등급. PM10과 PM2.5 중 나쁜 쪽이며, 오존 등도 반영하는 통합지수 등급(grade)과 다를 수 있다. */
+export function getDustGrade(air: Pick<AirQualityData, 'pm10' | 'pm25'> | undefined): string {
+  const rank = (value: number | null | undefined, limits: number[]) =>
+    value == null ? -1 : limits.filter((limit) => value > limit).length;
+  const worst = Math.max(rank(air?.pm10, [30, 80, 150]), rank(air?.pm25, [15, 35, 75]));
+  return ['좋음', '보통', '나쁨', '매우나쁨'][worst] ?? '정보없음';
+}
+
+/** 나쁜 공기 안내. 미세먼지가 나쁠 때만 미세먼지라고 하고, 통합지수만 나쁘면 '대기질'이라고 한다. */
+export function resolveAirWarning(
+  air: Pick<AirQualityData, 'grade' | 'pm10' | 'pm25'> | undefined,
+): { label: '미세먼지' | '대기질'; grade: string; message: string } | null {
+  const dustGrade = getDustGrade(air);
+  if (isAirQualityBad(dustGrade)) return { label: '미세먼지', grade: dustGrade, message: '미세먼지 주의! 실내 코트를 추천합니다' };
+  if (air && isAirQualityBad(air.grade)) return { label: '대기질', grade: air.grade, message: '대기질이 나빠요. 실내 코트를 추천합니다' };
+  return null;
+}
+
 // ── 미세먼지 경보 기준 (서울시 공식 기준) ──────────────────────
 // PM10 주의보: 150㎍/㎥ 이상 | 경보: 300㎍/㎥ 이상
 // PM2.5 주의보: 75㎍/㎥ 이상 | 경보: 150㎍/㎥ 이상
@@ -321,7 +339,7 @@ export async function getSeoulAverageAirQuality(): Promise<AirQualityData | null
     cai: avgCai,
     pm10: pm10Count > 0 ? Math.round(totalPm10 / pm10Count) : null,
     pm25: pm25Count > 0 ? Math.round(totalPm25 / pm25Count) : null,
-    mainPollutant: 'PM-2.5',
+    mainPollutant: '', // 평균에는 지수를 결정한 물질이 따로 없다
     measuredAt,
   };
 }

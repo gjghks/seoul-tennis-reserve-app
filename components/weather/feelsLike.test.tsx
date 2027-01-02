@@ -130,3 +130,10 @@ it.each([
 it('shows no UV line when there is no UV value', () => {
   expect(cards.detail().container.textContent).not.toContain('자외선');
 });
+
+it.each(['home', 'detail'] as const)('%s card does not deny snow that its own forecast shows', (card) => {
+  city = { ...city, sunrise: '07:47', sunset: '17:24', pcpMsg: '비 또는 눈 소식이 없어요.', forecast24h: [{ time: at(3).time, temp: -1, rainChance: 60, sky: '흐림', precipType: '눈' }] };
+  const { container } = cards[card]();
+  expect(container.textContent).toMatch(/\d시부터 눈 예보 \(60%\)/);
+  expect(container.textContent).not.toContain('소식이 없어요');
+});

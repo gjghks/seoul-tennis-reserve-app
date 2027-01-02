@@ -96,3 +96,27 @@ it('색이 있는 배지 안의 PM2.5 숫자는 배지의 검은 글자색을 �
   render(<WeatherBadge nx={60} ny={127} district="중구" />);
   expect(screen.getByText(/PM2.5 50/).className).not.toContain('text-');
 });
+
+it.each(cards)('%s does not blame the dust when something else makes the air bad', (name, card) => {
+  alert = undefined;
+  air = { grade: '나쁨', cai: 120, pm10: 28, pm25: 14, mainPollutant: 'O3' };
+  const { container } = render(card());
+  expect(container).toHaveTextContent(name.includes('badge') ? '대기질 나쁨' : '대기질이 나빠요. 실내 코트를 추천합니다');
+  expect(container).not.toHaveTextContent(/미세먼지 ?(나쁨|주의)/);
+  if (!name.includes('badge')) expect(container).toHaveTextContent('미세먼지좋음');
+});
+
+it.each(cards)('%s warns about the dust when the dust is bad', (name, card) => {
+  alert = undefined;
+  air = { grade: '보통', cai: 90, pm10: 60, pm25: 50, mainPollutant: 'PM-2.5' };
+  const { container } = render(card());
+  expect(container).toHaveTextContent('나쁨');
+  expect(container).not.toHaveTextContent('대기질');
+  if (!name.includes('badge')) expect(container).toHaveTextContent('미세먼지 주의! 실내 코트를 추천합니다');
+});
+
+it('compact badge grades the dust, not the overall index', () => {
+  alert = undefined;
+  air = { grade: '보통', cai: 51, pm10: 18, pm25: 13, mainPollutant: 'O3' };
+  expect(render(<WeatherBadge nx={60} ny={127} district="중구" compact />).container).toHaveTextContent('좋음13');
+});

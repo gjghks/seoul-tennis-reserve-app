@@ -303,36 +303,39 @@ function TrendTimeline({ trends, isNeoBrutalism }: { trends: DailyTrend[]; isNeo
   const chartHeight = 120;
 
   return (
-    <div ref={scrollRef} className="overflow-x-auto scrollbar-hide">
-      <div ref={ref} className="flex items-end gap-1" style={{ height: chartHeight }}>
-        {timeline.map((point, i) => {
-          const height = (point.booking_rate / maxRate) * chartHeight;
-          const date = new Date(point.day + 'T00:00:00');
-          const label = `${date.getMonth() + 1}/${date.getDate()}`;
-          return (
-            <div key={point.day} className="flex-1 flex flex-col items-center justify-end gap-1" style={{ height: chartHeight }}>
-              <span className={`text-[10px] ${isNeoBrutalism ? 'font-bold text-black dark:text-slate-100' : 'text-gray-500 dark:text-slate-400'}`}>
-                {point.booking_rate}%
-              </span>
-              <div
-                className={`w-full min-w-[12px] rounded-t ${
-                  isNeoBrutalism
-                    ? `border border-black ${point.booking_rate >= 70 ? 'bg-[#fca5a5]' : point.booking_rate >= 40 ? 'bg-[#facc15]' : 'bg-[#a3e635]'}`
-                    : point.booking_rate >= 70 ? 'bg-red-400' : point.booking_rate >= 40 ? 'bg-yellow-400' : 'bg-green-400'
-                } ${inView ? 'anim-bar-y' : 'scale-y-0'}`}
-                style={{
-                  height: Math.max(height, 4),
-                  transformOrigin: 'center bottom',
-                  animationDelay: `${i * 35}ms`,
-                }}
-              />
-              {/* 적지 않는 날도 자리는 남겨 막대 밑이 나란하게 한다. */}
-              <span className={`text-[9px] leading-none mt-0.5 whitespace-nowrap ${i % Math.max(1, Math.floor(timeline.length / 7)) === 0 ? '' : 'invisible'} ${isNeoBrutalism ? 'text-black/60 dark:text-slate-400' : 'text-gray-500 dark:text-slate-400'}`}>
-                {label}
-              </span>
-            </div>
-          );
-        })}
+    // 안쪽 줄은 옆으로 밀리면 화면 밖에 놓이므로, 밀리지 않는 바깥 상자로 화면에 들어왔는지 본다.
+    <div ref={ref}>
+      <div ref={scrollRef} className="overflow-x-auto scrollbar-hide">
+        <div className="flex items-end gap-1" style={{ height: chartHeight }}>
+          {timeline.map((point, i) => {
+            const height = (point.booking_rate / maxRate) * chartHeight;
+            const date = new Date(point.day + 'T00:00:00');
+            const label = `${date.getMonth() + 1}/${date.getDate()}`;
+            return (
+              <div key={point.day} className="flex-1 flex flex-col items-center justify-end gap-1" style={{ height: chartHeight }}>
+                <span className={`text-[10px] ${isNeoBrutalism ? 'font-bold text-black dark:text-slate-100' : 'text-gray-500 dark:text-slate-400'}`}>
+                  {point.booking_rate}%
+                </span>
+                <div
+                  className={`w-full min-w-[12px] rounded-t ${
+                    isNeoBrutalism
+                      ? `border border-black ${point.booking_rate >= 70 ? 'bg-[#fca5a5]' : point.booking_rate >= 40 ? 'bg-[#facc15]' : 'bg-[#a3e635]'}`
+                      : point.booking_rate >= 70 ? 'bg-red-400' : point.booking_rate >= 40 ? 'bg-yellow-400' : 'bg-green-400'
+                  } ${inView ? 'anim-bar-y' : 'scale-y-0'}`}
+                  style={{
+                    height: Math.max(height, 4),
+                    transformOrigin: 'center bottom',
+                    animationDelay: `${i * 35}ms`,
+                  }}
+                />
+                {/* 적지 않는 날도 자리는 남겨 막대 밑이 나란하게 한다. */}
+                <span className={`text-[9px] leading-none mt-0.5 whitespace-nowrap ${i % Math.max(1, Math.floor(timeline.length / 7)) === 0 ? '' : 'invisible'} ${isNeoBrutalism ? 'text-black/60 dark:text-slate-400' : 'text-gray-500 dark:text-slate-400'}`}>
+                  {label}
+                </span>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

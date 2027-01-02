@@ -4,7 +4,7 @@ import useSWR from 'swr';
 import { useThemeClass } from '@/lib/cn';
 import { AnimatedWeatherIcon } from '@/components/icons/weather';
 import type { AirQualityData } from '@/lib/airQualityApi';
-import { resolveAirQualityGradeColor, isAirQualityBad, resolvePmColor, resolveDustAlert, getDustAlertColor } from '@/lib/airQualityApi';
+import { resolveAirQualityGradeColor, getDustGrade, resolveAirWarning, resolvePmColor, resolveDustAlert, getDustAlertColor } from '@/lib/airQualityApi';
 import { refreshEvery, useDustAlert, useKmaWeather, type KmaWeather } from './useWeatherData';
 
 interface WeatherBadgeProps {
@@ -55,14 +55,17 @@ export default function WeatherBadge({ nx, ny, isOutdoor = false, compact = fals
   const weatherState = weather && resolveWeatherState(weather);
   const hasPrecipitation = weatherState != null && weatherState.warning !== null;
   const warningLabel = isOutdoor && hasPrecipitation ? weatherState.warning : null;
-  const airBad = airData ? isAirQualityBad(airData.grade) : false;
-  const airGradeColor = airData?.grade ? resolveAirQualityGradeColor(airData.grade) : null;
+  const dustGrade = getDustGrade(airData);
+  const airWarning = resolveAirWarning(airData);
+  const airGradeColor = resolveAirQualityGradeColor(airWarning?.grade ?? dustGrade);
   const dustAlert = resolveDustAlert(officialAlert, airData);
   const dustAlertColor = dustAlert ? getDustAlertColor(dustAlert.level) : null;
 
-  const hasAirData = airData && airData.grade !== '정보없음' && airGradeColor;
+  const hasDustGrade = dustGrade !== '정보없음';
+  // 미세먼지는 괜찮은데 통합지수만 나쁘면 미세먼지 등급 대신 '대기질 나쁨'이라고 쓴다
+  const onlyOverallBad = !dustAlert && airWarning?.label === '대기질';
 
-  if (!weather && !dustAlert && !(compact ? hasAirData : airBad)) {
+  if (!weather && !dustAlert && !airWarning && !(compact && hasDustGrade)) {
     if (!isLoading || compact) return null;
     return (
       <div className={themeClass('h-10 w-44 skeleton-neo', 'h-10 w-40 skeleton rounded-full')} />
@@ -82,8 +85,8 @@ export default function WeatherBadge({ nx, ny, isOutdoor = false, compact = fals
     } else if (dustAlert?.level === '주의보') {
       pillStyle = { bg: 'bg-orange-50 dark:bg-orange-950/40', text: 'text-orange-700 dark:text-orange-300', border: 'border-orange-300 dark:border-orange-900' };
       pillStyleNeo = { bg: 'bg-[#facc15]', text: 'text-black', border: 'border-black' };
-    } else if (airBad) {
-      const isVeryBad = airData?.grade === '매우나쁨';
+    } else if (airWarning) {
+      const isVeryBad = airWarning.grade === '매우나쁨';
       pillStyle = isVeryBad
         ? { bg: 'bg-red-50 dark:bg-red-950/40', text: 'text-red-700 dark:text-red-300', border: 'border-red-200 dark:border-red-900' }
         : { bg: 'bg-orange-50 dark:bg-orange-950/40', text: 'text-orange-700 dark:text-orange-300', border: 'border-orange-200 dark:border-orange-900' };
@@ -107,12 +110,12 @@ export default function WeatherBadge({ nx, ny, isOutdoor = false, compact = fals
             {weather.sky && <span className={themeClass('opacity-70', 'opacity-70')}>{weather.sky}</span>}
           </>
         )}
-        {hasAirData && (
+        {(hasDustGrade || onlyOverallBad) && (
           <>
             {weather && <span className={themeClass('opacity-40', 'opacity-30')}>·</span>}
-            <span className="text-sm leading-none">{airGradeColor!.icon}</span>
-            <span>{airData!.grade}</span>
-            {!dustAlert && airData!.pm25 !== null && (
+            <span className="text-sm leading-none">{resolveAirQualityGradeColor(onlyOverallBad ? airWarning.grade : dustGrade).icon}</span>
+            <span>{onlyOverallBad ? `대기질 ${airWarning.grade}` : dustGrade}</span>
+            {!dustAlert && !onlyOverallBad && airData!.pm25 !== null && (
               <span>{airData!.pm25}</span>
             )}
           </>
@@ -169,15 +172,15 @@ export default function WeatherBadge({ nx, ny, isOutdoor = false, compact = fals
         </span>
       )}
 
-      {airBad && !dustAlert && airGradeColor && (
+      {airWarning && !dustAlert && (
         <span
           className={themeClass(
             `inline-flex items-center gap-1 px-2.5 py-1 text-xs font-black uppercase ${airGradeColor.bgNeo} ${airGradeColor.textNeo} border-2 border-black rounded-[5px]`,
             `inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold ${airGradeColor.bg} ${airGradeColor.text} rounded-full border border-current/20`
           )}
         >
-          {airGradeColor.icon} 미세먼지 {airData!.grade}
-          {airData!.pm25 !== null && (
+          {airGradeColor.icon} {airWarning.label} {airWarning.grade}
+          {!onlyOverallBad && airData!.pm25 !== null && (
             <span className={themeClass('', resolvePmColor('pm25', airData!.pm25))}>
               · PM2.5 {airData!.pm25}
             </span>
