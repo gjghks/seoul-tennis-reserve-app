@@ -48,3 +48,11 @@ it('gives up on a push service that never answers', async () => {
   await sent;
   vi.useRealTimers();
 });
+
+it('passes on how long a push stays true', async () => {
+  const webpush = (await import('web-push')).default;
+  webpush.setVapidDetails = () => {};
+  const send = vi.spyOn(webpush, 'sendNotification').mockResolvedValue({} as never);
+  await getWebPush().sendNotification({ endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys: { p256dh: 'p', auth: 'a' } }, '{}', { TTL: 3600, urgency: 'high' });
+  expect(send.mock.lastCall?.[2]).toMatchObject({ TTL: 3600, urgency: 'high' });
+});

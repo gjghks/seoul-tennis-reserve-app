@@ -40,8 +40,13 @@ type NotificationPayload = {
   svcUrl?: string;
 };
 
+// 꺼져 있던 휴대폰이 켜졌을 때 이미 지난 소식을 지금 일처럼 보여주지 않도록 이 시간이 지나면 버린다.
+const FREED_TTL_S = 60 * 60;
+const NEW_ROUND_TTL_S = 4 * 60 * 60;
+
 type QueuedNotification = {
   userId: string;
+  newRound: boolean;
   payload: NotificationPayload;
 };
 
@@ -205,10 +210,11 @@ export async function GET(request: Request) {
       const ids = Array.from(courts.keys());
       const isOpening = ids.some((id) => newRoundIds.has(id));
       const isFreedSlot = ids.every((id) => previousStatusMap.get(id)?.includes('마감'));
-      const name = courts.size === 1 ? court.SVCNM.trim() : `${court.PLACENM}에서 알림을 켠 코트 ${courts.size}건`;
+      const name = courts.size === 1 ? court.SVCNM.trim() : `${court.PLACENM} 코트 ${courts.size}건`;
       const districtSlug = KOREAN_TO_SLUG[court.AREANM];
       notifications.push({
         userId,
+        newRound: isOpening,
         payload: {
           title: isOpening ? '🎾 접수 시작!' : isFreedSlot ? '🎾 빈자리 알림' : '🎾 예약 가능 알림',
           body: isOpening
@@ -227,7 +233,8 @@ export async function GET(request: Request) {
         continue;
       }
       if (!newlyAvailableCourts.some((court) => court.AREANM === districtName)) continue;
-      if (!newlyAvailableCourts.some((court) => court.AREANM === districtName && newRoundIds.has(court.SVCID))) {
+      const newRound = newlyAvailableCourts.some((court) => court.AREANM === districtName && newRoundIds.has(court.SVCID));
+      if (!newRound) {
         const key = `${alert.user_id}|${districtSlug}`;
         if (inReopenCooldown(key, now)) continue;
         reopenKeys.push(key);
@@ -235,6 +242,7 @@ export async function GET(request: Request) {
 
       notifications.push({
         userId: alert.user_id,
+        newRound,
         payload: {
           title: '📢 코트 오픈',
           body: `${districtName}에 예약 가능한 코트가 생겼습니다`,
@@ -308,7 +316,8 @@ export async function GET(request: Request) {
                 auth: subscription.keys_auth,
               },
             },
-            payload
+            payload,
+            { TTL: notification.newRound ? NEW_ROUND_TTL_S : FREED_TTL_S, urgency: 'high' }
           )
         )
       );

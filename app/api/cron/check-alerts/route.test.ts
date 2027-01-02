@@ -186,3 +186,12 @@ it.each(['push_subscriptions', 'alert_settings'])('기다리는 회원을 읽지
   expect(m.upsert).not.toHaveBeenCalled();
   expect(m.send).not.toHaveBeenCalled();
 });
+
+it('빈자리 알림은 한 시간, 접수 시작 알림은 몇 시간이 지나면 버려진다', async () => {
+  reopened();
+  await run();
+  expect(m.send.mock.lastCall?.[2]).toEqual({ TTL: 3600, urgency: 'high' });
+  m.services = [court('NEW7', '1/1~1/15장충테니스장 7번코트(주말 및 공휴일)')];
+  await run();
+  expect(m.send.mock.lastCall?.[2]).toEqual({ TTL: 4 * 3600, urgency: 'high' });
+});

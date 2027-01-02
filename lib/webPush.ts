@@ -51,7 +51,7 @@ function getWebPush() {
   }
 
   return {
-    sendNotification: async (subscription: webpush.PushSubscription, payload: string) => {
+    sendNotification: async (subscription: webpush.PushSubscription, payload: string, options: Pick<webpush.RequestOptions, 'TTL' | 'urgency'> = {}) => {
       if (!isPushEndpoint(subscription.endpoint)) throw new Error('Unknown push service');
 
       // timeout 옵션은 무응답 시간만 재므로, 조금씩 보내며 끌지 못하게 전체 시간도 제한한다.
@@ -59,7 +59,7 @@ function getWebPush() {
       const deadline = new Promise<never>((_, reject) => {
         timer = setTimeout(() => reject(new Error('Push service timed out')), SEND_TIMEOUT_MS);
       });
-      return Promise.race([webpush.sendNotification(subscription, payload, { timeout: SEND_TIMEOUT_MS }), deadline])
+      return Promise.race([webpush.sendNotification(subscription, payload, { ...options, timeout: SEND_TIMEOUT_MS }), deadline])
         .finally(() => clearTimeout(timer));
     },
   };

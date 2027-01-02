@@ -83,13 +83,22 @@ export function isNewRound(court: CourtRow, previousStatuses: Map<string, string
   return now.getTime() - parseKST(court.RCPTBGNDT).getTime() < NEW_ROUND_WINDOW_MS;
 }
 
+const SAME_ROUND_MS = 7 * 24 * 60 * 60 * 1000;
+
+function startsInSameRound(a: CourtRow, b: CourtRow): boolean {
+  if (!a.RCPTBGNDT || !b.RCPTBGNDT) return false;
+  return Math.abs(parseKST(a.RCPTBGNDT).getTime() - parseKST(b.RCPTBGNDT).getTime()) <= SAME_ROUND_MS;
+}
+
 /**
  * 같은 코트가 열렸거나, 같은 시설에 새 회차가 열렸는데 저장한 코트는 그 회차에 없으면(예약명이 바뀐 경우) 알린다.
- * 지난 회차는 새 회차가 열린 뒤에도 목록에 남으므로 접수 종료일로 구분한다.
+ * 지난 회차는 새 회차가 열린 뒤에도 목록에 남으므로 접수 기간으로 구분한다. 한 회차라도 코트마다 시작이나 종료가
+ * 며칠씩 다르므로, 접수 시작이 일주일 안이면 같은 회차로 본다.
  */
 export function alertCovers(saved: SavedCourt, opened: CourtRow, courts: CourtRow[], newRound: boolean): boolean {
   if (sameCourt(saved, opened)) return true;
   return newRound && sameFacility(saved, opened) && !courts.some(
-    (court) => sameCourt(saved, court) && (court.RCPTENDDT ?? '') >= (opened.RCPTENDDT ?? '')
+    (court) => sameCourt(saved, court) &&
+      ((court.RCPTENDDT ?? '') >= (opened.RCPTENDDT ?? '') || startsInSameRound(court, opened))
   );
 }

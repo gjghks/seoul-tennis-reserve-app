@@ -78,7 +78,13 @@ describe('alerts', () => {
   it('notifies about a renamed booking even while the previous round is still listed', () => {
     const outdoor = { ...saved, name: '12월계남테니스야외코트(주말 08시~18시)' };
     const dec = court('D', outdoor.name);
-    const jan = court('J', '1월계남테니스야외코트(평일 06시~08시,주말 08시~18시)', { SVCSTATNM: '접수중', RCPTENDDT: '2027-01-31 18:00:00.0' });
+    const jan = court('J', '1월계남테니스야외코트(평일 06시~08시,주말 08시~18시)', { SVCSTATNM: '접수중', RCPTBGNDT: '2026-12-25 10:00:00.0', RCPTENDDT: '2027-01-31 18:00:00.0' });
     expect(alertCovers(outdoor, jan, [dec, jan], true)).toBe(true);
+  });
+  it('같은 회차의 다른 코트는 접수 종료일이 달라도 알리지 않는다', () => {
+    const mine = { ...saved, name: '12월_월곡테니스장 1번 코트(주말)' };
+    const own = court('J1', '1월_월곡테니스장 1번 코트(주말)', { RCPTBGNDT: '2026-12-25 10:00:00.0', RCPTENDDT: '2027-01-30 18:00:00.0' });
+    const other = court('J2', '1월_월곡테니스장 2번 코트(평일)', { SVCSTATNM: '접수중', RCPTBGNDT: '2026-12-25 12:00:00.0', RCPTENDDT: '2027-01-31 18:00:00.0' });
+    expect(alertCovers(mine, other, [own, other], true)).toBe(false);
   });
 });
