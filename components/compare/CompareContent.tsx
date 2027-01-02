@@ -52,7 +52,7 @@ export default function CompareContent({ savedStats }: CompareContentProps) {
       <section className={themeClass('court-pattern-nb text-white py-6', 'court-pattern text-white py-6')}>
         <div className="container relative z-10">
           <nav className="mb-3">
-            <ol className="flex items-center gap-1.5 text-sm text-white/70">
+            <ol className="flex items-center gap-1.5 text-sm text-white/85">
               <li>
                 <Link href="/" className="hover:text-white transition-colors">홈</Link>
               </li>
@@ -66,7 +66,7 @@ export default function CompareContent({ savedStats }: CompareContentProps) {
           )}>
             서울시 구별 테니스장 비교
           </h1>
-          <p className={`mt-2 text-sm ${themeClass('text-white/80 font-medium', 'text-green-100')}`}>
+          <p className={`mt-2 text-sm ${themeClass('text-white/85 font-medium', 'text-white/85')}`}>
             어느 구에서 테니스 치기 가장 좋을까? 데이터로 비교해 보세요.
           </p>
 
@@ -75,19 +75,19 @@ export default function CompareContent({ savedStats }: CompareContentProps) {
               <div className={`text-2xl font-bold ${themeClass('text-[#facc15]', 'text-white')}`}>
                 {animTotalCourts}
               </div>
-              <div className="text-xs text-white/70">전체 시설</div>
+              <div className="text-xs text-white/85">전체 시설</div>
             </div>
             <div className={`px-4 py-2 rounded-lg ${themeClass('bg-black/20 border-2 border-white/30', 'bg-white/10 backdrop-blur-sm')} ${heroInView ? 'anim-fade-up' : 'opacity-0'}`} style={{ animationDelay: '80ms' }}>
               <div className={`text-2xl font-bold ${themeClass('text-[#facc15]', 'text-white')}`}>
                 {animTotalAvailable}
               </div>
-              <div className="text-xs text-white/70">예약 가능</div>
+              <div className="text-xs text-white/85">예약 가능</div>
             </div>
             <div className={`px-4 py-2 rounded-lg ${themeClass('bg-black/20 border-2 border-white/30', 'bg-white/10 backdrop-blur-sm')} ${heroInView ? 'anim-fade-up' : 'opacity-0'}`} style={{ animationDelay: '160ms' }}>
               <div className={`text-2xl font-bold ${themeClass('text-[#facc15]', 'text-white')}`}>
                 {animDistrictCount}
               </div>
-              <div className="text-xs text-white/70">운영 지역</div>
+              <div className="text-xs text-white/85">운영 지역</div>
             </div>
           </div>
           <p className="mt-3 inline-block px-2 py-1 rounded bg-black/50 text-xs font-medium text-white">{formatKSTStamp(stats.lastUpdated)} 기준</p>

@@ -56,7 +56,7 @@ function GuideUnavailable({ nameKo, district }: { nameKo: string; district: stri
       <section className="court-pattern text-white py-6">
         <div className="container relative z-10">
           <nav className="mb-3">
-            <ol className="flex items-center gap-1.5 text-sm text-white/70 flex-wrap">
+            <ol className="flex items-center gap-1.5 text-sm text-white/85 flex-wrap">
               <li>
                 <Link href="/" className="hover:text-white transition-colors">홈</Link>
               </li>

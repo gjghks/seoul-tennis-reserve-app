@@ -45,7 +45,7 @@ export default function GuideContent({ district, savedStats }: GuideContentProps
       <section className={themeClass('court-pattern-nb text-white py-6', 'court-pattern text-white py-6')}>
         <div className="container relative z-10">
           <nav className="mb-3">
-            <ol className="flex items-center gap-1.5 text-sm text-white/70 flex-wrap">
+            <ol className="flex items-center gap-1.5 text-sm text-white/85 flex-wrap">
               <li>
                 <Link href="/" className="hover:text-white transition-colors">홈</Link>
               </li>
@@ -63,7 +63,7 @@ export default function GuideContent({ district, savedStats }: GuideContentProps
           )}>
             {stat.nameKo} 테니스장 가이드
           </h1>
-          <p className={`mt-2 text-sm ${themeClass('text-white/80 font-medium', 'text-green-100')}`}>
+          <p className={`mt-2 text-sm ${themeClass('text-white/85 font-medium', 'text-white/85')}`}>
             {stat.nameKo} 공공 테니스장의 모든 정보를 한눈에
           </p>
         </div>

@@ -4,7 +4,7 @@ import useSWR from 'swr';
 import { useThemeClass } from '@/lib/cn';
 import { AnimatedWeatherIcon } from '@/components/icons/weather';
 import type { AirQualityData } from '@/lib/airQualityApi';
-import { resolveAirQualityGradeColor, isAirQualityBad, resolvePmColor, resolvePmColorNeo, resolvePmColorLight, resolveDustAlert, getDustAlertColor } from '@/lib/airQualityApi';
+import { resolveAirQualityGradeColor, isAirQualityBad, resolvePmColor, resolvePmColorNeo, resolveDustAlert, getDustAlertColor } from '@/lib/airQualityApi';
 import { useDustAlert, useKmaWeather, type KmaWeather } from './useWeatherData';
 
 interface WeatherBadgeProps {
@@ -119,9 +119,7 @@ export default function WeatherBadge({ nx, ny, isOutdoor = false, compact = fals
             <span className="text-sm leading-none">{airGradeColor!.icon}</span>
             <span>{airData!.grade}</span>
             {!dustAlert && airData!.pm25 !== null && (
-              <span className={themeClass(resolvePmColorNeo('pm25', airData!.pm25), resolvePmColorLight('pm25', airData!.pm25))}>
-                {airData!.pm25}
-              </span>
+              <span>{airData!.pm25}</span>
             )}
           </>
         )}

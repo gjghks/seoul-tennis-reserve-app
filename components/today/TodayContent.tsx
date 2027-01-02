@@ -83,7 +83,7 @@ export default function TodayContent({ courts: savedCourts, updatedAt: savedAt }
       <section className={themeClass('court-pattern-nb text-white py-6', 'court-pattern text-white py-6')}>
         <div className="container relative z-10">
           <nav className="mb-3">
-            <ol className="flex items-center gap-1.5 text-sm text-white/70">
+            <ol className="flex items-center gap-1.5 text-sm text-white/85">
               <li>
                 <Link href="/" className="hover:text-white transition-colors">
                   홈
@@ -101,7 +101,7 @@ export default function TodayContent({ courts: savedCourts, updatedAt: savedAt }
           >
             오늘 예약 가능한 테니스장
           </h1>
-          <p className={`mt-2 text-sm ${themeClass('text-white/80 font-medium', 'text-green-100')}`}>
+          <p className={`mt-2 text-sm ${themeClass('text-white/85 font-medium', 'text-white/85')}`}>
             지금 바로 예약할 수 있는 코트를 확인하세요.
           </p>
 
@@ -115,7 +115,7 @@ export default function TodayContent({ courts: savedCourts, updatedAt: savedAt }
               <div className={`text-2xl font-bold ${themeClass('text-[#facc15]', 'text-white')}`}>
                 {totalAvailable}
               </div>
-              <div className="text-xs text-white/70">예약 가능</div>
+              <div className="text-xs text-white/85">예약 가능</div>
             </div>
             <div
               className={`px-4 py-2 rounded-lg ${themeClass(
@@ -126,7 +126,7 @@ export default function TodayContent({ courts: savedCourts, updatedAt: savedAt }
               <div className={`text-2xl font-bold ${themeClass('text-[#93c5fd]', 'text-white')}`}>
                 {totalExternal}
               </div>
-              <div className="text-xs text-white/70">외부 예약</div>
+              <div className="text-xs text-white/85">외부 예약</div>
             </div>
             <div
               className={`px-4 py-2 rounded-lg ${themeClass(
@@ -137,7 +137,7 @@ export default function TodayContent({ courts: savedCourts, updatedAt: savedAt }
               <div className={`text-2xl font-bold ${themeClass('text-[#facc15]', 'text-white')}`}>
                 {totalDistricts}
               </div>
-              <div className="text-xs text-white/70">운영 지역</div>
+              <div className="text-xs text-white/85">운영 지역</div>
             </div>
             <div
               className={`px-4 py-2 rounded-lg ${themeClass(
@@ -148,7 +148,7 @@ export default function TodayContent({ courts: savedCourts, updatedAt: savedAt }
               <div className={`text-sm font-bold ${themeClass('text-white', 'text-white')}`}>
                 {dateStr}
               </div>
-              <div className="text-xs text-white/70">{timeStr} 기준</div>
+              <div className="text-xs text-white/85">{timeStr} 기준</div>
             </div>
           </div>
         </div>

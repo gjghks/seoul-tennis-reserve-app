@@ -63,6 +63,14 @@ function loadKakaoSdkFallback(): Promise<boolean> {
   });
 }
 
+const SITE = 'https://seoul-tennis.com';
+
+/** 카카오톡은 도메인이 있는 주소만 읽고 사진은 5MB까지 받는다. 공식 사진은 더 큰 것이 있어 사이트가 줄인 것을 보낸다. */
+function kakaoImageUrl(imageUrl?: string): string {
+  const url = new URL(imageUrl || '/opengraph-image', SITE);
+  return url.hostname === 'yeyak.seoul.go.kr' ? `${SITE}/_next/image?url=${encodeURIComponent(url.href)}&w=828&q=75` : url.href;
+}
+
 export default function KakaoShareButton({
   title,
   description,
@@ -83,7 +91,7 @@ export default function KakaoShareButton({
       content: {
         title,
         description,
-        imageUrl: imageUrl || 'https://seoul-tennis.com/opengraph-image',
+        imageUrl: kakaoImageUrl(imageUrl),
         link: { mobileWebUrl: shareUrl, webUrl: shareUrl },
       },
       buttons: [{

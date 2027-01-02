@@ -138,7 +138,7 @@ export default function HomeContent({ initialStats }: HomeContentProps) {
               <h1 className={`break-keep ${themeClass('text-2xl sm:text-2xl md:text-3xl font-black uppercase tracking-tight', 'text-2xl sm:text-2xl md:text-2xl font-bold')}`}>
                 {isNeoBrutalism ? '서울 공공 테니스장' : '서울시 공공 테니스장'}
               </h1>
-              <p className={`text-xs sm:text-sm hidden sm:block ${themeClass('text-white/80 font-medium', 'text-green-100')}`}>
+              <p className={`text-xs sm:text-sm hidden sm:block ${themeClass('text-white/85 font-medium', 'text-white/85')}`}>
                 예약 가능한 테니스장을 찾아보세요
               </p>
               {lastUpdated && (
@@ -146,7 +146,7 @@ export default function HomeContent({ initialStats }: HomeContentProps) {
                   timestamp={lastUpdated}
                   stale={stale}
                   className="mt-1"
-                  tone={themeClass('text-white/70', 'text-green-200/80')}
+                  tone="text-white/85"
                 />
               )}
             </div>
@@ -157,9 +157,9 @@ export default function HomeContent({ initialStats }: HomeContentProps) {
                   <div className={`font-bold whitespace-nowrap ${themeClass('text-[var(--nb-accent-text)]', '')}`}>
                     <span className="text-2xl sm:text-3xl md:text-4xl">{animAvailable}</span>
                     <span className="text-xs sm:text-base">곳</span>
-                    <span className="text-xs sm:text-base opacity-70"> · {animSlots}건</span>
+                    <span className="text-xs sm:text-base opacity-85"> · {animSlots}건</span>
                   </div>
-                  <div className={`text-[10px] sm:text-xs mt-0.5 sm:mt-1 ${themeClass('text-white/70 font-semibold uppercase', 'text-green-200')}`}>예약 가능</div>
+                  <div className={`text-[10px] sm:text-xs mt-0.5 sm:mt-1 ${themeClass('text-white/85 font-semibold uppercase', 'text-white/85')}`}>예약 가능</div>
                 </div>
                 <div className={themeClass('w-[2px] bg-white/30', 'w-px bg-green-400/30')} />
                 <div className="text-center">
@@ -167,7 +167,7 @@ export default function HomeContent({ initialStats }: HomeContentProps) {
                     <span className="text-2xl sm:text-3xl md:text-4xl">{animTotal}</span>
                     <span className="text-sm sm:text-base">곳</span>
                   </div>
-                  <div className={`text-[10px] sm:text-xs mt-0.5 sm:mt-1 ${themeClass('text-white/70 font-semibold uppercase', 'text-green-200')}`}>공공 테니스장</div>
+                  <div className={`text-[10px] sm:text-xs mt-0.5 sm:mt-1 ${themeClass('text-white/85 font-semibold uppercase', 'text-white/85')}`}>공공 테니스장</div>
                 </div>
               </div>
             )}

@@ -15,7 +15,7 @@ const MODE_META: Record<Mode, { label: string; icon: string }> = {
 const SEG_BASE =
   'min-h-[40px] px-2.5 inline-flex items-center justify-center gap-1 text-xs font-medium rounded-lg border transition-colors';
 const SEG_ON =
-  'bg-green-600 text-white border-green-600 dark:bg-green-500 dark:border-green-500';
+  'bg-green-600 text-white border-green-600 dark:bg-green-700 dark:border-green-700';
 const SEG_OFF =
   'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 dark:hover:bg-slate-700';
 

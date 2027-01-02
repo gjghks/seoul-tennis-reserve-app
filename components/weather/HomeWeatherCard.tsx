@@ -103,7 +103,7 @@ export default function HomeWeatherCard({ nx, ny }: HomeWeatherCardProps) {
     return (
       <div className={themeClass(
         'mt-3 bg-black/15 backdrop-blur-sm rounded-[5px] border border-white/20 px-3 py-2.5 min-h-[68px]',
-        'mt-3 bg-white/15 backdrop-blur-sm rounded-lg border border-white/20 px-3 py-2.5 min-h-[68px]'
+        'mt-3 bg-black/15 backdrop-blur-sm rounded-lg border border-white/20 px-3 py-2.5 min-h-[68px]'
       )}>
         <div className="h-5 w-48 rounded skeleton-light" />
         <div className="h-3 w-64 rounded skeleton-light mt-2" />
@@ -133,7 +133,7 @@ export default function HomeWeatherCard({ nx, ny }: HomeWeatherCardProps) {
   return (
     <div className={themeClass(
       'mt-3 bg-black/15 backdrop-blur-sm rounded-[5px] border border-white/20 px-3 py-2.5',
-      'mt-3 bg-white/15 backdrop-blur-sm rounded-lg border border-white/20 px-3 py-2.5'
+      'mt-3 bg-black/15 backdrop-blur-sm rounded-lg border border-white/20 px-3 py-2.5'
     )}>
       <div className="flex items-center gap-2.5">
         <AnimatedWeatherIcon sky={sky} rainfall={rainfall} size={20} />
@@ -146,20 +146,20 @@ export default function HomeWeatherCard({ nx, ny }: HomeWeatherCardProps) {
               {temp}°C
             </span>
             {sky && (
-              <span className="text-sm font-medium text-white/80">
+              <span className="text-sm font-medium text-white/90">
                 {sky}
               </span>
             )}
             {details.length > 0 && (
-              <span className="text-xs text-white/70">
+              <span className="text-xs text-white/85">
                 {details.join(' · ')}
               </span>
             )}
           </div>
           <div className="flex items-center gap-2 mt-0.5">
             <p className={themeClass(
-              'text-xs font-bold text-white/70',
-              'text-xs text-white/70'
+              'text-xs font-bold text-white/85',
+              'text-xs text-white/85'
             )}>
               {message}
             </p>
@@ -188,7 +188,7 @@ export default function HomeWeatherCard({ nx, ny }: HomeWeatherCardProps) {
             )}>
               <span className="text-sm leading-none">{airGradeColor.icon}</span>
               <div>
-                <span className="text-[10px] text-white/70 block leading-tight">미세먼지</span>
+                <span className="text-[10px] text-white/85 block leading-tight">미세먼지</span>
                 <span className={themeClass(
                   `text-xs font-black ${txt}`,
                   `text-xs font-semibold ${txt}`
@@ -213,17 +213,17 @@ export default function HomeWeatherCard({ nx, ny }: HomeWeatherCardProps) {
       {cw && (cw.sunrise || cw.uvIndex !== null) && (
         <div className="flex items-center gap-2 mt-1.5 flex-wrap">
           {cw.sunrise && cw.sunset && (
-            <span className="text-[11px] text-white/50">
+            <span className="text-[11px] text-white/80">
               🌅 {cw.sunrise} · 🌇 {cw.sunset}
             </span>
           )}
           {cw.uvIndex !== null && cw.uvIndex >= 3 && (
-            <span className="text-[11px] text-white/50">
+            <span className="text-[11px] text-white/80">
               {`☀️ 자외선 ${resolveUvLabel(cw.uvIndex)} (${cw.uvIndex})`}
             </span>
           )}
           {!isRainOrSnow && cw.pcpMsg && (
-            <span className="text-[11px] text-white/40">
+            <span className="text-[11px] text-white/80">
               {cw.pcpMsg}
             </span>
           )}

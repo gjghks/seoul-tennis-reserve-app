@@ -85,7 +85,7 @@ body {
 
 /* Tennis Court Pattern Background */
 .court-pattern {
-  background: linear-gradient(135deg, var(--court-green) 0%, var(--court-green-dark) 100%);
+  background: linear-gradient(135deg, #166534 0%, #14532D 100%);
   position: relative;
 }
 
@@ -669,7 +669,7 @@ html, body {
 }
 
 [data-theme="neo-brutalism"] .court-pattern-nb {
-  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+  background: linear-gradient(135deg, #166534 0%, #14532D 100%);
   position: relative;
   border-bottom: 3px solid #000;
 }
@@ -941,7 +941,7 @@ html, body {
 }
 
 [data-theme="neo-brutalism"][data-season="cherry-blossom"] .court-pattern-nb {
-  background: linear-gradient(135deg, #FF6B9D 0%, #E8599C 100%);
+  background: linear-gradient(135deg, #8F2A5C 0%, #731F49 100%);
 }
 
 [data-theme="neo-brutalism"][data-season="cherry-blossom"] .header-nb {
@@ -965,7 +965,7 @@ html, body {
 }
 
 [data-season="cherry-blossom"] .court-pattern {
-  background: linear-gradient(135deg, #E8599C 0%, #C74882 100%);
+  background: linear-gradient(135deg, #8F2A5C 0%, #731F49 100%);
 }
 
 [data-season="cherry-blossom"] .badge-available {
@@ -1078,7 +1078,7 @@ html, body {
 }
 
 [data-theme="neo-brutalism"][data-season="tennis-spring"] .court-pattern-nb {
-  background: linear-gradient(135deg, #7FB069 0%, #5D8A4B 100%);
+  background: linear-gradient(135deg, #365C29 0%, #2A4720 100%);
 }
 
 [data-theme="neo-brutalism"][data-season="tennis-spring"] .header-nb {
@@ -1102,7 +1102,7 @@ html, body {
 }
 
 [data-season="tennis-spring"] .court-pattern {
-  background: linear-gradient(135deg, #7FB069 0%, #5D8A4B 100%);
+  background: linear-gradient(135deg, #365C29 0%, #2A4720 100%);
 }
 
 [data-season="tennis-spring"] .badge-available {
@@ -1156,7 +1156,7 @@ html, body {
 }
 
 [data-theme="neo-brutalism"][data-season="tennis-autumn"] .court-pattern-nb {
-  background: linear-gradient(135deg, #D97706 0%, #92400E 100%);
+  background: linear-gradient(135deg, #78350F 0%, #5F2A0C 100%);
 }
 
 [data-theme="neo-brutalism"][data-season="tennis-autumn"] .header-nb {
@@ -1180,7 +1180,7 @@ html, body {
 }
 
 [data-season="tennis-autumn"] .court-pattern {
-  background: linear-gradient(135deg, #D97706 0%, #92400E 100%);
+  background: linear-gradient(135deg, #78350F 0%, #5F2A0C 100%);
 }
 
 [data-season="tennis-autumn"] .badge-available {
@@ -1285,7 +1285,7 @@ html, body {
 }
 
 [data-theme="neo-brutalism"][data-season="tennis-summer"] .court-pattern-nb {
-  background: linear-gradient(135deg, #0EA5E9 0%, #0369A1 100%);
+  background: linear-gradient(135deg, #075985 0%, #0C4A6E 100%);
 }
 
 [data-theme="neo-brutalism"][data-season="tennis-summer"] .header-nb {
@@ -1309,7 +1309,7 @@ html, body {
 }
 
 [data-season="tennis-summer"] .court-pattern {
-  background: linear-gradient(135deg, #38BDF8 0%, #0369A1 100%);
+  background: linear-gradient(135deg, #075985 0%, #0C4A6E 100%);
 }
 
 [data-season="tennis-summer"] .badge-available {

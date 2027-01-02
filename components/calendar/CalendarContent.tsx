@@ -42,20 +42,32 @@ function monthIndex(date?: string): number {
   return year * 12 + month - 1;
 }
 
-function isReceiptOpenOn(court: SeoulService, dateKey: string): boolean {
-  const begin = toKSTDateKey(court.RCPTBGNDT);
-  const end = receptionEndMs(court);
+interface Reception { begin: string | null; end: number }
+const receptions = new WeakMap<SeoulService, Reception>();
+
+/** 달력은 코트마다 한 달 치를 세므로 접수 기간은 한 번만 읽어 둔다. */
+function receptionOf(court: SeoulService): Reception {
+  let reception = receptions.get(court);
+  if (!reception) {
+    reception = { begin: toKSTDateKey(court.RCPTBGNDT), end: receptionEndMs(court) };
+    receptions.set(court, reception);
+  }
+  return reception;
+}
+
+function isReceiptOpenOn(court: SeoulService, dateKey: string, dayStart: number): boolean {
+  const { begin, end } = receptionOf(court);
   if (!begin || Number.isNaN(end)) return false;
   // 0시에 끝나는 접수는 그날 열려 있지 않다.
-  return dateKey >= begin && end > parseKST(dateKey).getTime();
+  return dateKey >= begin && end > dayStart;
 }
 
 /**
  * 그날 칸에 넣을 회차. 오늘은 지금 접수중인 것만, 다른 날은 접수 기간으로 센다.
  * 앞으로의 날짜에서 이미 접수가 끝난 회차는 뺀다. 저장되는 HTML은 오늘을 모르므로 today가 빈 문자열이다.
  */
-function isShownOn(court: SeoulService, dateKey: string, today: string): boolean {
-  if (!isReceiptOpenOn(court, dateKey)) return false;
+function isShownOn(court: SeoulService, dateKey: string, today: string, dayStart: number): boolean {
+  if (!isReceiptOpenOn(court, dateKey, dayStart)) return false;
   if (dateKey === today) return isCourtAccepting(court.SVCSTATNM);
   return dateKey < today || court.SVCSTATNM !== '접수종료';
 }
@@ -107,20 +119,22 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
     const days = getDaysInMonth(viewYear, viewMonth);
     for (let day = 1; day <= days; day++) {
       const dateKey = toDateKey(new Date(viewYear, viewMonth, day));
+      const dayStart = parseKST(dateKey).getTime();
       const isFuture = todayKey !== '' && dateKey > todayKey;
       const inPeriod = filteredCourts.filter((court) =>
-        isReceiptOpenOn(court, dateKey) && !(isFuture && court.SVCSTATNM === '접수종료'));
+        isReceiptOpenOn(court, dateKey, dayStart) && !(isFuture && court.SVCSTATNM === '접수종료'));
       for (const court of inPeriod) inMonth.add(court.SVCID);
       // 오늘 칸만 세는 기준이 다르므로 날짜끼리는 접수 기간으로 비교한다.
       if (inPeriod.length > peak.count) peak = { day, count: inPeriod.length };
-      map.set(dateKey, inPeriod.filter((court) => isShownOn(court, dateKey, todayKey)).length);
+      map.set(dateKey, inPeriod.filter((court) => isShownOn(court, dateKey, todayKey, dayStart)).length);
     }
     return { dateCourtMap: map, monthCount: inMonth.size, peakDayNum: peak.day };
   }, [filteredCourts, viewYear, viewMonth, todayKey]);
 
   const selectedDateCourts = useMemo(() => {
     if (!selectedDate) return [];
-    return filteredCourts.filter(c => isShownOn(c, selectedDate, todayKey));
+    const dayStart = parseKST(selectedDate).getTime();
+    return filteredCourts.filter(c => isShownOn(c, selectedDate, todayKey, dayStart));
   }, [filteredCourts, selectedDate, todayKey]);
 
   const externalCourts = useMemo(() => {
@@ -172,7 +186,11 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
     return DISTRICTS.filter(d => set.has(d.nameKo));
   }, [courts]);
 
-  const todayCount = filteredCourts.filter((court) => isShownOn(court, todayKey, todayKey)).length;
+  const todayCount = useMemo(() => {
+    if (!todayKey) return 0;
+    const dayStart = parseKST(todayKey).getTime();
+    return filteredCourts.filter((court) => isShownOn(court, todayKey, todayKey, dayStart)).length;
+  }, [filteredCourts, todayKey]);
   const animTodayCount = useCountUp(todayCount, true);
   const animMonthCount = useCountUp(monthCount, true);
   const animPeakDay = useCountUp(peakDayNum, true);
