@@ -64,7 +64,7 @@ function formatDistance(km: number): string {
 function formatRates(payYn: boolean, rates: number, timeRates: number, addRates: number, addTimeRates: number): string {
   if (!payYn) return '무료';
   if (rates === 0 && addRates > 0) return `${timeRates}분 무료 / +${addRates.toLocaleString('ko-KR')}원·${addTimeRates}분`;
-  if (rates === 0) return '유료 (요금 정보 없음)';
+  if (rates === 0 || timeRates === 0) return '유료 (요금 정보 없음)';
   return `${rates.toLocaleString('ko-KR')}원/${timeRates}분`;
 }
 
@@ -77,7 +77,7 @@ function formatParkingType(type: string): { label: string; color: string; colorN
     case '부설':
       return { label: '부설', color: 'bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-400', colorNeo: 'bg-gray-200 text-black border-black' };
     default:
-      return { label: type || '기타', color: 'bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-400', colorNeo: 'bg-gray-200 text-black border-black' };
+      return { label: '기타', color: 'bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-400', colorNeo: 'bg-gray-200 text-black border-black' };
   }
 }
 

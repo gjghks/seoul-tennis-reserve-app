@@ -6,6 +6,16 @@ import { useTheme } from '@/contexts/ThemeContext';
 
 type ProgressState = 'idle' | 'loading' | 'complete';
 
+/** 막대는 pathname이 바뀌어야 끝난다. 전화 링크나 검색 조건만 바꾸는 이동에는 띄우지 않는다. */
+function leavesPage(url: string | URL, pathname: string): boolean {
+  try {
+    const target = new URL(url, window.location.href);
+    return target.origin === window.location.origin && target.pathname !== pathname;
+  } catch {
+    return false;
+  }
+}
+
 export default function NavigationProgress() {
   const pathname = usePathname();
   const { isNeoBrutalism } = useTheme();
@@ -75,7 +85,7 @@ export default function NavigationProgress() {
     }
 
     const handlePopState = () => {
-      isPopStateRef.current = true;
+      isPopStateRef.current = window.location.pathname !== prevPathname.current;
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -87,11 +97,11 @@ export default function NavigationProgress() {
       if (!anchor) return;
 
       const href = anchor.getAttribute('href');
-      if (!href || href.startsWith('#') || href.startsWith('http') || href.startsWith('mailto:')) return;
+      if (!href) return;
       if (anchor.target === '_blank') return;
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 
-      if (href !== pathname) {
+      if (leavesPage(href, pathname)) {
         start();
       }
     };
@@ -99,7 +109,7 @@ export default function NavigationProgress() {
     const originalPushState = history.pushState.bind(history);
     history.pushState = function pushStateIntercepted(...args: Parameters<typeof history.pushState>) {
       const url = args[2];
-      if (url && String(url) !== pathname) {
+      if (url && leavesPage(url, pathname)) {
         setTimeout(start, 0);
       }
       return originalPushState(...args);

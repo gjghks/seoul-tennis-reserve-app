@@ -89,3 +89,10 @@ it('badge is hidden when nothing is known', () => {
   kma = air = alert = undefined;
   expect(render(<WeatherBadge nx={60} ny={127} district="중구" compact />).container).toBeEmptyDOMElement();
 });
+
+it('색이 있는 배지 안의 PM2.5 숫자는 배지의 검은 글자색을 그대로 쓴다', () => {
+  alert = undefined;
+  air = { grade: '나쁨', cai: 120, pm10: 60, pm25: 50 };
+  render(<WeatherBadge nx={60} ny={127} district="중구" />);
+  expect(screen.getByText(/PM2.5 50/).className).not.toContain('text-');
+});

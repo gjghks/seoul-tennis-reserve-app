@@ -1,15 +1,16 @@
 'use client';
 
-import { useState, useMemo, useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import PullToRefresh from 'react-simple-pull-to-refresh';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useThemeClass } from '@/lib/cn';
-import { DISTRICTS, KOREAN_TO_SLUG } from '@/lib/constants/districts';
+import { DISTRICTS, KOREAN_TO_SLUG, SLUG_TO_KOREAN } from '@/lib/constants/districts';
 import { isIndependentCourt } from '@/lib/data/independentCourts';
+import { useAddressState } from '@/lib/hooks/useAddressState';
 import { useFreshCourts } from '@/lib/hooks/useFreshCourts';
 import { useCountUp } from '@/lib/hooks/useCountUp';
 import type { SeoulService } from '@/lib/seoulApi';
-import { isCourtAccepting, getStatusLabel } from '@/lib/utils/courtStatus';
+import { isCourtAccepting, getStatusLabel, receptionClock } from '@/lib/utils/courtStatus';
 import Link from 'next/link';
 import { getKSTComponents, getKSTDateString, parseKST } from '@/lib/date';
 import { receptionEndMs } from '@/lib/receptionStatus';
@@ -97,12 +98,15 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
   // 저장된 HTML은 저장할 때의 달을 보여준다. 달이 바뀐 뒤에 열면 붙은 다음 이번 달로 바꾼다.
   const thisMonth = useSyncExternalStore(noSubscription, () => monthIndex(), () => monthIndex(updatedAt));
   // 달이나 날짜를 고르면 그 달에 머문다. 고르기 전(null)에는 이번 달을 따라간다.
-  const [chosenMonth, setChosenMonth] = useState<number | null>(null);
-  const shownMonth = chosenMonth ?? thisMonth;
+  const [chosen, setChosen] = useAddressState('date'); // YYYY-MM 또는 YYYY-MM-DD
+  const validChoice = chosen && /^\d{4}-(0[1-9]|1[0-2])(-\d{2})?$/.test(chosen) ? chosen : null;
+  const shownMonth = validChoice ? monthIndex(`${validChoice.slice(0, 7)}-01`) : thisMonth;
   const viewYear = Math.floor(shownMonth / 12);
   const viewMonth = shownMonth % 12;
-  const [selectedDate, setSelectedDate] = useState<string | null>(null);
-  const [selectedDistrict, setSelectedDistrict] = useState<string>('all');
+  const monthKey = (offset = 0) => toDateKey(new Date(viewYear, viewMonth + offset, 1)).slice(0, 7);
+  const selectedDate = validChoice?.length === 10 && toKSTDateKey(validChoice) ? validChoice : null;
+  const [districtSlug, setDistrictSlug] = useAddressState('district');
+  const selectedDistrict = SLUG_TO_KOREAN[districtSlug ?? ''] ?? 'all';
 
   const filteredCourts = useMemo(() => {
     if (selectedDistrict === 'all') return courts;
@@ -156,18 +160,15 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
   }, [externalCourts]);
 
   const goPrev = () => {
-    setChosenMonth(shownMonth - 1);
-    setSelectedDate(null);
+    setChosen(monthKey(-1));
   };
 
   const goNext = () => {
-    setChosenMonth(shownMonth + 1);
-    setSelectedDate(null);
+    setChosen(monthKey(1));
   };
 
   const goToday = () => {
-    setChosenMonth(monthIndex());
-    setSelectedDate(getKSTDateString());
+    setChosen(getKSTDateString());
   };
 
   const daysInMonth = getDaysInMonth(viewYear, viewMonth);
@@ -229,7 +230,7 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
           <select
             aria-label="지역 선택"
             value={selectedDistrict}
-            onChange={(e) => setSelectedDistrict(e.target.value)}
+            onChange={(e) => setDistrictSlug(KOREAN_TO_SLUG[e.target.value] ?? null)}
             className={`px-4 py-2 text-sm ${
               isNeoBrutalism
                 ? 'bg-white dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] font-bold text-black dark:text-slate-100'
@@ -341,10 +342,7 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
                   <button
                     key={dateKey}
                     type="button"
-                    onClick={() => {
-                      setChosenMonth(shownMonth);
-                      setSelectedDate(isSelected ? null : dateKey);
-                    }}
+                    onClick={() => setChosen(isSelected ? monthKey() : dateKey)}
                     className={`aspect-square flex flex-col items-center justify-center gap-0.5 text-sm transition-all relative ${
                       isSelected
                         ? isNeoBrutalism
@@ -485,7 +483,7 @@ export default function CalendarContent({ courts: savedCourts, updatedAt }: Cale
                           </span>
                         </div>
                         <div className={`flex items-center gap-3 mt-2 text-xs ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')}`}>
-                          <span>접수: {court.RCPTBGNDT?.slice(0, 10)} ~ {court.RCPTENDDT?.slice(0, 10)}</span>
+                          <span>접수: {court.RCPTBGNDT?.slice(0, 10)}{receptionClock(court.SVCID, court.RCPTBGNDT)} ~ {court.RCPTENDDT?.slice(0, 10)}{receptionClock(court.SVCID, court.RCPTENDDT)}</span>
                           <span>{court.PAYATNM}</span>
                         </div>
                       </Link>

@@ -30,6 +30,7 @@ const receive = (courts: SeoulService[], lastUpdated: string, extra: { partial?:
 const text = () => document.body.textContent ?? '';
 
 beforeEach(() => {
+  window.history.replaceState(null, '', '/');
   Object.assign(live, { data: undefined, courts: [], isLoading: false, error: undefined, lastUpdated: undefined, stale: false });
   vi.clearAllMocks();
   vi.useFakeTimers({ now: new Date('2027-01-01T03:00:00Z'), toFake: ['Date'] });
@@ -105,4 +106,31 @@ it.each([
   expect(text()).not.toContain('등록');
   fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
   expect(live.mutate).toHaveBeenCalledTimes(1);
+});
+
+it('코트를 보고 뒤로 와도 고른 필터가 남는다', () => {
+  const courts = [court('A'), court('B', '예약마감')];
+  const view = render(page(courts));
+  fireEvent.click(screen.getByRole('button', { name: /접수중만/ }));
+  fireEvent.click(screen.getByRole('button', { name: '인조잔디' }));
+  view.unmount();
+  const back = render(page(courts));
+  expect(text()).toContain('접수중만 ✓');
+  expect(text()).not.toContain('시설 B');
+  expect(screen.getByRole('button', { name: '인조잔디' }).className).toContain('bg-green-600');
+  fireEvent.click(screen.getByRole('button', { name: /접수중만/ }));
+  fireEvent.click(screen.getByRole('button', { name: '전체' }));
+  expect(window.location.search).toBe('');
+  back.unmount();
+});
+
+it('주소에 모르는 바닥 종류가 있으면 전체를 보여준다', () => {
+  window.history.replaceState(null, '', '/?surface=ice');
+  render(page());
+  expect(text()).toContain('시설 A');
+});
+
+it('지도에서 목록으로 내려가도 시설 이름이 위에 붙은 줄에 가리지 않는다', () => {
+  render(page());
+  expect(document.getElementById('place-group-시설 A')!.className).toMatch(/scroll-mt-/);
 });

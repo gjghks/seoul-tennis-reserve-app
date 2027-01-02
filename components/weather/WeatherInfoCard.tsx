@@ -10,7 +10,7 @@ import { AnimatedWeatherIcon } from '@/components/icons/weather';
 import type { AirQualityData } from '@/lib/airQualityApi';
 import { resolveAirQualityGradeColor, isAirQualityBad, resolvePmColor, resolvePmColorNeo, resolveDustAlert, getDustAlertColor } from '@/lib/airQualityApi';
 import type { LivingWeatherData } from '@/lib/livingWeatherApi';
-import { useDustAlert, useKmaWeather } from './useWeatherData';
+import { refreshEvery, useDustAlert, useKmaWeather } from './useWeatherData';
 
 interface WeatherInfoCardProps {
   nx: number;
@@ -103,33 +103,15 @@ export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, dis
   const { data, isLoading } = useKmaWeather(nx, ny);
 
   const airQualityUrl = district ? `/api/air-quality?district=${encodeURIComponent(district)}` : null;
-  const { data: airData } = useSWR<AirQualityData>(airQualityUrl, airFetcher, {
-    revalidateOnFocus: false,
-    revalidateOnReconnect: true,
-    refreshInterval: 30 * 60 * 1000,
-    dedupingInterval: 30 * 60 * 1000,
-    keepPreviousData: true,
-  });
+  const { data: airData } = useSWR<AirQualityData>(airQualityUrl, airFetcher, refreshEvery(30 * 60 * 1000));
 
   const officialAlert = useDustAlert();
 
   const cityDataUrl = (courtLat && courtLng) ? `/api/city-data?lat=${courtLat}&lng=${courtLng}&fields=weather` : null;
-  const { data: cityWeather, isLoading: isCityWeatherLoading } = useSWR<CityDataWeatherResponse>(cityDataUrl, cityDataFetcher, {
-    revalidateOnFocus: false,
-    revalidateOnReconnect: true,
-    refreshInterval: 10 * 60 * 1000,
-    dedupingInterval: 10 * 60 * 1000,
-    keepPreviousData: true,
-  });
+  const { data: cityWeather, isLoading: isCityWeatherLoading } = useSWR<CityDataWeatherResponse>(cityDataUrl, cityDataFetcher, refreshEvery(10 * 60 * 1000));
 
   const livingWeatherUrl = district ? `/api/living-weather?district=${encodeURIComponent(district)}` : null;
-  const { data: livingWeather } = useSWR<LivingWeatherData>(livingWeatherUrl, livingWeatherFetcher, {
-    revalidateOnFocus: false,
-    revalidateOnReconnect: true,
-    refreshInterval: 60 * 60 * 1000,
-    dedupingInterval: 60 * 60 * 1000,
-    keepPreviousData: true,
-  });
+  const { data: livingWeather } = useSWR<LivingWeatherData>(livingWeatherUrl, livingWeatherFetcher, refreshEvery(60 * 60 * 1000));
 
   // Resolve weather: primary (KMA) → city-data fallback
   const primaryOk = data != null && data.temperature !== null;

@@ -17,6 +17,8 @@ const CATEGORIES = [
   { value: 'other', label: '기타', emoji: '💬' },
 ] as const;
 
+const HISTORY_KEY = 'feedbackOpen';
+
 type CategoryValue = (typeof CATEGORIES)[number]['value'];
 
 export default function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
@@ -27,6 +29,7 @@ export default function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const modalRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
+  const pressedOutsideRef = useRef(false);
   const titleId = useId();
   const contentId = useId();
   const categoryId = useId();
@@ -39,7 +42,24 @@ export default function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
     setContent('');
     setIsSubmitting(false);
     onClose();
+    if (window.history.state?.[HISTORY_KEY]) window.history.back();
   }, [onClose]);
+
+  // 뒤로 가기가 페이지를 떠나지 않고 창만 닫도록 같은 주소를 방문 기록에 하나 더 쌓는다.
+  useEffect(() => {
+    if (!isOpen || window.history.state?.[HISTORY_KEY]) return;
+    window.history.pushState({ ...window.history.state, [HISTORY_KEY]: true }, '');
+  }, [isOpen]);
+
+  // 이때는 쓰던 글을 지우지 않는다.
+  useEffect(() => {
+    if (!isOpen) return;
+    const handlePopState = () => {
+      if (!window.history.state?.[HISTORY_KEY]) onClose();
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [isOpen, onClose]);
 
   useEffect(() => {
     if (isOpen) {
@@ -120,7 +140,9 @@ export default function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
       aria-modal="true"
       aria-labelledby={titleId}
       className="fixed inset-0 z-50 flex items-center justify-center p-4 pb-[calc(4.5rem+env(safe-area-inset-bottom))] sm:pb-4"
-      onClick={handleClose}
+      // 글을 끌어서 고르다 창 밖에서 떼어도 click은 여기로 온다. 밖에서 누르기 시작했을 때만 닫는다.
+      onPointerDown={(e) => { pressedOutsideRef.current = !modalRef.current?.contains(e.target as Node); }}
+      onClick={() => { if (pressedOutsideRef.current) handleClose(); }}
       onKeyDown={handleKeyDown}
     >
       <div className="absolute inset-0 bg-black/50" />

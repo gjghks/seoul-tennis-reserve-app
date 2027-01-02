@@ -5,10 +5,11 @@ import { Map as KakaoMap, MapMarker, CustomOverlayMap, ZoomControl } from 'react
 import Link from 'next/link';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useThemeClass } from '@/lib/cn';
+import { useAddressState } from '@/lib/hooks/useAddressState';
 import { useFreshCourts } from '@/lib/hooks/useFreshCourts';
 import { useKakaoLoaderWithHttps } from '@/lib/hooks/useKakaoLoaderWithHttps';
 import { isCourtAccepting, isCourtAvailable, getGroupStatusLabel, getStatusLabel } from '@/lib/utils/courtStatus';
-import { DISTRICTS, KOREAN_TO_SLUG } from '@/lib/constants/districts';
+import { DISTRICTS, KOREAN_TO_SLUG, SLUG_TO_KOREAN } from '@/lib/constants/districts';
 import type { SeoulService } from '@/lib/seoulApi';
 
 interface CourtGroup {
@@ -86,11 +87,16 @@ export default function MapDiscoveryContent({ courts: savedCourts, updatedAt }: 
   const themeClass = useThemeClass();
   const [, error] = useKakaoLoaderWithHttps();
 
-  const [selectedDistrict, setSelectedDistrict] = useState<string>('all');
   const [openedGroup, setSelectedGroup] = useState<CourtGroup | null>(null);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [map, setMap] = useState<kakao.maps.Map | null>(null);
   const [view, setView] = useState<MapView>(SEOUL_VIEW);
+  const showDistrict = (slug: string) => {
+    const bounds = computeMapBounds(courts.filter(c => c.AREANM === SLUG_TO_KOREAN[slug]));
+    if (bounds) setView(bounds);
+  };
+  const [districtSlug, setDistrictSlug] = useAddressState('district', showDistrict);
+  const selectedDistrict = SLUG_TO_KOREAN[districtSlug ?? ''] ?? 'all';
   const [locating, setLocating] = useState(false);
   const popupRef = useRef<HTMLDivElement>(null);
   const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -229,7 +235,7 @@ export default function MapDiscoveryContent({ courts: savedCourts, updatedAt }: 
           <button
             type="button"
             onClick={() => {
-              setSelectedDistrict('all');
+              setDistrictSlug(null);
               setSelectedGroup(null);
               setView({ ...SEOUL_VIEW });
             }}
@@ -252,10 +258,9 @@ export default function MapDiscoveryContent({ courts: savedCourts, updatedAt }: 
               key={d.slug}
               type="button"
               onClick={() => {
-                setSelectedDistrict(d.nameKo);
+                setDistrictSlug(d.slug);
                 setSelectedGroup(null);
-                const bounds = computeMapBounds(courts.filter(c => c.AREANM === d.nameKo));
-                if (bounds) setView(bounds);
+                showDistrict(d.slug);
               }}
               className={`shrink-0 px-3 py-1.5 text-xs font-bold transition-all ${
                 selectedDistrict === d.nameKo

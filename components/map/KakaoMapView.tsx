@@ -31,16 +31,18 @@ function getShortName(svcnm: string, placeName: string): string {
 interface KakaoMapViewProps {
   courts: SeoulService[];
   district: string;
-  focusPlaceName?: string | null;
+  /** 안내 창을 열 시설. 누를 때마다 새 객체를 넘긴다. */
+  focus?: { placeName: string } | null;
   onPlaceSelect?: (placeName: string) => void;
 }
 
-export default function KakaoMapView({ courts, district, focusPlaceName, onPlaceSelect }: KakaoMapViewProps) {
+export default function KakaoMapView({ courts, district, focus, onPlaceSelect }: KakaoMapViewProps) {
   const { isNeoBrutalism } = useTheme();
   const router = useRouter();
-  const [selectedGroup, setSelectedGroup] = useState<CourtGroup | null>(null);
+  const [openedGroup, setSelectedGroup] = useState<CourtGroup | null>(null);
   const [hoveredGroup, setHoveredGroup] = useState<CourtGroup | null>(null);
   const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [map, setMap] = useState<kakao.maps.Map | null>(null);
   const [mapCenter, setMapCenter] = useState<{ lat: number; lng: number } | null>(null);
 
   const [, error] = useKakaoLoaderWithHttps();
@@ -114,17 +116,28 @@ export default function KakaoMapView({ courts, district, focusPlaceName, onPlace
     return { initialCenter: center, initialLevel: level };
   }, [courtGroups]);
 
+  // 열어 둔 사이에 목록이나 필터가 바뀌면 같은 시설의 새 정보로 보여준다.
+  const selectedGroup = openedGroup && (courtGroups.find(g => g.key === openedGroup.key) ?? openedGroup);
+
+  // 이미 연 것은 목록이 새로 와도 다시 열지 않는다. 방문자가 닫았을 수 있다.
+  const handledFocusRef = useRef<typeof focus>(null);
   useEffect(() => {
-    if (!focusPlaceName || courtGroups.length === 0) return;
-    const target = courtGroups.find(g => g.placeName === focusPlaceName);
+    if (!focus || focus === handledFocusRef.current) return;
+    const target = courtGroups.find(g => g.placeName === focus.placeName);
     if (target) {
       const timer = window.setTimeout(() => {
+        handledFocusRef.current = focus;
         setSelectedGroup(target);
         setMapCenter({ lat: target.lat, lng: target.lng });
       }, 0);
       return () => window.clearTimeout(timer);
     }
-  }, [focusPlaceName, courtGroups]);
+  }, [focus, courtGroups]);
+
+  // 손으로 옮긴 것은 mapCenter에 남지 않으므로, 값이 같아도 누를 때마다 지도에 직접 적용한다.
+  useEffect(() => {
+    if (map && mapCenter) map.setCenter(new kakao.maps.LatLng(mapCenter.lat, mapCenter.lng));
+  }, [map, mapCenter]);
 
   const handleMarkerClick = useCallback((group: CourtGroup) => {
     if (hoverTimerRef.current) { clearTimeout(hoverTimerRef.current); hoverTimerRef.current = null; }
@@ -173,6 +186,7 @@ export default function KakaoMapView({ courts, district, focusPlaceName, onPlace
         center={mapCenter || initialCenter}
         style={{ width: '100%', height: '400px' }}
         level={initialLevel}
+        onCreate={setMap}
         onClick={() => {
           if (hoverTimerRef.current) { clearTimeout(hoverTimerRef.current); hoverTimerRef.current = null; }
           setSelectedGroup(null);

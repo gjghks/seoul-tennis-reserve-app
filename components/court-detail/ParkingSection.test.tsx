@@ -31,3 +31,11 @@ it('무료와 요금이 있는 주차장은 그대로 보여준다', () => {
   expect(screen.getByText('3,000원/30분')).toBeTruthy();
   expect(screen.getByText('30분 무료 / +500원·10분')).toBeTruthy();
 });
+
+it('요금의 시간 단위를 모르면 0분이라고 하지 않고, 모르는 주차장 종류는 기타로 적는다', () => {
+  swr.data = { area: '', areaCode: '', parking: [{ ...lot('뚝섬1주차장', true, 1000, 200), type: 'BP', timeRates: 0 }] };
+  open();
+  expect(screen.getByText('유료 (요금 정보 없음)')).toBeTruthy();
+  expect(screen.getByText('기타')).toBeTruthy();
+  expect(document.body.textContent).not.toMatch(/0분|BP/);
+});

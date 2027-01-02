@@ -7,7 +7,7 @@ import Image from 'next/image';
 import { SeoulService } from '@/lib/seoulApi';
 import { District } from '@/lib/constants/districts';
 import { useTheme } from '@/contexts/ThemeContext';
-import { isCourtAvailable, getReservationButtonLabel, getStatusLabel, hasTodayOnlyStatus } from '@/lib/utils/courtStatus';
+import { isCourtAvailable, getReservationButtonLabel, getStatusLabel, hasTodayOnlyStatus, receptionClock } from '@/lib/utils/courtStatus';
 import { isIndependentCourt } from '@/lib/data/independentCourts';
 import FavoriteButton from '@/components/favorite/FavoriteButton';
 import ShareButton from '@/components/ui/ShareButton';
@@ -27,45 +27,54 @@ import WeatherInfoCard from '@/components/weather/WeatherInfoCard';
 import { useRecentCourts } from '@/lib/hooks/useRecentCourts';
 import SimilarCourts from '@/components/court-detail/SimilarCourts';
 import type { SimilarCourt } from '@/lib/utils/similarCourts';
+import { retryImport } from '@/lib/utils/retryImport';
 import { renderPhoneLinks } from '@/lib/utils/phoneLink';
 import CourtAlertButton from '@/components/alert/CourtAlertButton';
 import ReservationNotice from '@/components/reservation/ReservationNotice';
+import { useFreshCourts } from '@/lib/hooks/useFreshCourts';
 import { useOfficialStatus } from '@/lib/hooks/useOfficialStatus';
 import { useReservationTip } from '@/lib/hooks/useReservationTip';
 import { formatKST, getKSTComponents } from '@/lib/date';
 
-const KakaoShareButton = dynamic(() => import('@/components/ui/KakaoShareButton'), {
+const KakaoShareButton = dynamic(() => retryImport(() => import('@/components/ui/KakaoShareButton'), { optional: true }), {
   ssr: false,
 });
 
-const DetailContent = dynamic(() => import('@/components/court-detail/DetailContent'), {
+const DetailContent = dynamic(() => retryImport(() => import('@/components/court-detail/DetailContent')), {
   loading: () => <div className="skeleton h-64 !rounded-xl" />,
   ssr: false
 });
 
-const CourtDetailMap = dynamic(() => import('@/components/court-detail/CourtDetailMap'), {
+const CourtDetailMap = dynamic(() => retryImport(() => import('@/components/court-detail/CourtDetailMap'), { optional: true }), {
   loading: () => <div className="skeleton h-[200px] !rounded-xl" />,
   ssr: false,
 });
 
-const ParkingSection = dynamic(() => import('@/components/court-detail/ParkingSection'), {
+const ParkingSection = dynamic(() => retryImport(() => import('@/components/court-detail/ParkingSection'), { optional: true }), {
   ssr: false,
 });
 
-const CongestionBadge = dynamic(() => import('@/components/city-data/CongestionBadge'), {
+const CongestionBadge = dynamic(() => retryImport(() => import('@/components/city-data/CongestionBadge'), { optional: true }), {
   ssr: false,
 });
 
 interface CourtDetailClientProps {
   court: SeoulService;
+  /** court를 받은 시각 */
+  savedAt: string;
   district: District;
   districtSlug: string;
   similarCourts: SimilarCourt[];
   openDates?: OpenDatesInfo | null;
 }
 
-export default function CourtDetailClient({ court: savedCourt, district, districtSlug, similarCourts, openDates }: CourtDetailClientProps) {
-  const { court, checkedAt } = useOfficialStatus(savedCourt);
+export default function CourtDetailClient({ court: savedCourt, savedAt, district, districtSlug, similarCourts, openDates }: CourtDetailClientProps) {
+  // 열어 둔 사이에 바뀐 상태를 따라간다. 목록에는 상세 본문이 없어 상태만 쓴다.
+  const { courts: freshCourts } = useFreshCourts([savedCourt], savedAt);
+  const freshStatus = freshCourts.find((c) => c.SVCID === savedCourt.SVCID)?.SVCSTATNM ?? savedCourt.SVCSTATNM;
+  const { court, checkedAt } = useOfficialStatus(
+    freshStatus === savedCourt.SVCSTATNM ? savedCourt : { ...savedCourt, SVCSTATNM: freshStatus }
+  );
   const { isNeoBrutalism } = useTheme();
   const themeClass = useThemeClass();
   const { addRecentCourt } = useRecentCourts();
@@ -478,7 +487,7 @@ export default function CourtDetailClient({ court: savedCourt, district, distric
               <h3 className="font-bold text-green-800 dark:text-green-300">접수 기간</h3>
             </div>
             <p className="text-green-700 dark:text-green-300 font-medium">
-              {formatDate(court.RCPTBGNDT)} ~ {formatDate(court.RCPTENDDT)}
+              {formatDate(court.RCPTBGNDT)}{receptionClock(court.SVCID, court.RCPTBGNDT)} ~ {formatDate(court.RCPTENDDT)}{receptionClock(court.SVCID, court.RCPTENDDT)}
             </p>
           </div>
         )}

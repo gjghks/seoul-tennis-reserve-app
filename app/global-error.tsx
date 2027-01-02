@@ -1,9 +1,12 @@
 'use client';
 
+import { retryPage } from '@/lib/utils/retryImport';
+
 // Root error boundary: catches throws in the root layout / providers, where the
 // normal app chrome + theme context are unavailable. Renders its own <html>/<body>
 // with inline styles so it never depends on Tailwind/theme providers.
 export default function GlobalError({
+  error,
   reset,
 }: {
   error: Error & { digest?: string };
@@ -59,7 +62,7 @@ export default function GlobalError({
           </p>
           <button
             type="button"
-            onClick={() => reset()}
+            onClick={() => retryPage(error, reset)}
             style={{
               background: '#22c55e',
               color: '#000',

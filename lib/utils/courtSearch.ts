@@ -350,3 +350,19 @@ export const rankCourtsByQuery = <T extends SearchableCourt>(
 
   return ranked.slice(0, limit).map((item) => item.court);
 };
+
+/** 순위가 높은 코트부터 limit개를 고른다. 회차가 많은 한 시설이 자리를 다 차지하지 않도록 시설마다 둘씩 먼저 넣는다. */
+export const pickAcrossPlaces = <T extends SearchableCourt>(ranked: T[], limit: number): T[] => {
+  if (ranked.length <= limit) return ranked;
+
+  const perPlace = new Map<string, number>();
+  const first: T[] = [];
+  const rest: T[] = [];
+  for (const court of ranked) {
+    const place = `${court.AREANM}|${court.PLACENM}`;
+    const count = perPlace.get(place) ?? 0;
+    perPlace.set(place, count + 1);
+    (count < 2 ? first : rest).push(court);
+  }
+  return [...first, ...rest].slice(0, limit);
+};

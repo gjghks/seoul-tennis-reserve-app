@@ -7,11 +7,13 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { useThemeClass } from '@/lib/cn';
 import { KOREAN_TO_SLUG } from '@/lib/constants/districts';
 import { isCourtAvailable, getStatusLabel } from '@/lib/utils/courtStatus';
-import { rankCourtsByQuery } from '@/lib/utils/courtSearch';
+import { pickAcrossPlaces, rankCourtsByQuery } from '@/lib/utils/courtSearch';
 import { splitHighlightSegments } from '@/lib/utils/searchHighlight';
 import { buildSearchTelemetry, trackSearchEvent } from '@/lib/utils/searchAnalytics';
 import { getSearchExperiment } from '@/lib/utils/searchExperiment';
 import { useRecentSearches } from '@/lib/hooks/useRecentSearches';
+
+const MAX_RESULTS = 8;
 
 function renderHighlightedText(text: string, query: string, highlightClass: string) {
   const segments = splitHighlightSegments(text, query);
@@ -75,7 +77,7 @@ export default function CourtSearch() {
     };
   }, []);
 
-  const filteredCourts = useMemo(() => {
+  const matchedCourts = useMemo(() => {
     if (searchExperiment.variant === 'legacy') {
       if (!debouncedQuery) {
         return [];
@@ -89,17 +91,19 @@ export default function CourtSearch() {
           const placeName = court.PLACENM?.toLowerCase() || '';
 
           return courtName.includes(keyword) || placeName.includes(keyword);
-        })
-        .slice(0, 8);
+        });
     }
 
     return rankCourtsByQuery(courts, debouncedQuery, {
-      limit: 8,
       includeDistrict: true,
       isAvailable: (court) => isCourtAvailable(court.SVCSTATNM),
       profile: searchExperiment.rankingProfile,
     });
   }, [courts, debouncedQuery, searchExperiment]);
+  const filteredCourts = useMemo(() => pickAcrossPlaces(matchedCourts, MAX_RESULTS), [matchedCourts]);
+  const resultCount = matchedCourts.length > filteredCourts.length
+    ? `검색 결과 ${matchedCourts.length}개 중 ${filteredCourts.length}개`
+    : `${filteredCourts.length}개의 검색 결과`;
 
   const hasQuery = debouncedQuery.length > 0;
   const showRecent = isOpen && query.trim().length === 0 && searches.length > 0;
@@ -214,11 +218,18 @@ export default function CourtSearch() {
       : undefined;
 
   return (
-    <div ref={wrapperRef} className="relative mt-4 sm:mt-5 max-w-2xl">
+    <div
+      ref={wrapperRef}
+      className="relative mt-4 sm:mt-5 max-w-2xl"
+      onBlur={(event) => {
+        // Safari는 결과를 누를 때 relatedTarget이 null이다. 그때 닫으면 고른 결과를 잃는다.
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setIsOpen(false);
+      }}
+    >
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {showResults && (listState !== 'ready'
           ? listMessage
-          : filteredCourts.length === 0 ? `검색 결과 없음${data?.partial ? '. 빠진 코트가 있을 수 있습니다' : ''}` : `${filteredCourts.length}개의 검색 결과`)}
+          : filteredCourts.length === 0 ? `검색 결과 없음${data?.partial ? '. 빠진 코트가 있을 수 있습니다' : ''}` : resultCount)}
       </div>
 
       <div
@@ -335,7 +346,7 @@ export default function CourtSearch() {
           ) : showResults ? (
             <>
               <div className={themeClass('px-4 py-2 border-b-[3px] border-black/15 bg-gray-50/50 dark:bg-slate-900 text-xs font-bold text-black/60 dark:text-slate-400', 'px-4 py-2 border-b border-gray-100 dark:border-slate-700 bg-gray-50 dark:bg-slate-900 text-xs font-medium text-gray-500 dark:text-slate-400')}>
-                {filteredCourts.length}개의 검색 결과
+                {resultCount}
               </div>
               {filteredCourts.map((court, index) => {
                 const available = isCourtAvailable(court.SVCSTATNM);

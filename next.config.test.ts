@@ -63,3 +63,12 @@ describe('next.config Content-Security-Policy', () => {
     expect((await connectSrc('/tournaments/share/:path*')).filter((h) => h.includes('google'))).toEqual([]);
   });
 });
+
+it('연결이 돌아와도 페이지를 스스로 새로 불러오지 않는다 (쓰던 글이 지워진다)', async () => {
+  vi.resetModules();
+  const init = vi.fn((options: { reloadOnOnline?: boolean }) => { void options; return (config: NextConfig) => config; });
+  vi.doMock('@serwist/next', () => ({ default: init }));
+  await import('./next.config');
+  vi.doUnmock('@serwist/next');
+  expect(init.mock.calls[0][0].reloadOnOnline).toBe(false);
+});

@@ -17,6 +17,7 @@ import FacilityTags from '@/components/ui/FacilityTags';
 import { extractFacilityTags } from '@/lib/utils/facilityTags';
 import { convertToWeatherGrid } from '@/lib/utils/weatherGrid';
 import MapPlaceholder from '@/components/map/MapPlaceholder';
+import { retryImport } from '@/lib/utils/retryImport';
 import WeatherBadge from '@/components/weather/WeatherBadge';
 import { isCourtAvailable, isCourtAccepting, sortByAvailability, isExternalReservation, getStatusLabel, getGroupStatusLabel } from '@/lib/utils/courtStatus';
 import { findEnrichment, getEnrichmentCoordinates, getMapPOIName } from '@/lib/data/facilityEnrichment';
@@ -28,6 +29,7 @@ import MapAppSelector from '@/components/ui/MapAppSelector';
 import { cleanCourtNameForMap } from '@/lib/utils/mapNavigation';
 import type { MapDestination } from '@/lib/utils/mapNavigation';
 import { createStoredChoice } from '@/lib/utils/storedChoice';
+import { useAddressState } from '@/lib/hooks/useAddressState';
 
 const SURFACE_FILTER_OPTIONS: Array<{ value: SurfaceCategory | 'all'; label: string }> = [
   { value: 'all', label: '전체' },
@@ -55,7 +57,7 @@ function getCourtCoords(court: SeoulService): { lat: number; lng: number } | nul
 }
 
 const KakaoMapView = dynamic(
-  () => import('@/components/map/KakaoMapView'),
+  () => retryImport(() => import('@/components/map/KakaoMapView'), { optional: true }),
   {
     ssr: false,
     // 목록 보기를 골라 둔 사람에게는 저장된 HTML의 지도 자리를 처음부터 숨긴다(app/layout.tsx).
@@ -90,9 +92,12 @@ export default function DistrictContent({
   const lastUpdated = useSyncExternalStore(noSubscription, () => updatedAt, () => undefined);
   const { handleReservationClick } = useReservationTip();
   const viewMode = storedViewMode.useValue();
-  const [showAvailableOnly, setShowAvailableOnly] = useState(false);
-  const [surfaceFilter, setSurfaceFilter] = useState<SurfaceCategory | 'all'>('all');
-  const [focusPlaceName, setFocusPlaceName] = useState<string | null>(null);
+  const [openOnly, setOpenOnly] = useAddressState('open');
+  const showAvailableOnly = openOnly === '1';
+  const [surface, setSurface] = useAddressState('surface');
+  const surfaceFilter = SURFACE_FILTER_OPTIONS.find(opt => opt.value === surface)?.value ?? 'all';
+  // 누를 때마다 새 객체를 만들어, 같은 시설을 다시 눌러도 지도가 안내 창을 연다.
+  const [mapFocus, setMapFocus] = useState<{ placeName: string } | null>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const [navDestination, setNavDestination] = useState<MapDestination | null>(null);
 
@@ -101,7 +106,7 @@ export default function DistrictContent({
   };
 
   const handlePlaceClick = (placeName: string) => {
-    setFocusPlaceName(placeName);
+    setMapFocus({ placeName });
     storedViewMode.set('map');
     setTimeout(() => {
       mapContainerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -217,8 +222,8 @@ export default function DistrictContent({
           action: {
             label: '필터 해제',
             run: () => {
-              setShowAvailableOnly(false);
-              setSurfaceFilter('all');
+              setOpenOnly(null);
+              setSurface(null);
             },
           },
         };
@@ -288,7 +293,7 @@ export default function DistrictContent({
               </button>
               <button
                 type="button"
-                onClick={() => setShowAvailableOnly(prev => !prev)}
+                onClick={() => setOpenOnly(showAvailableOnly ? null : '1')}
                 className={showAvailableOnly
                   ? themeClass(
                       'h-8 rounded-lg border-2 border-black bg-[#a3e635] px-2.5 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none',
@@ -312,7 +317,7 @@ export default function DistrictContent({
                   <button
                     key={opt.value}
                     type="button"
-                    onClick={() => setSurfaceFilter(opt.value)}
+                    onClick={() => setSurface(opt.value === 'all' ? null : opt.value)}
                     className={isActive
                       ? themeClass(
                           'h-7 rounded-full border-2 border-black bg-[#facc15] px-3 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] transition-all whitespace-nowrap',
@@ -357,7 +362,7 @@ export default function DistrictContent({
 
       {viewMode === 'map' && !loading && filteredCourts.length > 0 && (
         <div ref={mapContainerRef} className="container mb-4">
-          <KakaoMapView courts={mapCourts} district={district} focusPlaceName={focusPlaceName} onPlaceSelect={handleMapPlaceSelect} />
+          <KakaoMapView courts={mapCourts} district={district} focus={mapFocus} onPlaceSelect={handleMapPlaceSelect} />
         </div>
       )}
 
@@ -467,7 +472,7 @@ export default function DistrictContent({
             {groupedCourts.map(([placeName, placeCourts]) => {
               const placeAvailable = placeCourts.filter(c => isCourtAccepting(c.SVCSTATNM)).length;
               return (
-                <div key={placeName} id={`place-group-${placeName}`}>
+                <div key={placeName} id={`place-group-${placeName}`} className="scroll-mt-44 sm:scroll-mt-40">
                   <button
                     type="button"
                     onClick={() => handlePlaceClick(placeName)}

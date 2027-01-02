@@ -27,7 +27,10 @@ export function ModeProvider({ children }: { children: ReactNode }) {
   const syncedRef = useRef(false);
 
   useEffect(() => {
-    const stored = localStorage.getItem(MODE_KEY);
+    let stored: string | null = null;
+    try {
+      stored = localStorage.getItem(MODE_KEY);
+    } catch { /* 저장소 차단 */ }
     const initial = isValidMode(stored) ? stored : DEFAULT_MODE;
     // notFound() 페이지에서는 인라인 스크립트가 실행되지 않으므로 여기서도 적용한다.
     applyMode(resolveDark(initial), initial);
@@ -62,7 +65,9 @@ export function ModeProvider({ children }: { children: ReactNode }) {
   }, [mode]);
 
   const setMode = useCallback((m: Mode) => {
-    localStorage.setItem(MODE_KEY, m);
+    try {
+      localStorage.setItem(MODE_KEY, m);
+    } catch { /* 저장소 차단 */ }
     setModeState(m);
   }, []);
 

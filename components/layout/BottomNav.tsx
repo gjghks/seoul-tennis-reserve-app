@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useThemeClass } from '@/lib/cn';
@@ -59,6 +59,15 @@ export default function BottomNav() {
   const handleMoreClose = useCallback(() => {
     setIsMoreOpen(false);
   }, []);
+
+  // 뒤로 가기로 페이지가 바뀌어도 닫는다.
+  const prevPathname = useRef(pathname);
+  useEffect(() => {
+    if (prevPathname.current !== pathname) {
+      requestAnimationFrame(() => setIsMoreOpen(false));
+      prevPathname.current = pathname;
+    }
+  }, [pathname]);
 
   const isCourtDetail = /^\/[^/]+-gu\/.+/.test(pathname);
   if (isCourtDetail) return null;

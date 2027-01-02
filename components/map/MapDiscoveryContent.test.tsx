@@ -60,6 +60,7 @@ const court = (id: string, district: string, lat: string) => ({
 const page = <MapDiscoveryContent courts={[court('A', '강서구', '37.55'), court('B', '관악구', '37.47')]} updatedAt="2026-12-31T14:00:00.000Z" />;
 
 beforeEach(() => {
+  window.history.replaceState(null, '', '/');
   finishLoading = undefined;
   addListener.mockClear();
   vi.stubEnv('NEXT_PUBLIC_KAKAO_MAP_KEY', 'test');
@@ -174,4 +175,14 @@ it('창을 닫지 않고 다른 표시를 눌러도 이전 창을 다시 쓰지 
   tapMarker(1);
   expect(overlay()).toHaveTextContent('관악구');
   expect(overlay()).not.toBe(first);
+});
+
+it('코트를 보고 뒤로 와도 고른 구가 그대로 보인다', () => {
+  const first = render(page);
+  press('강서');
+  const chosen = view();
+  first.unmount();
+  render(page);
+  expect(view()).toEqual(chosen);
+  expect(screen.getByText(/전체 1개/)).toBeInTheDocument();
 });

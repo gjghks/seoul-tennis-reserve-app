@@ -24,7 +24,10 @@ export default function VisitorCounter() {
   const [counts, setCounts] = useState<VisitCounts | null>(null);
 
   useEffect(() => {
-    const alreadyVisited = sessionStorage.getItem(SESSION_KEY);
+    let alreadyVisited: string | null = null;
+    try {
+      alreadyVisited = sessionStorage.getItem(SESSION_KEY);
+    } catch { /* 저장소 차단: 처음 온 것으로 본다 */ }
 
     if (alreadyVisited) {
       (async () => {

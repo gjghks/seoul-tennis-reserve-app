@@ -1,6 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { retryImport } from '@/lib/utils/retryImport';
 import PullToRefresh from 'react-simple-pull-to-refresh';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -21,47 +22,47 @@ import SeasonBanner from '@/components/seasonal/SeasonBanner';
 const SEOUL_WEATHER_GRID = convertToWeatherGrid(126.978, 37.5665);
 
 const FavoriteCourtSection = dynamic(
-  () => import('@/components/favorite/FavoriteCourtSection'),
+  () => retryImport(() => import('@/components/favorite/FavoriteCourtSection'), { optional: true }),
   { ssr: false, loading: () => <div className="h-24" /> }
 );
 
 const RecordsPromoCard = dynamic(
-  () => import('@/components/home/RecordsPromoCard'),
+  () => retryImport(() => import('@/components/home/RecordsPromoCard'), { optional: true }),
   { ssr: false, loading: () => <div className="h-16" /> }
 );
 
 const MatchingPromoCard = dynamic(
-  () => import('@/components/home/MatchingPromoCard'),
+  () => retryImport(() => import('@/components/home/MatchingPromoCard'), { optional: true }),
   { ssr: false, loading: () => <div className="h-16" /> }
 );
 
 const LadderPromoCard = dynamic(
-  () => import('@/components/home/LadderPromoCard'),
+  () => retryImport(() => import('@/components/home/LadderPromoCard'), { optional: true }),
   { ssr: false, loading: () => <div className="h-16" /> }
 );
 
 const TransferPromoCard = dynamic(
-  () => import('@/components/home/TransferPromoCard'),
+  () => retryImport(() => import('@/components/home/TransferPromoCard'), { optional: true }),
   { ssr: false, loading: () => <div className="h-16" /> }
 );
 
 const TournamentPromoCard = dynamic(
-  () => import('@/components/home/TournamentPromoCard'),
+  () => retryImport(() => import('@/components/home/TournamentPromoCard'), { optional: true }),
   { ssr: false, loading: () => <div className="h-16" /> }
 );
 
 const PopularCourts = dynamic(
-  () => import('@/components/home/PopularCourts'),
+  () => retryImport(() => import('@/components/home/PopularCourts'), { optional: true }),
   { ssr: false, loading: () => <div className="container"><div className="min-h-[460px] skeleton rounded-xl" /></div> }
 );
 
 const DiscoveryCards = dynamic(
-  () => import('@/components/home/DiscoveryCards'),
+  () => retryImport(() => import('@/components/home/DiscoveryCards'), { optional: true }),
   { ssr: false, loading: () => <div className="container"><div className="h-32 skeleton rounded-xl" /></div> }
 );
 
 const InstallPrompt = dynamic(
-  () => import('@/components/pwa/InstallPrompt'),
+  () => retryImport(() => import('@/components/pwa/InstallPrompt'), { optional: true }),
   { ssr: false }
 );
 

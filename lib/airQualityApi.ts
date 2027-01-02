@@ -120,13 +120,13 @@ export function resolvePmColorNeo(type: 'pm25' | 'pm10', value: number): string 
   if (type === 'pm25') {
     if (value <= 15) return 'text-[#3b82f6]';
     if (value <= 35) return 'text-[#16a34a]';
-    if (value <= 75) return 'text-[#ea580c]';
-    return 'text-[#dc2626]';
+    if (value <= 75) return 'text-[#c2410c] dark:text-orange-400';
+    return 'text-[#dc2626] dark:text-red-400';
   }
   if (value <= 30) return 'text-[#3b82f6]';
   if (value <= 80) return 'text-[#16a34a]';
-  if (value <= 150) return 'text-[#ea580c]';
-  return 'text-[#dc2626]';
+  if (value <= 150) return 'text-[#c2410c] dark:text-orange-400';
+  return 'text-[#dc2626] dark:text-red-400';
 }
 
 export function isAirQualityBad(grade: string): boolean {

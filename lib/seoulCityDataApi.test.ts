@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { extractCongestion, extractWeather, type CityData } from './seoulCityDataApi';
+import { extractCongestion, extractParking, extractWeather, type CityData } from './seoulCityDataApi';
 
 const extract = (weather: object) => extractWeather({ WEATHER_STTS: [weather] } as unknown as CityData);
 
@@ -69,4 +69,13 @@ it('does not pass on a crowd level counted more than two hours ago', () => {
   const at = (PPLTN_TIME: string) => extractCongestion({ LIVE_PPLTN_STTS: [{ AREA_CONGEST_LVL: '붐빔', PPLTN_TIME }] } as unknown as CityData);
   expect(at('2027-01-01 10:00')?.level).toBe('붐빔');
   expect(at('2027-01-01 09:55')).toBeNull();
+});
+
+it('lists a car park once when the feed repeats it without its time unit', () => {
+  const lot = (PRK_NM: string, TIME_RATES: string, ADDRESS: string) => ({
+    PRK_NM, PRK_TYPE: 'BP', CPCTY: '50', PAY_YN: 'Y', RATES: '1000', TIME_RATES, ADD_RATES: '200', ADD_TIME_RATES: '10', ADDRESS, LAT: '37.53', LNG: '127.07',
+  });
+  const rows = [lot('뚝섬1주차장', '0', '자양동 1'), lot('뚝섬2주차장', '30', '자양동 2'), lot('뚝섬1주차장', '30', '강변북로 1'), lot('뚝섬2주차장', '0', '강변북로 2')];
+  const parking = extractParking({ PRK_STTS: rows } as unknown as CityData);
+  expect(parking.map((p) => [p.name, p.rates, p.timeRates])).toEqual([['뚝섬1주차장', 1000, 30], ['뚝섬2주차장', 1000, 30]]);
 });

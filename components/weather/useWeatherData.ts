@@ -18,14 +18,18 @@ const EMPTY_RETRY_MS = 60 * 1000;
 /** 조회가 계속 실패하면 마지막 경보 정보를 이 시간까지만 보여준다. 서버(lib/airkoreaApi.ts)와 같다. */
 const ALERT_MAX_AGE_MS = 3 * 60 * 60 * 1000;
 
+/** 밤새 열어 둔 화면이 어제 값을 보이지 않도록, 그 간격이 지난 뒤 돌아오면 바로 다시 받는다. */
+export const refreshEvery = (ms: number) => ({
+  revalidateOnFocus: true,
+  focusThrottleInterval: ms,
+  revalidateOnReconnect: true,
+  refreshInterval: ms,
+  dedupingInterval: ms,
+  keepPreviousData: true,
+});
+
 export function useKmaWeather(nx: number, ny: number) {
-  const { data, isLoading, mutate } = useSWR<KmaWeather>(`/api/weather?nx=${nx}&ny=${ny}`, fetchJson, {
-    revalidateOnFocus: false,
-    revalidateOnReconnect: true,
-    refreshInterval: 10 * 60 * 1000,
-    dedupingInterval: 10 * 60 * 1000,
-    keepPreviousData: true,
-  });
+  const { data, isLoading, mutate } = useSWR<KmaWeather>(`/api/weather?nx=${nx}&ny=${ny}`, fetchJson, refreshEvery(10 * 60 * 1000));
 
   const isEmpty = data?.temperature === null;
   useEffect(() => {
@@ -41,13 +45,7 @@ export function useKmaWeather(nx: number, ny: number) {
 
 /** 서울 미세먼지 경보. 알 수 없으면 undefined이며 '경보 없음'과 다르다. */
 export function useDustAlert(): SeoulDustAlertStatus | undefined {
-  const { data } = useSWR<SeoulDustAlertStatus>('/api/dust-alert', fetchJson, {
-    revalidateOnFocus: false,
-    revalidateOnReconnect: true,
-    refreshInterval: 30 * 60 * 1000,
-    dedupingInterval: 30 * 60 * 1000,
-    keepPreviousData: true,
-  });
+  const { data } = useSWR<SeoulDustAlertStatus>('/api/dust-alert', fetchJson, refreshEvery(30 * 60 * 1000));
 
   const updatedAt = data?.updatedAt;
   const [expired, setExpired] = useState<string>();

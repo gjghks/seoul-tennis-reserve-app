@@ -13,7 +13,7 @@ function cleanForTel(phone: string): string {
 
 export function renderPhoneLinks(
   telno: string,
-  className = 'text-green-600 font-medium text-sm hover:underline'
+  className = 'text-green-700 dark:text-green-400 font-medium text-sm underline'
 ): React.ReactNode {
   if (!telno) return null;
 

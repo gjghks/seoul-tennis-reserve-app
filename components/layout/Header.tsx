@@ -5,9 +5,10 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useThemeClass, cn } from '@/lib/cn';
+import { retryImport } from '@/lib/utils/retryImport';
 
 const HeaderAuth = dynamic(
-  () => import('@/components/layout/HeaderAuth'),
+  () => retryImport(() => import('@/components/layout/HeaderAuth'), { optional: true }),
   { ssr: false, loading: () => <div className="w-16 h-8 skeleton rounded" /> }
 );
 

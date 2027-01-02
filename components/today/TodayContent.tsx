@@ -3,11 +3,12 @@
 import Link from 'next/link';
 import PullToRefresh from 'react-simple-pull-to-refresh';
 import { useThemeClass } from '@/lib/cn';
-import { KOREAN_TO_SLUG } from '@/lib/constants/districts';
+import { KOREAN_TO_SLUG, SLUG_TO_KOREAN } from '@/lib/constants/districts';
 import type { SeoulService } from '@/lib/seoulApi';
 import Spinner from '@/components/ui/Spinner';
 import { useMemo, useState } from 'react';
 import { isIndependentCourt } from '@/lib/data/independentCourts';
+import { useAddressState } from '@/lib/hooks/useAddressState';
 import { useFreshCourts } from '@/lib/hooks/useFreshCourts';
 import { TEMPORARY_CLOSURE_STATUS } from '@/lib/data/independentCourts';
 import { getStatusLabel, hasTodayOnlyStatus, isCourtAvailable } from '@/lib/utils/courtStatus';
@@ -42,8 +43,10 @@ export default function TodayContent({ courts: savedCourts, updatedAt: savedAt }
   }, [allCourts]);
   const totalDistricts = Object.keys(courts).length;
 
-  const [expandedDistricts, setExpandedDistricts] = useState<Set<string>>(
-    new Set(Object.keys(courts).slice(0, 3))
+  const [firstDistricts] = useState(() => Object.keys(courts).slice(0, 3));
+  const [openSlugs, setOpenSlugs] = useAddressState('open');
+  const expandedDistricts = new Set(
+    openSlugs === null ? firstDistricts : openSlugs.split('.').map((slug) => SLUG_TO_KOREAN[slug])
   );
 
   const toggleDistrict = (district: string) => {
@@ -53,7 +56,7 @@ export default function TodayContent({ courts: savedCourts, updatedAt: savedAt }
     } else {
       newExpanded.add(district);
     }
-    setExpandedDistricts(newExpanded);
+    setOpenSlugs([...newExpanded].map((name) => KOREAN_TO_SLUG[name]).filter(Boolean).join('.'));
   };
 
   // 방문 시각이 아니라 데이터를 받은 시각이다. 이 페이지는 저장되므로 날짜도 지금과 다를 수 있다.
@@ -113,7 +116,7 @@ export default function TodayContent({ courts: savedCourts, updatedAt: savedAt }
               )}`}
             >
               <div className={`text-2xl font-bold ${themeClass('text-[#facc15]', 'text-white')}`}>
-                {totalAvailable}
+                {totalAvailable}건
               </div>
               <div className="text-xs text-white/85">예약 가능</div>
             </div>
@@ -137,7 +140,7 @@ export default function TodayContent({ courts: savedCourts, updatedAt: savedAt }
               <div className={`text-2xl font-bold ${themeClass('text-[#facc15]', 'text-white')}`}>
                 {totalDistricts}
               </div>
-              <div className="text-xs text-white/85">운영 지역</div>
+              <div className="text-xs text-white/85">예약 가능 지역</div>
             </div>
             <div
               className={`px-4 py-2 rounded-lg ${themeClass(

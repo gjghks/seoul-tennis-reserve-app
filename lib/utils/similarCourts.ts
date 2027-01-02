@@ -1,6 +1,7 @@
 import type { SeoulService } from '@/lib/seoulApi';
 import { ADJACENT_DISTRICTS } from '@/lib/constants/districts';
 import { isCourtAvailable } from './courtStatus';
+import { facilityIdentityOf } from './tennisDistrictStats';
 
 export type SimilarCourt = Pick<
   SeoulService,
@@ -21,12 +22,14 @@ export function pickSimilarCourts(
   const rank = (court: SeoulService) =>
     (court.AREANM === current.AREANM ? 0 : 2) + (isCourtAvailable(court.SVCSTATNM) ? 0 : 1);
 
+  const currentFacility = facilityIdentityOf(current as SeoulService);
   const byFacility = new Map<string, SeoulService>();
   const candidates = courts
-    .filter((court) => court.SVCID !== current.SVCID && court.PLACENM !== current.PLACENM && nearby.has(court.AREANM))
+    .filter((court) => court.SVCID !== current.SVCID && facilityIdentityOf(court) !== currentFacility && nearby.has(court.AREANM))
     .sort((a, b) => rank(a) - rank(b));
   for (const court of candidates) {
-    if (!byFacility.has(court.PLACENM)) byFacility.set(court.PLACENM, court);
+    const facility = facilityIdentityOf(court);
+    if (!byFacility.has(facility)) byFacility.set(facility, court);
   }
 
   return [...byFacility.values()].slice(0, MAX_SIMILAR_COURTS).map(

@@ -1,3 +1,4 @@
+import { toDateTimeLocalValue } from '@/lib/date';
 import { isIndependentCourt, TEMPORARY_CLOSURE_STATUS } from '@/lib/data/independentCourts';
 
 /** Status value for courts with external (non-Seoul) reservation systems */
@@ -79,4 +80,9 @@ export function getGroupStatusLabel(courts: readonly StatusCourt[]): string {
   if (accepting.length > 0) return `오늘 가능 ${accepting.length}/${courts.length}개`;
   if (courts.every((court) => court.SVCSTATNM === TEMPORARY_CLOSURE_STATUS)) return TEMPORARY_CLOSURE_STATUS;
   return courts.some(hasTodayOnlyStatus) ? '오늘 마감' : EXTERNAL_RESERVATION_STATUS;
+}
+
+/** 접수 시작·마감 날짜 뒤에 붙이는 시각(" 00:00"). 외부 기관이 연계한 행은 날짜만 오므로 붙이지 않는다. */
+export function receptionClock(svcId: string, value: string | undefined): string {
+  return svcId.startsWith('S') && value ? ` ${toDateTimeLocalValue(value).slice(11)}` : '';
 }

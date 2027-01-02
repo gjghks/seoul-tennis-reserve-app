@@ -89,3 +89,26 @@ it('글자를 막 입력한 순간에 0개라고 하지 않는다', () => {
   fireEvent.change(screen.getByRole('combobox'), { target: { value: '응봉' } });
   expect(text()).not.toContain('0개');
 });
+
+it('한 시설의 회차가 많아도 다른 시설을 함께 보여주고, 모두 몇 개인지 알린다', () => {
+  const rows = ['광나루', '이촌', '뚝섬'].flatMap((park, p) => Array.from({ length: p === 0 ? 12 : 4 }, (_, i) => (
+    { SVCID: `S${p}-${i}`, SVCNM: `${park} 한강공원 ${i}`, PLACENM: `${park} 한강공원`, AREANM: '성동구', SVCSTATNM: '접수중' })));
+  Object.assign(live, { data: { courts: rows }, courts: rows, isLoading: false });
+  render(<CourtSearch />);
+  type('한강');
+  const shown = screen.getAllByRole('option').map((o) => o.textContent ?? '');
+  expect(shown).toHaveLength(8);
+  for (const park of ['이촌', '뚝섬']) expect(shown.filter((o) => o.includes(park)).length).toBeGreaterThanOrEqual(2);
+  expect(screen.getAllByText('검색 결과 20개 중 8개')).toHaveLength(2); // 화면과 화면 낭독기
+});
+
+it('초점이 검색 밖으로 나가면 결과를 닫고, 갈 곳을 모르면 그대로 둔다', () => {
+  receive();
+  render(<><CourtSearch /><button type="button">밖</button></>);
+  type('응봉');
+  fireEvent.blur(screen.getByRole('combobox'), { relatedTarget: null });
+  fireEvent.blur(screen.getByRole('combobox'), { relatedTarget: screen.getByRole('option') });
+  expect(screen.getByRole('option')).toBeTruthy();
+  fireEvent.blur(screen.getByRole('option'), { relatedTarget: screen.getByRole('button', { name: '밖' }) });
+  expect(screen.queryByRole('option')).toBeNull();
+});

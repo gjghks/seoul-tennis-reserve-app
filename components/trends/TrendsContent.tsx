@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, Fragment } from 'react';
+import { useState, useCallback, useEffect, useRef, Fragment } from 'react';
 import PullToRefresh from 'react-simple-pull-to-refresh';
 import useSWR from 'swr';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -286,6 +286,12 @@ export default function TrendsContent() {
 
 function TrendTimeline({ trends, isNeoBrutalism }: { trends: DailyTrend[]; isNeoBrutalism: boolean }) {
   const { ref, inView } = useInView();
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  // 날이 많아 넘치면 가장 최근 날부터 보여준다.
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollLeft = scrollRef.current.scrollWidth;
+  }, [trends]);
 
   const timeline = trends.slice(-30);
 
@@ -297,8 +303,8 @@ function TrendTimeline({ trends, isNeoBrutalism }: { trends: DailyTrend[]; isNeo
   const chartHeight = 120;
 
   return (
-    <div ref={ref} className="overflow-x-auto scrollbar-hide">
-      <div className="flex items-end gap-1 min-w-[400px]" style={{ height: chartHeight }}>
+    <div ref={scrollRef} className="overflow-x-auto scrollbar-hide">
+      <div ref={ref} className="flex items-end gap-1" style={{ height: chartHeight }}>
         {timeline.map((point, i) => {
           const height = (point.booking_rate / maxRate) * chartHeight;
           const date = new Date(point.day + 'T00:00:00');
@@ -320,11 +326,10 @@ function TrendTimeline({ trends, isNeoBrutalism }: { trends: DailyTrend[]; isNeo
                   animationDelay: `${i * 35}ms`,
                 }}
               />
-              {i % Math.max(1, Math.floor(timeline.length / 7)) === 0 && (
-                <span className={`text-[9px] leading-none mt-0.5 whitespace-nowrap ${isNeoBrutalism ? 'text-black/60 dark:text-slate-400' : 'text-gray-500 dark:text-slate-400'}`}>
-                  {label}
-                </span>
-              )}
+              {/* 적지 않는 날도 자리는 남겨 막대 밑이 나란하게 한다. */}
+              <span className={`text-[9px] leading-none mt-0.5 whitespace-nowrap ${i % Math.max(1, Math.floor(timeline.length / 7)) === 0 ? '' : 'invisible'} ${isNeoBrutalism ? 'text-black/60 dark:text-slate-400' : 'text-gray-500 dark:text-slate-400'}`}>
+                {label}
+              </span>
             </div>
           );
         })}

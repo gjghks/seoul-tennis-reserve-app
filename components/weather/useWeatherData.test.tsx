@@ -56,3 +56,25 @@ it('treats a failed first lookup as unknown', async () => {
   await pass(0);
   expect(result.current).toBeUndefined();
 });
+
+it.each([
+  ['weather', () => useKmaWeather(60, 127), 10],
+  ['dust alert', () => useDustAlert(), 30],
+])('asks for the %s again on return to a tab left open, but not on quick returns', async (_, hook, minutes) => {
+  let visible = true;
+  vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => (visible ? 'visible' : 'hidden'));
+  const comeBack = async () => { await act(async () => { document.dispatchEvent(new Event('visibilitychange')); }); await pass(0); };
+  fetchMock.mockResolvedValue(ok({ temperature: 3 }));
+  renderHook(hook as () => unknown, { wrapper });
+  await pass(0);
+  await pass(MINUTE);
+  await comeBack();
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  visible = false;
+  await pass((minutes + 1) * MINUTE);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  visible = true;
+  await comeBack();
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  vi.restoreAllMocks();
+});

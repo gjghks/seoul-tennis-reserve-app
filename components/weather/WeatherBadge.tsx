@@ -4,8 +4,8 @@ import useSWR from 'swr';
 import { useThemeClass } from '@/lib/cn';
 import { AnimatedWeatherIcon } from '@/components/icons/weather';
 import type { AirQualityData } from '@/lib/airQualityApi';
-import { resolveAirQualityGradeColor, isAirQualityBad, resolvePmColor, resolvePmColorNeo, resolveDustAlert, getDustAlertColor } from '@/lib/airQualityApi';
-import { useDustAlert, useKmaWeather, type KmaWeather } from './useWeatherData';
+import { resolveAirQualityGradeColor, isAirQualityBad, resolvePmColor, resolveDustAlert, getDustAlertColor } from '@/lib/airQualityApi';
+import { refreshEvery, useDustAlert, useKmaWeather, type KmaWeather } from './useWeatherData';
 
 interface WeatherBadgeProps {
   nx: number;
@@ -46,13 +46,7 @@ export default function WeatherBadge({ nx, ny, isOutdoor = false, compact = fals
   const { data, isLoading } = useKmaWeather(nx, ny);
 
   const airQualityUrl = district ? `/api/air-quality?district=${encodeURIComponent(district)}` : null;
-  const { data: airData } = useSWR<AirQualityData>(airQualityUrl, airFetcher, {
-    revalidateOnFocus: false,
-    revalidateOnReconnect: true,
-    refreshInterval: 30 * 60 * 1000,
-    dedupingInterval: 30 * 60 * 1000,
-    keepPreviousData: true,
-  });
+  const { data: airData } = useSWR<AirQualityData>(airQualityUrl, airFetcher, refreshEvery(30 * 60 * 1000));
 
   const officialAlert = useDustAlert();
 
@@ -184,7 +178,7 @@ export default function WeatherBadge({ nx, ny, isOutdoor = false, compact = fals
         >
           {airGradeColor.icon} 미세먼지 {airData!.grade}
           {airData!.pm25 !== null && (
-            <span className={themeClass(resolvePmColorNeo('pm25', airData!.pm25), resolvePmColor('pm25', airData!.pm25))}>
+            <span className={themeClass('', resolvePmColor('pm25', airData!.pm25))}>
               · PM2.5 {airData!.pm25}
             </span>
           )}

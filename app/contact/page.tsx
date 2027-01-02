@@ -4,9 +4,10 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useThemeClass } from '@/lib/cn';
 import dynamic from 'next/dynamic';
+import { retryImport } from '@/lib/utils/retryImport';
 
 const FeedbackModal = dynamic(
-  () => import('@/components/feedback/FeedbackModal'),
+  () => retryImport(() => import('@/components/feedback/FeedbackModal')),
   { ssr: false }
 );
 

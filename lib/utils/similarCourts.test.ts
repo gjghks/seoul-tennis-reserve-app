@@ -26,4 +26,13 @@ describe('pickSimilarCourts', () => {
       { SVCID: '1', SVCNM: '훈련원 1', AREANM: '중구', PLACENM: '훈련원', SVCSTATNM: '접수종료', PAYATNM: '유료', V_MIN: '06:00', V_MAX: '22:00' },
     ]);
   });
+
+  it('treats split names of one facility as the same facility, but not equal names in two districts', () => {
+    const pick = (from: SeoulService, courts: SeoulService[]) => pickSimilarCourts(from, courts).map((c) => c.SVCID);
+    const a = court('A', '광진구', '테니스장 A코트');
+    const b = court('B', '광진구', '테니스장 B코트');
+    expect(pick(a, [a, b, court('1', '광진구', '다른 곳')])).toEqual(['1']);
+    expect(pick(court('1', '광진구', '다른 곳'), [a, b])).toEqual(['A']);
+    expect(ids([court('2', '중구', '구민회관'), court('3', '종로구', '구민회관')])).toEqual(['2', '3']);
+  });
 });

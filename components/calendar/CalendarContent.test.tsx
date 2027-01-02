@@ -32,7 +32,7 @@ const clickDay = (day: number) => fireEvent.click(screen.getAllByText(String(day
 const listed = () => Array.from(document.body.textContent!.matchAll(/코트 ([A-Z]+)/g), (m) => m[1]);
 const summary = (label: string) => screen.getByText(label).nextElementSibling?.textContent;
 
-beforeEach(() => { vi.useFakeTimers({ now: new Date('2027-01-15T03:00:00Z'), toFake: ['Date'] }); });
+beforeEach(() => { window.history.replaceState(null, '', '/'); vi.useFakeTimers({ now: new Date('2027-01-15T03:00:00Z'), toFake: ['Date'] }); });
 afterEach(() => { theme.isNeoBrutalism = false; vi.useRealTimers(); document.body.innerHTML = ''; });
 
 it('오늘은 지금 접수중인 회차만 센다', () => {
@@ -118,6 +118,7 @@ it('달을 넘기면 해도 바뀌고, 오늘을 누르면 이번 달로 돌아�
 it('화면을 켜 둔 채 달이 바뀌어도 보고 있던 달을 기준으로 움직인다', () => {
   const heading = () => screen.getByText(/^\d{4}년 \d+월$/).textContent;
   const open = () => {
+    window.history.replaceState(null, '', '/'); // 뒤로 온 것이 아니라 새로 연 화면
     vi.setSystemTime(new Date('2027-01-31T14:58:00Z')); // 1월 31일 23:58 KST
     const view = render(page);
     vi.setSystemTime(new Date('2027-01-31T15:02:00Z')); // 2월 1일 00:02 KST
@@ -152,4 +153,35 @@ it.each([
   expect(cell(day)).toContain('text-black');
   expect(cell(day)).not.toContain(weekend);
   expect(cell(day + 7)).toContain(weekend);
+});
+
+it('코트를 보고 뒤로 와도 고른 달과 날짜, 지역이 남는다', () => {
+  const heading = () => screen.getByText(/^\d{4}년 \d+월$/).textContent;
+  const first = render(page);
+  fireEvent.change(screen.getByLabelText('지역 선택'), { target: { value: '중구' } });
+  fireEvent.click(screen.getByLabelText('다음 달'));
+  first.unmount();
+  const second = render(page);
+  expect(heading()).toBe('2027년 2월');
+  expect(screen.getByLabelText('지역 선택')).toHaveValue('중구');
+  clickDay(3);
+  second.unmount();
+  render(page);
+  expect(heading()).toBe('2027년 2월');
+  expect(document.body.textContent).toContain('2027.02.03 접수 기간 (1개)');
+});
+
+it('주소의 달이나 지역이 잘못됐으면 처음 화면을 보여준다', () => {
+  window.history.replaceState(null, '', '/?date=2027-99&district=busan');
+  render(page);
+  expect(screen.getByText('2027년 1월')).toBeTruthy();
+  expect(screen.getByLabelText('지역 선택')).toHaveValue('all');
+});
+
+it('서울시 코트는 접수가 열리고 닫히는 시각까지, 날짜만 오는 코트는 날짜만 적는다', () => {
+  const at = (SVCID: string) => ({ ...COURTS[0], SVCID, RCPTBGNDT: '2027-01-10 20:00:00.0', RCPTENDDT: '2027-01-20 00:00:00.0' });
+  render(<CalendarContent courts={[at('S-1'), at('XML-1')]} updatedAt="2027-01-15T02:50:00.000Z" />);
+  clickDay(16);
+  expect(screen.getByText('접수: 2027-01-10 20:00 ~ 2027-01-20 00:00')).toBeTruthy();
+  expect(screen.getByText('접수: 2027-01-10 ~ 2027-01-20')).toBeTruthy();
 });

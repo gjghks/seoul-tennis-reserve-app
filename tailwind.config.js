@@ -4,7 +4,7 @@ module.exports = {
   content: [
     './app/**/*.{js,ts,jsx,tsx,mdx}',
     './components/**/*.{js,ts,jsx,tsx,mdx}',
-    './lib/utils/facilityTags.ts', // 시설 태그의 바탕색 class가 여기 적혀 있다
+    './lib/**/*.{ts,tsx}', // 색 class가 lib에도 적혀 있다(./lib/utils/facilityTags.ts, airQualityApi.ts 등)
   ],
   theme: {
     extend: {

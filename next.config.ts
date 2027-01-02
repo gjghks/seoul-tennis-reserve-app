@@ -7,6 +7,8 @@ const withSerwist = withSerwistInit({
   swDest: "public/sw.js",
   globPublicPatterns: PRECACHED_PUBLIC_FILES,
   disable: process.env.NODE_ENV === "development",
+  // 기본값(true)은 연결이 돌아올 때마다 페이지를 새로 불러와 쓰던 글을 지운다.
+  reloadOnOnline: false,
 });
 
 const OLD_DISTRICT_SLUGS = [

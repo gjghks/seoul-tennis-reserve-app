@@ -96,7 +96,12 @@ export default function SeasonBanner() {
   useEffect(() => {
     if (!dismissKey) return;
     requestAnimationFrame(() => {
-      const raw = localStorage.getItem(dismissKey);
+      let raw: string | null = null;
+      try {
+        raw = localStorage.getItem(dismissKey);
+      } catch {
+        // 저장소가 막혀 있으면 닫은 적이 없는 것으로 본다.
+      }
       const ts = raw ? Number(raw) : Number.NaN;
       setDismissed(!Number.isNaN(ts) && Date.now() - ts < DISMISS_DURATION_MS);
     });
@@ -105,7 +110,11 @@ export default function SeasonBanner() {
   if (!config || !dismissKey || dismissed) return null;
 
   const handleDismiss = () => {
-    localStorage.setItem(dismissKey, String(Date.now()));
+    try {
+      localStorage.setItem(dismissKey, String(Date.now()));
+    } catch {
+      // 저장하지 못해도 지금 화면에서는 닫는다.
+    }
     setDismissed(true);
   };
 

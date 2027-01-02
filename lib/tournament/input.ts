@@ -4,6 +4,7 @@ import {
   type ScoringFormat,
   type TournamentMatchType,
 } from '@/lib/constants/tournament';
+import { isRealDate } from '@/lib/utils/realDate';
 
 export const PARTICIPANT_LIMITS = [4, 8, 16, 32] as const;
 
@@ -42,11 +43,8 @@ export function readTournamentInput(body: unknown): { data: TournamentInput } | 
   if (!VALID_SCORING_FORMATS.includes(b.scoring_format as ScoringFormat)) return { error: '스코어 형식을 선택해주세요.' };
   if (!PARTICIPANT_LIMITS.includes(b.max_participants as 4)) return { error: '최대 참가 수는 4, 8, 16, 32 중에서 골라주세요.' };
 
-  const date = typeof b.play_date === 'string' ? b.play_date : '';
-  const parsed = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T00:00:00Z`) : null;
-  if (!parsed || Number.isNaN(parsed.getTime()) || !parsed.toISOString().startsWith(date)) {
-    return { error: '경기 날짜를 확인해주세요.' };
-  }
+  const date = b.play_date;
+  if (!isRealDate(date)) return { error: '경기 날짜를 확인해주세요.' };
 
   const text: Record<string, string | null> = {};
   for (const [field, limit] of Object.entries(TEXT_LIMITS)) {

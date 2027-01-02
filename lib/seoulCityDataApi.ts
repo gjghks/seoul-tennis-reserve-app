@@ -649,7 +649,7 @@ export function extractWeather(cityData: CityData): CityWeatherInfo | null {
 }
 
 export function extractParking(cityData: CityData): CityParkingInfo[] {
-  return (cityData.PRK_STTS ?? []).map(item => ({
+  const lots = (cityData.PRK_STTS ?? []).map(item => ({
     name: item.PRK_NM,
     type: decodeParkingType(item.PRK_TYPE),
     capacity: parseInteger(item.CPCTY),
@@ -662,6 +662,15 @@ export function extractParking(cityData: CityData): CityParkingInfo[] {
     lat: parseNumber(item.LAT) ?? 0,
     lng: parseNumber(item.LNG) ?? 0,
   }));
+
+  // 한강공원 주차장은 두 번씩 오고 한쪽은 요금의 시간 단위가 0이다. 주소는 서로 달라 비교하지 않는다.
+  const unique = new Map<string, CityParkingInfo>();
+  for (const lot of lots) {
+    const key = `${lot.name}|${lot.lat}|${lot.lng}`;
+    const kept = unique.get(key);
+    if (!kept || (kept.timeRates === 0 && lot.timeRates > 0)) unique.set(key, lot);
+  }
+  return [...unique.values()];
 }
 
 export function extractCongestion(cityData: CityData): CityCongestionInfo | null {

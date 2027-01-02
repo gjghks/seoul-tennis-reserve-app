@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { useState } from 'react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/cn', () => ({ useThemeClass: () => (_: string, minimal: string) => minimal, cn: (...c: unknown[]) => c.filter(Boolean).join(' ') }));
@@ -41,4 +42,43 @@ it('카테고리가 필수이고 무엇을 골랐는지 알려준다', () => {
   expect(bug.getAttribute('aria-pressed')).toBe('false');
   fireEvent.click(bug);
   expect(within(group).getAllByRole('button', { pressed: true })).toEqual([bug]);
+});
+
+it('창 안에서 누른 채 밖에서 떼면 닫지 않고, 밖을 누르면 닫는다', () => {
+  const backdrop = screen.getByRole('dialog');
+  fireEvent.pointerDown(screen.getByRole('textbox'));
+  fireEvent.click(backdrop);
+  expect(onClose).not.toHaveBeenCalled();
+  fireEvent.pointerDown(backdrop);
+  fireEvent.click(backdrop);
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+it('뒤로 가기는 창만 닫고, 쓰던 글은 다시 열 때 남아 있다', async () => {
+  cleanup();
+  window.history.replaceState({ page: 1 }, '', '/matching');
+  function Page() {
+    const [open, setOpen] = useState(false);
+    return <><button type="button" onClick={() => setOpen(true)}>의견</button><FeedbackModal isOpen={open} onClose={() => setOpen(false)} /></>;
+  }
+  render(<Page />);
+  const open = () => fireEvent.click(screen.getByRole('button', { name: '의견' }));
+  const gone = () => waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  const length = () => window.history.length;
+
+  open();
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: '쓰던 글' } });
+  const opened = length();
+  window.history.back();
+  await gone();
+  expect(window.location.pathname).toBe('/matching');
+  expect(window.history.state).toEqual({ page: 1 });
+
+  open();
+  expect(length()).toBe(opened);
+  expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe('쓰던 글');
+  // 버튼으로 닫으면 뒤로 가기용 자리도 치운다.
+  fireEvent.click(close());
+  await gone();
+  await waitFor(() => expect(window.history.state).toEqual({ page: 1 }));
 });

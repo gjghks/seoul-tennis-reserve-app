@@ -36,6 +36,7 @@ const setLive = (courts: SeoulService[], lastUpdated: string, extra = {}) => { l
 const text = () => document.body.textContent?.replace(/\s+/g, ' ') ?? '';
 
 beforeEach(() => {
+  window.history.replaceState(null, '', '/');
   live.data = undefined;
   vi.clearAllMocks();
   vi.useFakeTimers({ now: new Date('2026-12-31T15:30:00Z'), toFake: ['Date'] }); // 1월 1일 00:30 KST
@@ -141,4 +142,28 @@ it('오늘 화면은 휴장한 외부 시설을 휴장이라고 알린다', () =
   render(<TodayContent courts={[court('INDEP_GN001', '휴장'), court('INDEP_GN004', '외부예약')]} updatedAt={SAVED_AT} />);
   expect(text()).toContain('시설 · 휴장');
   expect(text()).not.toContain('시설 · 외부예약');
+});
+
+it('오늘 화면에서 펼친 지역은 뒤로 와도 펼쳐져 있고, 모두 접은 것도 남는다', () => {
+  const courts = ['강남구', '강동구', '강북구', '용산구'].map((district) => ({ ...court(district, '접수중'), AREANM: district }));
+  const open = () => render(<TodayContent courts={courts} updatedAt={SAVED_AT} />);
+  const shown = () => courts.map((c) => c.SVCID).filter((id) => text().includes(`코트 ${id}`));
+  const first = open();
+  expect(shown()).toEqual(['강남구', '강동구', '강북구']);
+  fireEvent.click(screen.getByRole('button', { name: /용산구/ }));
+  fireEvent.click(screen.getByRole('button', { name: /강동구/ }));
+  first.unmount();
+  const second = open();
+  expect(shown()).toEqual(['강남구', '강북구', '용산구']);
+  for (const name of [/강남구/, /강북구/, /용산구/]) fireEvent.click(screen.getByRole('button', { name }));
+  second.unmount();
+  open();
+  expect(shown()).toEqual([]);
+});
+
+it('오늘 화면의 숫자는 무엇을 센 것인지 알 수 있다', () => {
+  render(<TodayContent courts={[court('A', '접수중'), court('B', '접수중')]} updatedAt={SAVED_AT} />);
+  expect(text()).toContain('2건예약 가능');
+  expect(text()).toContain('1예약 가능 지역');
+  expect(text()).not.toContain('운영 지역');
 });

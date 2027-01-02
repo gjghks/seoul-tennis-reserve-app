@@ -67,7 +67,7 @@ function exitForMissingCourt(districtSlug: string): never {
 }
 
 type CourtDataResult =
-  | { type: 'success'; court: SeoulService; district: District; similarCourts: SimilarCourt[] }
+  | { type: 'success'; court: SeoulService; savedAt: string; district: District; similarCourts: SimilarCourt[] }
   | { type: 'moved'; path: string }
   | { type: 'not-found' }
   | { type: 'api-error'; district: District };
@@ -81,8 +81,9 @@ async function getCourtData(districtSlug: string, courtId: string): Promise<Cour
 
   try {
     const services = await fetchTennisDataWithStatuses();
+    const meta = getServedDataMeta();
     const decodedCourtId = decodeURIComponent(courtId);
-    const lookup = resolveCourtLookup(services, decodedCourtId, getServedDataMeta());
+    const lookup = resolveCourtLookup(services, decodedCourtId, meta);
 
     if (lookup.type === 'not-found') {
       return { type: 'not-found' };
@@ -97,7 +98,7 @@ async function getCourtData(districtSlug: string, courtId: string): Promise<Cour
       return { type: 'moved', path: `/${courtSlug}/${encodeURIComponent(court.SVCID)}` };
     }
 
-    return { type: 'success', court, district, similarCourts: pickSimilarCourts(court, services) };
+    return { type: 'success', court, savedAt: meta.lastUpdatedAt, district, similarCourts: pickSimilarCourts(court, services) };
   } catch (error) {
     console.error('Failed to fetch court data:', error);
     return { type: 'api-error', district };
@@ -119,7 +120,6 @@ function CourtJsonLd({ court, districtSlug }: { court: SeoulService; districtSlu
     "telephone": court.TELNO || undefined,
     "image": court.IMGURL ? new URL(court.IMGURL, 'https://seoul-tennis.com').href : undefined,
     "url": `https://seoul-tennis.com/${districtSlug}/${encodeURIComponent(court.SVCID)}`,
-    "openingHours": court.V_MIN && court.V_MAX ? `Mo-Su ${court.V_MIN}-${court.V_MAX}` : undefined,
   };
 
   return (
@@ -147,7 +147,7 @@ export default async function CourtDetailPage({ params }: CourtDetailPageProps) 
     );
   }
 
-  const { court, district, similarCourts } = result;
+  const { court, savedAt, district, similarCourts } = result;
   const openDates = await getOpenDates(court.SVCID);
 
   return (
@@ -155,6 +155,7 @@ export default async function CourtDetailPage({ params }: CourtDetailPageProps) 
       <CourtJsonLd court={court} districtSlug={districtSlug} />
       <CourtDetailClient 
         court={court} 
+        savedAt={savedAt}
         district={district} 
         districtSlug={districtSlug}
         similarCourts={similarCourts}

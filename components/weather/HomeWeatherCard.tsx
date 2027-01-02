@@ -7,7 +7,7 @@ import { precipitationKind, resolveCurrentSky } from '@/lib/utils/sky';
 import { AnimatedWeatherIcon } from '@/components/icons/weather';
 import type { AirQualityData } from '@/lib/airQualityApi';
 import { resolveAirQualityGradeColor, isAirQualityBad, resolvePmColorLight, resolveDustAlert } from '@/lib/airQualityApi';
-import { useDustAlert, useKmaWeather } from './useWeatherData';
+import { refreshEvery, useDustAlert, useKmaWeather } from './useWeatherData';
 
 interface HomeWeatherCardProps {
   nx: number;
@@ -70,13 +70,7 @@ export default function HomeWeatherCard({ nx, ny }: HomeWeatherCardProps) {
   const { data: airData } = useSWR<AirQualityData>(
     '/api/air-quality',
     airFetcher,
-    {
-      revalidateOnFocus: false,
-      revalidateOnReconnect: true,
-      refreshInterval: 30 * 60 * 1000,
-      dedupingInterval: 30 * 60 * 1000,
-      keepPreviousData: true,
-    }
+    refreshEvery(30 * 60 * 1000)
   );
 
   const officialAlert = useDustAlert();
@@ -84,13 +78,7 @@ export default function HomeWeatherCard({ nx, ny }: HomeWeatherCardProps) {
   const { data: cityWeather, isLoading: isCityWeatherLoading } = useSWR<CityWeatherData>(
     '/api/city-data?area=%EA%B4%91%ED%99%94%EB%AC%B8%C2%B7%EB%8D%95%EC%88%98%EA%B6%81&fields=weather',
     cityDataFetcher,
-    {
-      revalidateOnFocus: false,
-      revalidateOnReconnect: true,
-      refreshInterval: 10 * 60 * 1000,
-      dedupingInterval: 10 * 60 * 1000,
-      keepPreviousData: true,
-    }
+    refreshEvery(10 * 60 * 1000)
   );
 
   // 기상청 기온이 없으면 서울시 도시데이터로 대신한다

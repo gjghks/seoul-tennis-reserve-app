@@ -29,6 +29,13 @@ interface SeasonalContextType {
 
 const SeasonalContext = createContext<SeasonalContextType | undefined>(undefined);
 
+function saveManualSeason(season: Season | null) {
+  try {
+    if (season) localStorage.setItem(MANUAL_SEASON_KEY, season);
+    else localStorage.removeItem(MANUAL_SEASON_KEY);
+  } catch { /* 저장소 차단 */ }
+}
+
 export function SeasonalProvider({ children }: { children: ReactNode }) {
   const [season, setSeason] = useState<Season>('default');
   const [isAutoSeason, setIsAutoSeason] = useState(true);
@@ -37,8 +44,11 @@ export function SeasonalProvider({ children }: { children: ReactNode }) {
   const syncedRef = useRef(false);
 
   useEffect(() => {
-    localStorage.removeItem(LEGACY_SEASON_KEY);
-    const manual = localStorage.getItem(MANUAL_SEASON_KEY);
+    let manual: string | null = null;
+    try {
+      localStorage.removeItem(LEGACY_SEASON_KEY);
+      manual = localStorage.getItem(MANUAL_SEASON_KEY);
+    } catch { /* 저장소 차단 */ }
     const resolved = resolveSeason(manual, new Date());
     requestAnimationFrame(() => {
       setIsAutoSeason(!isValidSeason(manual));
@@ -58,20 +68,20 @@ export function SeasonalProvider({ children }: { children: ReactNode }) {
     setSeason(prev => {
       const idx = SEASON_ORDER.indexOf(prev);
       const next = SEASON_ORDER[(idx + 1) % SEASON_ORDER.length];
-      localStorage.setItem(MANUAL_SEASON_KEY, next);
+      saveManualSeason(next);
       return next;
     });
     setIsAutoSeason(false);
   }, []);
 
   const setSeasonOverride = useCallback((next: Season) => {
-    localStorage.setItem(MANUAL_SEASON_KEY, next);
+    saveManualSeason(next);
     setIsAutoSeason(false);
     setSeason(next);
   }, []);
 
   const setSeasonAuto = useCallback(() => {
-    localStorage.removeItem(MANUAL_SEASON_KEY);
+    saveManualSeason(null);
     setIsAutoSeason(true);
     setSeason(detectSeasonByDate(new Date()));
   }, []);
