@@ -17,6 +17,7 @@ vi.mock('@/lib/supabaseServer', () => {
 import { GET, POST } from './route';
 
 afterEach(() => {
+  vi.useRealTimers();
   interests = { data: [], error: null };
   session = { data: { user: { id: 'me' } }, error: null };
 });
@@ -71,4 +72,26 @@ it.each([
   vi.spyOn(console, 'error').mockImplementation(() => {});
   session = { data: { user: null }, error };
   expect((await GET(new NextRequest('http://localhost/api/transfers?my=true'))).status).toBe(status);
+});
+
+it.each([
+  ['2027-01-02', '09:00', '이미 지난 시간입니다.'],
+  ['2027-01-02', '23:00', '연락처를 입력해주세요.'], // 시간은 통과하고 다음 검사에서 멈춘다
+])('오늘 20:00에 올리는 %s %s 양도', async (play_date, play_time_start, error) => {
+  vi.useFakeTimers({ now: new Date('2027-01-02T11:00:00Z'), toFake: ['Date'] });
+  const res = await POST(new NextRequest('http://localhost/api/transfers', {
+    method: 'POST',
+    body: JSON.stringify({ title: '양도합니다', court_name: '코트', district: '중구', play_date, play_time_start, is_free: true }),
+  }));
+  expect(res.status).toBe(400);
+  expect(await res.json()).toEqual({ error });
+});
+
+it('달력에 없는 날짜로는 글을 올릴 수 없다', async () => {
+  const res = await POST(new NextRequest('http://localhost/api/transfers', {
+    method: 'POST',
+    body: JSON.stringify({ title: '양도합니다', court_name: '코트', district: '중구', play_date: '202701-10-02', play_time_start: '10:00' }),
+  }));
+  expect(res.status).toBe(400);
+  expect(await res.json()).toEqual({ error: '경기 날짜를 확인해주세요.' });
 });

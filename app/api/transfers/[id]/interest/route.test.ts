@@ -1,16 +1,17 @@
 // @vitest-environment node
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
 const rpc = vi.fn();
 const push = vi.fn();
+const from = vi.fn();
 vi.mock('@/lib/rateLimit', () => ({ createRateLimiter: () => async () => ({ success: true, resetTime: 0 }) }));
 vi.mock('@/lib/pushNotification', () => ({ sendPushToUser: (...args: unknown[]) => push(...args) }));
 vi.mock('@/lib/supabaseServer', () => ({
-  createServerSupabaseClient: async () => ({ rpc, auth: { getUser: async () => ({ data: { user: { id: 'me' } }, error: null }) } }),
+  createServerSupabaseClient: async () => ({ rpc, from, auth: { getUser: async () => ({ data: { user: { id: 'me' } }, error: null }) } }),
 }));
 
-import { DELETE, PATCH } from './route';
+import { DELETE, PATCH, POST } from './route';
 
 const url = 'http://localhost/api/transfers/t/interest';
 const context = { params: Promise.resolve({ id: 't' }) };
@@ -50,4 +51,22 @@ it('tells the seller only when an accepted buyer withdraws', async () => {
   rpc.mockResolvedValue({ data: 'seller', error: null });
   await withdraw();
   expect(push).toHaveBeenCalledWith('seller', expect.objectContaining({ title: '양도 철회' }));
+});
+
+afterEach(() => vi.useRealTimers());
+
+it.each([['2027-01-02', '09:00'], ['2026-12-30', '22:00']])('20:00에는 이미 지난 %s %s 양도에 관심 표시할 수 없다', async (play_date, play_time_start) => {
+  vi.useFakeTimers({ now: new Date('2027-01-02T11:00:00Z'), toFake: ['Date'] });
+  const row: Record<string, string> = { seller_id: 'seller', status: 'available', play_date, play_time_start };
+  let columns: string[] = [];
+  const query = {
+    select: (list: string) => { columns = list.split(', '); return query; },
+    eq: () => query,
+    single: async () => ({ data: Object.fromEntries(columns.map((column) => [column, row[column]])), error: null }),
+  };
+  from.mockReturnValue(query);
+  const res = await POST(new NextRequest(url, { method: 'POST', body: '{}' }), context);
+  expect(res.status).toBe(400);
+  expect(await res.json()).toEqual({ error: '이미 지난 시간의 양도글입니다.' });
+  expect(push).not.toHaveBeenCalled();
 });

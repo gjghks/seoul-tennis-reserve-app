@@ -81,3 +81,19 @@ it('refuses an application once the play date has passed in KST', async () => {
   expect(await res.json()).toEqual({ error: '모집이 마감된 매칭 글입니다.' });
   expect(from).toHaveBeenCalledTimes(1);
 });
+
+it('refuses an application once the match has started today', async () => {
+  vi.useFakeTimers({ now: new Date('2027-01-02T11:00:00Z'), toFake: ['Date'] }); // 20:00 KST
+  const row: Record<string, string> = { author_id: 'author', status: 'open', play_date: '2027-01-02', play_time_start: '09:00' };
+  let columns: string[] = [];
+  const query = {
+    select: (list: string) => { columns = list.split(', '); return query; },
+    eq: () => query,
+    single: async () => ({ data: Object.fromEntries(columns.map((column) => [column, row[column]])) }),
+  };
+  from.mockReturnValue(query);
+  const res = await POST(new NextRequest('http://localhost/api/matching/post-1/apply', { method: 'POST', body: '{}' }), context);
+  expect(res.status).toBe(400);
+  expect(await res.json()).toEqual({ error: '모집이 마감된 매칭 글입니다.' });
+  expect(push).not.toHaveBeenCalled();
+});

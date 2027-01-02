@@ -7,6 +7,8 @@ import { createRateLimiter } from '@/lib/rateLimit';
 import { VALID_MATCH_TYPES } from '@/lib/constants/tennis';
 import { MATCH_POST_COLUMNS, VALID_MATCH_SKILL_FILTERS, type ApplicationStatus } from '@/lib/constants/matching';
 import { getKSTComponents, getKSTDateString, parseKST } from '@/lib/date';
+import { isRealDate } from '@/lib/utils/realDate';
+import { hasStarted } from '@/lib/playTime';
 import { sendPushToUser } from '@/lib/pushNotification';
 import { parseContact, readContact, writeContact, type PostContact } from '@/lib/postContacts';
 
@@ -191,8 +193,17 @@ export async function PUT(request: NextRequest, context: RouteContext) {
       );
     }
 
+    // 날짜가 잘못 저장된 글도 마감하거나 취소할 수 있어야 한다.
+    if (status === 'open' && !isRealDate(play_date)) {
+      return NextResponse.json({ error: '경기 날짜를 확인해주세요.' }, { status: 400 });
+    }
+
     if (status === 'open' && String(play_date) < getKSTDateString()) {
       return NextResponse.json({ error: '경기 날짜가 지나 모집을 열 수 없습니다.' }, { status: 400 });
+    }
+
+    if (status === 'open' && hasStarted(play_date, play_time_start)) {
+      return NextResponse.json({ error: '경기 시간이 지나 모집을 열 수 없습니다.' }, { status: 400 });
     }
 
     if (!VALID_MATCH_TYPES.includes(match_type)) {

@@ -1,5 +1,5 @@
-import { expect, it } from 'vitest';
-import { endTimeAfterStartChange, isPlayTimeRange } from './playTime';
+import { afterEach, expect, it, vi } from 'vitest';
+import { endTimeAfterStartChange, hasStarted, isPlayTimeRange } from './playTime';
 
 it.each([
   ['09:00', '11:00', true],
@@ -26,4 +26,20 @@ it.each([
   ['14:00', '', false, ''],
 ])('new start %s, end %s, chosen %s → end %s', (start, end, chosen, expected) => {
   expect(endTimeAfterStartChange(start, end, chosen)).toBe(expected);
+});
+
+afterEach(() => vi.useRealTimers());
+
+it.each([
+  ['2027-01-02', '09:00', true],
+  ['2027-01-02', '20:00:00', true], // 시작 시각부터 시작한 경기다
+  ['2027-01-02', '20:01', false],
+  ['2027-01-02', '23:00', false], // 자정을 넘기는 경기도 시작만 본다
+  ['2027-01-01', '23:00', true],
+  ['2027-01-03', '09:00', false],
+  ['2027-01-02', '오전', false], // 읽을 수 없는 시간은 시작한 것으로 보지 않는다
+  ['2027-01-02', null, false],
+])('20:00 KST에 %s %s 경기가 시작했는지 → %s', (date, start, started) => {
+  vi.useFakeTimers({ now: new Date('2027-01-02T11:00:00Z'), toFake: ['Date'] });
+  expect(hasStarted(date, start)).toBe(started);
 });

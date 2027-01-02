@@ -133,3 +133,21 @@ it('city-data answers with empty values when Seoul is down, so an open page drop
   expect(await res.json()).toMatchObject({ weather: null, congestion: null });
   expect(res.headers.get('Cache-Control')).toBe('public, s-maxage=60');
 });
+
+const observation = (values: Record<string, string>) => ({
+  ok: true,
+  json: async () => ({ response: { body: { items: { item: Object.entries(values).map(([category, obsrValue]) => ({ category, obsrValue })) } } } }),
+});
+
+it.each(['-999', '-998.9'])('weather treats a temperature marked missing (%s) as a failed lookup, so it is not cached', async (value) => {
+  fetchMock.mockResolvedValue(observation({ T1H: value, REH: value, RN1: value, WSD: value }));
+  expect(await (await get('weather?nx=60&ny=127', 'weather')).json()).toEqual({ temperature: null, humidity: null, rainfall: null, windSpeed: null, sky: null });
+  const calls = fetchMock.mock.calls.length;
+  await get('weather?nx=60&ny=127', 'weather');
+  expect(fetchMock).toHaveBeenCalledTimes(calls); // 실패로 기록돼 바로 다시 묻지 않는다
+});
+
+it('weather leaves out only the items marked missing when the temperature is fine', async () => {
+  fetchMock.mockResolvedValue(observation({ T1H: '-3.1', REH: '-998', RN1: '0', WSD: '-998.9' }));
+  expect(await (await get('weather?nx=60&ny=127', 'weather')).json()).toMatchObject({ temperature: -3.1, humidity: null, rainfall: 0, windSpeed: null });
+});

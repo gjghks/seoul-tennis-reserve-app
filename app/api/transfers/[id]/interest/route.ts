@@ -4,6 +4,8 @@ import { isAuthOutage } from '@/lib/authOutage';
 import { createServerSupabaseClient } from '@/lib/supabaseServer';
 import { createRateLimiter } from '@/lib/rateLimit';
 import { requireNickname } from '@/lib/nickname';
+import { getKSTDateString } from '@/lib/date';
+import { hasStarted } from '@/lib/playTime';
 import { sendPushToUser } from '@/lib/pushNotification';
 
 const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 15 });
@@ -108,7 +110,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
   const { data: transfer, error: transferError } = await supabase
     .from('court_transfers')
-    .select('seller_id, status')
+    .select('seller_id, status, play_date, play_time_start')
     .eq('id', transferId)
     .single();
 
@@ -126,6 +128,10 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
   if (transfer.status !== 'available') {
     return NextResponse.json({ error: '양도 가능한 글에만 관심 표시할 수 있습니다.' }, { status: 400 });
+  }
+
+  if (transfer.play_date < getKSTDateString() || hasStarted(transfer.play_date, transfer.play_time_start)) {
+    return NextResponse.json({ error: '이미 지난 시간의 양도글입니다.' }, { status: 400 });
   }
 
   try {

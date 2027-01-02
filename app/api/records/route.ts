@@ -37,7 +37,8 @@ export async function GET(request: NextRequest) {
     .from('game_records')
     .select('*', { count: 'exact' })
     .eq('user_id', user.id)
-    .order('played_at', { ascending: false });
+    .order('played_at', { ascending: false })
+    .order('id', { ascending: false }); // 시작 시간이 같은 기록이 쪽 사이에서 겹치거나 빠지지 않게
 
   if (matchType && VALID_MATCH_TYPES.includes(matchType as MatchType)) {
     query = query.eq('match_type', matchType);

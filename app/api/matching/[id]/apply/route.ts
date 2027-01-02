@@ -4,6 +4,7 @@ import { createRateLimiter } from '@/lib/rateLimit';
 import { requireNickname } from '@/lib/nickname';
 import { sendPushToUser } from '@/lib/pushNotification';
 import { getKSTDateString } from '@/lib/date';
+import { hasStarted } from '@/lib/playTime';
 
 const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 10 });
 
@@ -59,7 +60,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
   const { data: post } = await supabase
     .from('match_posts')
-    .select('author_id, status, play_date')
+    .select('author_id, status, play_date, play_time_start')
     .eq('id', postId)
     .single();
 
@@ -77,7 +78,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     );
   }
 
-  if (post.status !== 'open' || post.play_date < getKSTDateString()) {
+  if (post.status !== 'open' || post.play_date < getKSTDateString() || hasStarted(post.play_date, post.play_time_start)) {
     return NextResponse.json(
       { error: '모집이 마감된 매칭 글입니다.' },
       { status: 400 }

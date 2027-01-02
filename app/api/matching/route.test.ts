@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
 const gte = vi.fn();
+const or = vi.fn();
 const filters = vi.fn();
 const order = vi.fn();
 let applications: unknown = { data: [] };
@@ -18,6 +19,7 @@ vi.mock('@/lib/supabaseServer', () => {
     gte(...args);
     return query;
   };
+  query.or = (...args: unknown[]) => { or(...args); return query; };
   query.range = () => range();
   // 신청 목록 조회는 range 없이 바로 기다린다.
   query.then = (done: (v: unknown) => unknown) => Promise.resolve(applications).then(done);
@@ -32,7 +34,7 @@ it('lists posts from today in KST, not UTC', async () => {
   const { GET } = await import('./route');
   const res = await GET(new NextRequest('http://localhost/api/matching'));
   expect(res.status).toBe(200);
-  expect(gte).toHaveBeenCalledWith('play_date', '2027-01-01');
+  expect(or).toHaveBeenCalledWith('play_date.gt.2027-01-01,and(play_date.eq.2027-01-01,play_time_start.gt."08:30")');
 });
 
 it('refuses a new post for a day that has already passed in KST', async () => {
@@ -45,6 +47,28 @@ it('refuses a new post for a day that has already passed in KST', async () => {
   }));
   expect(res.status).toBe(400);
   expect(await res.json()).toEqual({ error: '지난 날짜로는 글을 올릴 수 없습니다.' });
+});
+
+it.each([
+  ['09:00', '11:00', '이미 지난 시간입니다.'],
+  ['23:00', '01:00', '올바르지 않은 경기 유형입니다.'], // 시간은 통과하고 다음 검사에서 멈춘다
+])('오늘 20:00에 올리는 %s~%s 글', async (play_time_start, play_time_end, error) => {
+  vi.useFakeTimers({ now: new Date('2027-01-02T11:00:00Z'), toFake: ['Date'] });
+  getUser.mockResolvedValueOnce({ data: { user: { id: 'me' } }, error: null });
+  const { POST } = await import('./route');
+  const res = await POST(new NextRequest('http://localhost/api/matching', {
+    method: 'POST',
+    body: JSON.stringify({ play_date: '2027-01-02', play_time_start, play_time_end, court_name: '코트', district: '중구', match_type: 'x', title: '한 게임' }),
+  }));
+  expect(res.status).toBe(400);
+  expect(await res.json()).toEqual({ error });
+});
+
+it('날짜를 고른 목록은 그 날짜부터 보여준다', async () => {
+  const { GET } = await import('./route');
+  await GET(new NextRequest('http://localhost/api/matching?date=2027-02-01'));
+  expect(gte).toHaveBeenCalledWith('play_date', '2027-02-01');
+  expect(or).not.toHaveBeenCalled();
 });
 
 it('refuses a new post that ends before it starts', async () => {
@@ -81,13 +105,14 @@ it.each(['completed', 'closed', 'cancelled'])('끝난 글(%s)은 지난 날짜�
   const { GET } = await import('./route');
   await GET(new NextRequest(`http://localhost/api/matching?status=${status}`));
   expect(gte).not.toHaveBeenCalled();
+  expect(or).not.toHaveBeenCalled();
   expect(order.mock.calls).toEqual([['play_date', false], ['play_time_start', false], ['id', true]]);
 });
 
 it.each(['open', 'all'])('%s 목록은 오늘부터 가까운 경기 순이다', async (status) => {
   const { GET } = await import('./route');
   await GET(new NextRequest(`http://localhost/api/matching?status=${status}`));
-  expect(gte).toHaveBeenCalledTimes(1);
+  expect(or).toHaveBeenCalledTimes(1);
   expect(order.mock.calls).toEqual([['play_date', true], ['play_time_start', true], ['id', true]]);
 });
 
@@ -107,4 +132,15 @@ it.each([
   getUser.mockResolvedValueOnce({ data: { user: null }, error });
   const { GET } = await import('./route');
   expect((await GET(new NextRequest('http://localhost/api/matching?my=true'))).status).toBe(status);
+});
+
+it('달력에 없는 날짜로는 글을 올릴 수 없다', async () => {
+  getUser.mockResolvedValueOnce({ data: { user: { id: 'me' } }, error: null });
+  const { POST } = await import('./route');
+  const res = await POST(new NextRequest('http://localhost/api/matching', {
+    method: 'POST',
+    body: JSON.stringify({ play_date: '202701-10-02', play_time_start: '10:00', court_name: '코트', district: '중구', match_type: 'x', title: '한 게임' }),
+  }));
+  expect(res.status).toBe(400);
+  expect(await res.json()).toEqual({ error: '경기 날짜를 확인해주세요.' });
 });

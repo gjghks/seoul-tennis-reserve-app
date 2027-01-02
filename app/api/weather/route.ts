@@ -95,7 +95,8 @@ function parseNumeric(value?: string): number | null {
   }
 
   const parsed = Number.parseFloat(normalized.replace(/[^\d.-]/g, ''));
-  return Number.isFinite(parsed) ? parsed : null;
+  // 기상청은 관측하지 못한 값을 -999나 -998.9처럼 보낸다.
+  return Number.isFinite(parsed) && Math.abs(parsed) < 900 ? parsed : null;
 }
 
 /** PTY(강수형태) → 강수 문자열. PTY=0이면 null (강수 없음 ≠ 맑음) */
@@ -240,8 +241,13 @@ async function loadWeather(nx: string, ny: string): Promise<WeatherPayload & { f
 
     const itemMap = new Map(items.map((item) => [item.category, item.obsrValue]));
 
+    const temperature = parseNumeric(itemMap.get('T1H'));
+    if (temperature === null) {
+      throw new Error(`[weather] KMA API has no temperature for nx=${nx}, ny=${ny}`);
+    }
+
     return {
-      temperature: parseNumeric(itemMap.get('T1H')),
+      temperature,
       humidity: parseNumeric(itemMap.get('REH')),
       rainfall: parseNumeric(itemMap.get('RN1')),
       windSpeed: parseNumeric(itemMap.get('WSD')),

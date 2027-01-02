@@ -132,3 +132,18 @@ it('앱이 프로필을 저장하는 방식(upsert)을 두 번 해도 저장된�
   await save(3);
   expect(Number((await save(3.5))[0].ntrp_rating)).toBe(3.5);
 });
+
+it('점수가 같으면 순위도 같고, 쪽을 나눠도 빠지거나 겹치지 않는다', async () => {
+  const players = [await createPlayer(), await createPlayer(), await createPlayer(), await createPlayer()];
+  for (const [index, player] of players.entries()) {
+    for (let day = 1; day <= 5; day++) await player.record(day, index === 3 ? 'loss' : 'win');
+  }
+  const page = async (limit: number, offset: number) => (await db.anon<{ board: { total: number; players: { user_id: string; rank: number }[] } }>(
+    'select public.get_leaderboard(p_limit => $1, p_offset => $2) as board', [limit, offset]))[0].board;
+  const all = await page(50, 0);
+  expect(all.total).toBe(4);
+  expect(all.players.map((p) => p.rank)).toEqual([1, 1, 1, 4]);
+  expect(all.players[3].user_id).toBe(players[3].user);
+  const paged = (await Promise.all([0, 1, 2, 3].map((offset) => page(1, offset)))).flatMap((board) => board.players);
+  expect(paged).toEqual(all.players);
+});

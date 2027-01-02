@@ -5,6 +5,7 @@ import { createServerSupabaseClient } from '@/lib/supabaseServer';
 import { createRateLimiter } from '@/lib/rateLimit';
 import { TRANSFER_COLUMNS } from '@/lib/constants/transfers';
 import { getKSTComponents, parseKST } from '@/lib/date';
+import { isRealDate } from '@/lib/utils/realDate';
 import { sendPushToUser } from '@/lib/pushNotification';
 import { transferPriceError } from '@/lib/transferPrice';
 import { parseContact, readContact, writeContact } from '@/lib/postContacts';
@@ -137,6 +138,10 @@ export async function PUT(request: NextRequest, context: RouteContext) {
       if (body[field] !== undefined) {
         updateData[field] = body[field];
       }
+    }
+
+    if (body.play_date !== undefined && !isRealDate(body.play_date)) {
+      return NextResponse.json({ error: '경기 날짜를 확인해주세요.' }, { status: 400 });
     }
 
     // 가격을 바꿀 때만 저장된 값과 합쳐 확인한다. 예전 글도 마감하거나 취소할 수 있어야 한다.

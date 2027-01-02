@@ -10,7 +10,8 @@ import { requireNickname } from '@/lib/nickname';
 import { TRANSFER_COLUMNS, TRANSFER_PAGE_SIZE, VALID_TRANSFER_STATUSES } from '@/lib/constants/transfers';
 import { parseContact, readContact, writeContact } from '@/lib/postContacts';
 import { getKSTDateString } from '@/lib/date';
-import { isPlayTimeRange } from '@/lib/playTime';
+import { isRealDate } from '@/lib/utils/realDate';
+import { hasStarted, isPlayTimeRange } from '@/lib/playTime';
 import type { TransferStatus } from '@/lib/constants/transfers';
 
 const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 15 });
@@ -145,8 +146,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: '필수 정보가 누락되었습니다.' }, { status: 400 });
     }
 
-    if (String(play_date) < getKSTDateString()) {
+    if (!isRealDate(play_date)) {
+      return NextResponse.json({ error: '경기 날짜를 확인해주세요.' }, { status: 400 });
+    }
+
+    if (play_date < getKSTDateString()) {
       return NextResponse.json({ error: '지난 날짜로는 글을 올릴 수 없습니다.' }, { status: 400 });
+    }
+
+    if (hasStarted(play_date, play_time_start)) {
+      return NextResponse.json({ error: '이미 지난 시간입니다.' }, { status: 400 });
     }
 
     if (play_time_end && !isPlayTimeRange(play_time_start, play_time_end)) {

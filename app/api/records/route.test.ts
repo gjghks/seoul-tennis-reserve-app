@@ -59,3 +59,14 @@ it.each([[0, 400], [1, 201], [600, 201], [601, 400]])('경기 시간 %s분', asy
   expect(res.status).toBe(status);
   if (status === 400) expect(await res.json()).toEqual({ error: '경기 시간은 1~600분 사이여야 합니다.' });
 });
+
+it('시작 시간이 같은 기록도 쪽마다 순서가 같게 id까지 정렬한다', async () => {
+  const order = vi.fn();
+  const query: Record<string, unknown> = {};
+  for (const m of ['select', 'eq']) query[m] = () => query;
+  query.order = (...args: unknown[]) => { order(...args); return query; };
+  query.range = async () => ({ data: [], count: 0, error: null });
+  from.mockReturnValue(query);
+  await GET(new NextRequest('http://localhost/api/records'));
+  expect(order.mock.calls).toEqual([['played_at', { ascending: false }], ['id', { ascending: false }]]);
+});

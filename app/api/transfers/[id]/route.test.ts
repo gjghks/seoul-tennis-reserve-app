@@ -96,3 +96,9 @@ it.each([{ asking_price: null }, { original_price: null }, { is_free: null }])('
   expect((await put(price)).status).toBe(400);
   expect(update).not.toHaveBeenCalled();
 });
+
+it('날짜를 바꿀 때는 달력에 있는 날짜만 받는다', async () => {
+  expect((await put({ play_date: '202701-10-02' })).status).toBe(400);
+  expect(update).not.toHaveBeenCalled();
+  expect((await put({ play_date: '2027-01-10' })).status).toBe(200);
+});

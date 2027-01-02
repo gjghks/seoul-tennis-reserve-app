@@ -11,8 +11,9 @@ import { MATCH_POST_COLUMNS, VALID_MATCH_SKILL_FILTERS, VALID_POST_STATUSES } fr
 import { parseContact, readContact, writeContact } from '@/lib/postContacts';
 import type { MatchType } from '@/lib/constants/tennis';
 import type { MatchPostStatus } from '@/lib/constants/matching';
-import { getKSTDateString } from '@/lib/date';
-import { isPlayTimeRange } from '@/lib/playTime';
+import { getKSTDateString, toDateTimeLocalValue } from '@/lib/date';
+import { isRealDate } from '@/lib/utils/realDate';
+import { hasStarted, isPlayTimeRange } from '@/lib/playTime';
 
 const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 15 });
 
@@ -79,7 +80,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ posts, total: count ?? 0 });
   }
 
-  // 끝난 글은 지난 경기까지 최근 것부터, 나머지는 오늘부터 가까운 것부터. id는 쪽을 넘겨도 순서가 같게 한다.
+  // 끝난 글은 지난 경기까지 최근 것부터, 나머지는 아직 시작하지 않은 가까운 것부터. id는 쪽을 넘겨도 순서가 같게 한다.
   const finished = ['completed', 'closed', 'cancelled'].includes(status);
   let query = supabase
     .from('match_posts')
@@ -103,8 +104,12 @@ export async function GET(request: NextRequest) {
     query = query.eq('match_type', matchType);
   }
 
-  const since = date || (finished ? null : getKSTDateString());
-  if (since) query = query.gte('play_date', since);
+  if (date) {
+    query = query.gte('play_date', date);
+  } else if (!finished) {
+    const [today, time] = toDateTimeLocalValue(new Date()).split('T');
+    query = query.or(`play_date.gt.${today},and(play_date.eq.${today},play_time_start.gt."${time}")`);
+  }
 
   const { data, count, error } = await query.range(offset, offset + limit - 1);
 
@@ -192,8 +197,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (String(play_date) < getKSTDateString()) {
+    if (!isRealDate(play_date)) {
+      return NextResponse.json({ error: '경기 날짜를 확인해주세요.' }, { status: 400 });
+    }
+
+    if (play_date < getKSTDateString()) {
       return NextResponse.json({ error: '지난 날짜로는 글을 올릴 수 없습니다.' }, { status: 400 });
+    }
+
+    if (hasStarted(play_date, play_time_start)) {
+      return NextResponse.json({ error: '이미 지난 시간입니다.' }, { status: 400 });
     }
 
     if (play_time_end && !isPlayTimeRange(play_time_start, play_time_end)) {
