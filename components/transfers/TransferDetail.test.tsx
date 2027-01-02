@@ -109,3 +109,15 @@ it('does not promise a new choice when an accepted buyer clears a finished trans
   fireEvent.click(screen.getByRole('button', { name: '철회' }));
   expect(vi.mocked(window.confirm).mock.calls[0][0]).not.toContain('다른 분');
 });
+
+it.each([
+  ['reserved', true],
+  ['available', false],
+  ['completed', false],
+] as const)('%s 글을 지울 때 수락한 분께 알림이 가는지 알린다', (s, mentioned) => {
+  status = s;
+  const confirm = vi.mocked(window.confirm).mockReturnValue(false);
+  render(<TransferDetail id="t" />);
+  fireEvent.click(screen.getByRole('button', { name: '삭제하기' }));
+  expect(String(confirm.mock.calls[0][0]).includes('수락한 분')).toBe(mentioned);
+});

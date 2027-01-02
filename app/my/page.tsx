@@ -84,10 +84,12 @@ export default function MyPage() {
       .eq('user_id', user.id)
       .in('id', ids);
 
-    if (!error) {
-      removeLocal(ids);
-      showToast('즐겨찾기에서 제거되었습니다', 'info');
+    if (error) {
+      showToast('즐겨찾기를 삭제하지 못했습니다. 잠시 후 다시 시도해주세요', 'error');
+      return;
     }
+    removeLocal(ids);
+    showToast('즐겨찾기에서 제거되었습니다', 'info');
   };
 
   if (authLoading) {

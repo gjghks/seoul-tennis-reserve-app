@@ -9,7 +9,7 @@ const fetcher = (url: string) => fetch(url).then(r => {
 });
 
 export function useTennisProfile() {
-  const { data, error, isLoading, mutate } = useSWR<{ profile: PlayerProfile | null }>(
+  const { data, error, isLoading, isValidating, mutate } = useSWR<{ profile: PlayerProfile | null }>(
     '/api/profile/tennis',
     fetcher,
     { revalidateOnFocus: false, dedupingInterval: 60000 }
@@ -34,7 +34,10 @@ export function useTennisProfile() {
 
   return {
     profile: data?.profile ?? null,
+    /** 받은 적이 없으면 profile이 null이라도 '프로필 없음'이 아니다. */
+    isLoaded: !!data,
     isLoading,
+    isValidating,
     error,
     mutate,
     updateProfile,

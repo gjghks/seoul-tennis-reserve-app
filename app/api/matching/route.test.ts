@@ -4,12 +4,15 @@ import { NextRequest } from 'next/server';
 
 const gte = vi.fn();
 const filters = vi.fn();
+const order = vi.fn();
+let applications: unknown = { data: [] };
 const range = vi.fn(async (): Promise<unknown> => ({ data: [], count: 0, error: null }));
 const getUser = vi.fn(async (): Promise<unknown> => ({ data: { user: null } }));
 vi.mock('@/lib/rateLimit', () => ({ createRateLimiter: () => async () => ({ success: true, resetTime: 0 }) }));
 vi.mock('@/lib/supabaseServer', () => {
   const query: Record<string, unknown> = {};
-  for (const m of ['select', 'order']) query[m] = () => query;
+  query.select = () => query;
+  query.order = (column: string, { ascending }: { ascending: boolean }) => { order(column, ascending); return query; };
   for (const m of ['eq', 'neq']) query[m] = (...args: unknown[]) => { filters(m, ...args); return query; };
   query.gte = (...args: unknown[]) => {
     gte(...args);
@@ -17,12 +20,12 @@ vi.mock('@/lib/supabaseServer', () => {
   };
   query.range = () => range();
   // 신청 목록 조회는 range 없이 바로 기다린다.
-  query.then = (done: (v: unknown) => unknown) => Promise.resolve({ data: [] }).then(done);
+  query.then = (done: (v: unknown) => unknown) => Promise.resolve(applications).then(done);
   const client = { from: () => query, auth: { getUser: () => getUser() } };
   return { createServerSupabaseClient: async () => client, createAnonSupabaseClient: () => client };
 });
 
-afterEach(() => { vi.useRealTimers(); filters.mockClear(); });
+afterEach(() => { vi.useRealTimers(); vi.clearAllMocks(); applications = { data: [] }; });
 
 it('lists posts from today in KST, not UTC', async () => {
   vi.useFakeTimers({ now: new Date('2026-12-31T23:30:00Z'), toFake: ['Date'] }); // 2027-01-01 08:30 KST
@@ -72,4 +75,36 @@ it.each(['?offset=50', '?my=true&offset=50'])('없어진 쪽(%s)은 오류가 �
   const res = await GET(new NextRequest(`http://localhost/api/matching${query}`));
   expect(res.status).toBe(200);
   expect(await res.json()).toEqual({ posts: [], total: 0 });
+});
+
+it.each(['completed', 'closed', 'cancelled'])('끝난 글(%s)은 지난 날짜까지 최근 경기부터 보여준다', async (status) => {
+  const { GET } = await import('./route');
+  await GET(new NextRequest(`http://localhost/api/matching?status=${status}`));
+  expect(gte).not.toHaveBeenCalled();
+  expect(order.mock.calls).toEqual([['play_date', false], ['play_time_start', false], ['id', true]]);
+});
+
+it.each(['open', 'all'])('%s 목록은 오늘부터 가까운 경기 순이다', async (status) => {
+  const { GET } = await import('./route');
+  await GET(new NextRequest(`http://localhost/api/matching?status=${status}`));
+  expect(gte).toHaveBeenCalledTimes(1);
+  expect(order.mock.calls).toEqual([['play_date', true], ['play_time_start', true], ['id', true]]);
+});
+
+it('내 신청을 읽지 못하면 신청이 없는 것처럼 답하지 않는다', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  getUser.mockResolvedValueOnce({ data: { user: { id: 'me' } }, error: null });
+  applications = { data: null, error: { message: 'connection lost' } };
+  const { GET } = await import('./route');
+  expect((await GET(new NextRequest('http://localhost/api/matching?my=true'))).status).toBe(500);
+});
+
+it.each([
+  [{ name: 'AuthRetryableFetchError' }, 500],
+  [{ name: 'AuthSessionMissingError', status: 400 }, 401],
+])('내 매칭: 로그인 확인 오류 %j', async (error, status) => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  getUser.mockResolvedValueOnce({ data: { user: null }, error });
+  const { GET } = await import('./route');
+  expect((await GET(new NextRequest('http://localhost/api/matching?my=true'))).status).toBe(status);
 });

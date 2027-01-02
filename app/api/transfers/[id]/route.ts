@@ -4,6 +4,7 @@ import { isAuthOutage } from '@/lib/authOutage';
 import { createServerSupabaseClient } from '@/lib/supabaseServer';
 import { createRateLimiter } from '@/lib/rateLimit';
 import { TRANSFER_COLUMNS } from '@/lib/constants/transfers';
+import { getKSTComponents, parseKST } from '@/lib/date';
 import { sendPushToUser } from '@/lib/pushNotification';
 import { transferPriceError } from '@/lib/transferPrice';
 import { parseContact, readContact, writeContact } from '@/lib/postContacts';
@@ -211,15 +212,38 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     return NextResponse.json({ error: '로그인이 필요합니다.' }, { status: 401 });
   }
 
-  const { error } = await supabase
-    .from('court_transfers')
-    .delete()
-    .eq('id', id)
-    .eq('seller_id', user.id);
+  // 글을 지우면 관심 표시도 함께 지워지므로 알릴 사람을 먼저 읽는다.
+  const { data: accepted, error: acceptedError } = await supabase
+    .from('transfer_interests')
+    .select('buyer_id')
+    .eq('transfer_id', id)
+    .eq('status', 'accepted')
+    .maybeSingle();
+  const { data: deleted, error } = acceptedError
+    ? { data: null, error: acceptedError }
+    : await supabase
+      .from('court_transfers')
+      .delete()
+      .eq('id', id)
+      .eq('seller_id', user.id)
+      .select('status, play_date, play_time_start, court_name')
+      .maybeSingle();
 
   if (error) {
     console.error('Error deleting transfer:', error);
     return NextResponse.json({ error: '양도글 삭제에 실패했습니다.' }, { status: 500 });
+  }
+
+  if (
+    accepted && deleted?.status === 'reserved' &&
+    parseKST(`${deleted.play_date}T${deleted.play_time_start.slice(0, 5)}:00`).getTime() > Date.now()
+  ) {
+    const { month, day } = getKSTComponents(deleted.play_date);
+    sendPushToUser(accepted.buyer_id, {
+      title: '양도 취소',
+      body: `판매자가 ${month}월 ${day}일 ${deleted.court_name} 양도를 취소했습니다`,
+      url: '/transfers',
+    });
   }
 
   return NextResponse.json({ success: true });

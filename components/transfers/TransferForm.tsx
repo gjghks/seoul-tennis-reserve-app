@@ -7,6 +7,7 @@ import { useThemeClass, cn } from '@/lib/cn';
 import ProfileGate from '@/components/profile/ProfileGate';
 import { DISTRICTS } from '@/lib/constants/districts';
 import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from '@/contexts/ToastContext';
 import { getKSTDateString } from '@/lib/date';
 import { transferPriceError } from '@/lib/transferPrice';
 import { useRefreshLists } from '@/lib/hooks/useRefreshLists';
@@ -15,6 +16,7 @@ export default function TransferForm() {
   const router = useRouter();
   const themeClass = useThemeClass();
   const { user } = useAuth();
+  const { showToast } = useToast();
   const refreshLists = useRefreshLists();
   const [isSubmitting, setIsSubmitting] = useState(false);
   // 원가를 다 적기 전의 숫자와 비교하지 않도록, 가격 칸을 벗어난 뒤에만 오류를 보여준다.
@@ -103,10 +105,11 @@ export default function TransferForm() {
       }
 
       void refreshLists('transfers');
+      showToast('양도글이 등록되었습니다.', 'success');
+      // 화면이 바뀔 때까지 버튼을 막아 같은 글이 두 번 올라가지 않게 한다.
       router.push('/transfers');
     } catch (err) {
       alert(err instanceof Error ? err.message : '등록에 실패했습니다.');
-    } finally {
       setIsSubmitting(false);
     }
   };

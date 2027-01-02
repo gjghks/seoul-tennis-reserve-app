@@ -14,6 +14,7 @@ type AlertBody = {
   targetName: string;
   districtSlug?: string;
   placeName?: string;
+  enabled?: boolean;
 };
 
 function parseAlertBody(value: unknown): AlertBody | null {
@@ -27,7 +28,8 @@ function parseAlertBody(value: unknown): AlertBody | null {
     typeof body.alertType !== 'string' ||
     !ALERT_TYPES.includes(body.alertType as AlertType) ||
     typeof body.targetId !== 'string' ||
-    typeof body.targetName !== 'string'
+    typeof body.targetName !== 'string' ||
+    (body.enabled !== undefined && typeof body.enabled !== 'boolean')
   ) {
     return null;
   }
@@ -38,6 +40,7 @@ function parseAlertBody(value: unknown): AlertBody | null {
     targetName: body.targetName,
     districtSlug: typeof body.districtSlug === 'string' ? body.districtSlug : undefined,
     placeName: typeof body.placeName === 'string' ? body.placeName.trim() || undefined : undefined,
+    enabled: body.enabled,
   };
 }
 
@@ -154,7 +157,8 @@ export async function POST(request: NextRequest) {
 
   if (existing) {
     const updatePayload: Record<string, unknown> = {
-      enabled: !existing.enabled,
+      // 원하는 값을 보내지 않는 예전 화면만 저장된 값을 뒤집는다.
+      enabled: parsed.enabled ?? !existing.enabled,
       target_name: parsed.targetName,
     };
     if (parsed.districtSlug) {
@@ -178,6 +182,11 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({ alert: data });
+  }
+
+  // 이미 지워진 알림을 끄려는 것이면 새로 만들 것이 없다.
+  if (parsed.enabled === false) {
+    return NextResponse.json({ alert: null });
   }
 
   const { data, error } = await supabase

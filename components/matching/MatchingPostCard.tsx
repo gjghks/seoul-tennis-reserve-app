@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { MatchPost, MATCH_POST_STATUS_LABELS, MATCH_SKILL_FILTER_LABELS } from '@/lib/constants/matching';
 import { MATCH_TYPE_LABELS } from '@/lib/constants/tennis';
 import { formatKST, getKSTComponents } from '@/lib/date';
+import { ntrpRange } from './ntrpRange';
 
 interface MatchingPostCardProps {
   post: MatchPost;
@@ -91,7 +92,7 @@ export default function MatchingPostCard({ post }: MatchingPostCardProps) {
             <span className={themeClass('text-xl', 'text-gray-400 text-lg')}>👥</span>
             <span className={cn('text-sm', themeClass('font-bold text-black dark:text-slate-100', 'font-medium text-gray-700 dark:text-slate-200'))}>
               {post.skill_level ? MATCH_SKILL_FILTER_LABELS[post.skill_level] : '실력무관'}
-              {post.ntrp_min && post.ntrp_max && ` (NTRP ${post.ntrp_min}-${post.ntrp_max})`}
+              {ntrpRange(post)}
             </span>
           </div>
           <div className="flex items-center gap-2">

@@ -135,7 +135,10 @@ export default function TransferDetail({ id }: TransferDetailProps) {
 
   const handleDelete = async () => {
     if (isSubmitting) return;
-    if (!window.confirm('이 양도글을 삭제하시겠습니까? 등록한 연락처와 관심 표시도 함께 삭제되며 복구할 수 없습니다.')) return;
+    if (!window.confirm(
+      '이 양도글을 삭제하시겠습니까? 등록한 연락처와 관심 표시도 함께 삭제되며 복구할 수 없습니다.'
+      + (isReserved ? ' 아직 이용 시간 전이면 수락한 분에게 취소 알림이 갑니다.' : '')
+    )) return;
     setIsSubmitting(true);
     try {
       const res = await fetch(`/api/transfers/${id}`, { method: 'DELETE' });

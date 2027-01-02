@@ -1,5 +1,6 @@
 import { PAGE_BEYOND_END } from '@/lib/postgrest';
 import { NextRequest, NextResponse } from 'next/server';
+import { isAuthOutage } from '@/lib/authOutage';
 import { createServerSupabaseClient } from '@/lib/supabaseServer';
 import { createRateLimiter } from '@/lib/rateLimit';
 import { requireNickname } from '@/lib/nickname';
@@ -29,15 +30,23 @@ export async function GET(request: NextRequest) {
   const offset = Math.max(0, Number(offsetParam) || 0);
 
   if (myPosts) {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (isAuthOutage(authError)) {
+      console.error('Auth server did not answer:', authError);
+      return NextResponse.json({ error: '내 매칭을 불러오는데 실패했습니다.' }, { status: 500 });
+    }
     if (!user) {
       return NextResponse.json({ error: '로그인이 필요합니다.' }, { status: 401 });
     }
 
-    const { data: apps } = await supabase
+    const { data: apps, error: appsError } = await supabase
       .from('match_applications')
       .select('post_id')
       .eq('applicant_id', user.id);
+    if (appsError) {
+      console.error('Error fetching own applications:', appsError);
+      return NextResponse.json({ error: '내 매칭을 불러오는데 실패했습니다.' }, { status: 500 });
+    }
     const appliedIds = (apps || []).map((a: { post_id: string }) => a.post_id);
 
     let myQuery = supabase
@@ -68,11 +77,14 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ posts, total: count ?? 0 });
   }
 
+  // 끝난 글은 지난 경기까지 최근 것부터, 나머지는 오늘부터 가까운 것부터. id는 쪽을 넘겨도 순서가 같게 한다.
+  const finished = ['completed', 'closed', 'cancelled'].includes(status);
   let query = supabase
     .from('match_posts')
     .select(MATCH_POST_COLUMNS, { count: 'exact' })
-    .order('play_date', { ascending: true })
-    .order('play_time_start', { ascending: true });
+    .order('play_date', { ascending: !finished })
+    .order('play_time_start', { ascending: !finished })
+    .order('id', { ascending: true });
 
   if (status !== 'all' && VALID_POST_STATUSES.includes(status)) {
     query = query.eq('status', status);
@@ -89,8 +101,8 @@ export async function GET(request: NextRequest) {
     query = query.eq('match_type', matchType);
   }
 
-  const today = getKSTDateString();
-  query = query.gte('play_date', date || today);
+  const since = date || (finished ? null : getKSTDateString());
+  if (since) query = query.gte('play_date', since);
 
   const { data, count, error } = await query.range(offset, offset + limit - 1);
 

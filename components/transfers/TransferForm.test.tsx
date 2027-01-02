@@ -1,8 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import TransferForm from './TransferForm';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const push = vi.fn();
+const toast = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: toast }) }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' }, loading: false }) }));
 vi.mock('@/components/profile/ProfileGate', () => ({ default: ({ children }: { children: React.ReactNode }) => children }));
 vi.mock('@/lib/hooks/useRefreshLists', () => ({ useRefreshLists: () => vi.fn() }));
@@ -53,4 +56,22 @@ it('원가가 0원이면 양도가가 아니라 원가 칸을 잘못됐다고 �
   expect(screen.getByLabelText(/원가/)).toBeInvalid();
   expect(screen.getByLabelText(/원가/)).toHaveAccessibleDescription('원가를 입력해주세요.');
   expect(screen.getByLabelText(/양도가/)).toBeValid();
+});
+
+it('등록한 뒤에는 화면이 바뀔 때까지 다시 보내지 못하고, 실패하면 다시 누를 수 있다', async () => {
+  const send = vi.fn().mockResolvedValueOnce({ ok: false, json: async () => ({ error: '실패' }) }).mockResolvedValue({ ok: true });
+  vi.stubGlobal('fetch', send);
+  vi.stubGlobal('alert', vi.fn());
+  const { container } = render(<TransferForm />);
+  const form = container.querySelector('form')!;
+  fireEvent.submit(form);
+  await waitFor(() => expect(screen.getByRole('button', { name: '양도글 등록' })).toBeEnabled());
+  expect(toast).not.toHaveBeenCalled();
+  fireEvent.submit(form);
+  await waitFor(() => expect(push).toHaveBeenCalledWith('/transfers'));
+  expect(toast).toHaveBeenCalledWith('양도글이 등록되었습니다.', 'success');
+  expect(screen.getByRole('button', { name: '등록 중...' })).toBeDisabled();
+  fireEvent.submit(form);
+  expect(send).toHaveBeenCalledTimes(2);
+  vi.unstubAllGlobals();
 });

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useThemeClass } from '@/lib/cn';
 import { useSeason } from '@/contexts/SeasonalContext';
 import { useRecordStats } from '@/lib/hooks/useRecordStats';
+import LoadError from '@/components/ui/LoadError';
 import { User } from '@supabase/supabase-js';
 
 interface RecordsPromoCardProps {
@@ -15,7 +16,7 @@ export default function RecordsPromoCard({ user, authLoading }: RecordsPromoCard
   const themeClass = useThemeClass();
   const { season } = useSeason();
 
-  const { stats, isLoading: statsLoading } = useRecordStats({ enabled: !!user });
+  const { stats, isLoading: statsLoading, isValidating, error, mutate } = useRecordStats({ enabled: !!user });
 
   const palette = {
     'default':         { bg: 'bg-blue-50',    text: 'text-blue-600',    textDark: 'text-blue-700',    hoverText: 'hover:text-blue-700',    hoverBg: 'hover:bg-blue-100',    iconBg: 'bg-blue-100',    iconMinimal: 'bg-blue-50 text-blue-600',       deco: 'bg-blue-500',    statText: 'text-blue-600',    winDot: 'bg-blue-500',    emptyNeoBg: 'bg-yellow-50', emptyMinBg: 'bg-gradient-to-r from-yellow-50 to-orange-50 border border-yellow-100', emptyIconText: 'text-yellow-500'  },
@@ -73,6 +74,14 @@ export default function RecordsPromoCard({ user, authLoading }: RecordsPromoCard
           </div>
           <div className={`absolute -right-4 -bottom-8 w-24 h-24 rounded-full opacity-10 ${deco}`} />
         </div>
+      </div>
+    );
+  }
+
+  if (error && !stats) {
+    return (
+      <div className="container my-6 lg:my-4">
+        <LoadError compact message="내 경기 기록을 불러오지 못했습니다." isRetrying={isValidating} onRetry={() => { void mutate(); }} />
       </div>
     );
   }

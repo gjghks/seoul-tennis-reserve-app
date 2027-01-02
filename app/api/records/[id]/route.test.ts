@@ -288,3 +288,16 @@ describe('PUT /api/records/[id]', () => {
     expect(mockStorageRemove).not.toHaveBeenCalled();
   });
 });
+
+it('경기 시간 0분은 이유와 함께 거절한다', async () => {
+  const { PUT } = await import('./route');
+  const res = await PUT(new NextRequest('http://localhost/api/records/rec-1', {
+    method: 'PUT',
+    body: JSON.stringify({
+      played_at: '2027-01-01T10:00:00+09:00', court_name: 'c', match_type: 'singles', match_format: '6game_1set',
+      score: { sets: [{ my: 6, opp: 3 }] }, result: 'win', duration_minutes: 0,
+    }),
+  }), context);
+  expect(res.status).toBe(400);
+  expect(await res.json()).toEqual({ error: '경기 시간은 1~600분 사이여야 합니다.' });
+});

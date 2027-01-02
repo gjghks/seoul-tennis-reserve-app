@@ -6,12 +6,13 @@ import { MATCH_TYPE_LABELS, MatchResult } from '@/lib/constants/tennis';
 import { calculateWinRate } from '@/lib/utils/tennis';
 import { useInView } from '@/lib/hooks/useInView';
 import { useCountUp } from '@/lib/hooks/useCountUp';
+import LoadError from '@/components/ui/LoadError';
 import OpponentHistory from '@/components/records/OpponentHistory';
 import SkillProgressChart from '@/components/records/SkillProgressChart';
 
 export default function RecordStats() {
   const themeClass = useThemeClass();
-  const { stats, isLoading } = useRecordStats();
+  const { stats, isLoading, isValidating, error, mutate } = useRecordStats();
   const { ref: summaryRef, inView: summaryInView } = useInView();
   const { ref: formRef, inView: formInView } = useInView();
   const { ref: matchTypeRef, inView: matchTypeInView } = useInView();
@@ -24,6 +25,10 @@ export default function RecordStats() {
 
   if (isLoading) {
     return <StatsSkeleton />;
+  }
+
+  if (error && !stats) {
+    return <LoadError compact message="경기 통계를 불러오지 못했습니다." isRetrying={isValidating} onRetry={() => { void mutate(); }} />;
   }
 
   if (!stats || stats.total_matches === 0) {

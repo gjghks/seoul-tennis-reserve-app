@@ -47,3 +47,15 @@ it.each([
   expect(res.status).toBe(status);
   expect(await res.json()).toEqual(body);
 });
+
+it.each([[0, 400], [1, 201], [600, 201], [601, 400]])('경기 시간 %s분', async (duration_minutes, status) => {
+  const res = await POST(new NextRequest('http://localhost/api/records', {
+    method: 'POST',
+    body: JSON.stringify({
+      played_at: '2027-01-01T10:00:00+09:00', court_name: 'c', match_type: 'singles', match_format: '6game_1set',
+      score: { sets: [{ my: 6, opp: 3 }] }, result: 'win', duration_minutes,
+    }),
+  }));
+  expect(res.status).toBe(status);
+  if (status === 400) expect(await res.json()).toEqual({ error: '경기 시간은 1~600분 사이여야 합니다.' });
+});

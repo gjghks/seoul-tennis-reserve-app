@@ -23,7 +23,7 @@ export default function CourtAlertButton({ court, districtSlug, className = '' }
   const themeClass = useThemeClass();
   const { showToast } = useToast();
   const { isSubscribed, permission, subscribe: subscribePush } = usePushSubscription();
-  const { alerts, toggleAlert } = useAlertSettings();
+  const { alerts, isLoaded, isLoading, setAlert, mutate } = useAlertSettings();
   const [loading, setLoading] = useState(false);
   const [showLoginPrompt, setShowLoginPrompt] = useState(false);
 
@@ -42,6 +42,15 @@ export default function CourtAlertButton({ court, districtSlug, className = '' }
 
     if (!user) {
       setShowLoginPrompt(true);
+      return;
+    }
+
+    // 지금 상태를 모르면 켜야 할지 꺼야 할지 정할 수 없다.
+    if (!isLoaded) {
+      showToast('알림 상태를 불러오지 못했습니다. 잠시 후 다시 시도해주세요', 'error');
+      setLoading(true);
+      await mutate();
+      setLoading(false);
       return;
     }
 
@@ -71,13 +80,15 @@ export default function CourtAlertButton({ court, districtSlug, className = '' }
         : [courtAlerts[0]?.target_id ?? court.SVCID];
       let success = true;
       for (const targetId of targetIds) {
-        success = (await toggleAlert('favorite_available', targetId, court.SVCNM, districtSlug, court.PLACENM)) && success;
+        success = (await setAlert(!alertOn, 'favorite_available', targetId, court.SVCNM, districtSlug, court.PLACENM)) && success;
       }
       if (success) {
         showToast(
           alertOn ? '접수 알림이 해제되었습니다' : '예약할 수 있게 되거나 다음 회차가 열리면 알려드립니다',
           alertOn ? 'info' : 'success'
         );
+      } else {
+        showToast('알림을 저장하지 못했습니다. 잠시 후 다시 시도해주세요', 'error');
       }
     } catch {
       showToast('오류가 발생했습니다', 'error');
@@ -95,7 +106,7 @@ export default function CourtAlertButton({ court, districtSlug, className = '' }
       <button
         type="button"
         onClick={handleClick}
-        disabled={loading}
+        disabled={loading || isLoading}
         aria-label={alertOn ? '접수 알림 해제' : '접수 시작 알림 받기'}
         aria-pressed={alertOn}
         className={themeClass(

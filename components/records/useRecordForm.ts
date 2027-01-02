@@ -289,6 +289,7 @@ export default function useRecordForm({
           mode === 'create' ? '경기 기록이 저장되었습니다.' : '경기 기록이 수정되었습니다.',
           'success'
         );
+        // 화면이 바뀔 때까지 버튼을 막아 같은 기록이 두 번 저장되지 않게 한다.
         onSuccess?.(data.record);
       } catch (submitError) {
         setError(
@@ -296,8 +297,8 @@ export default function useRecordForm({
             ? submitError.message
             : '기록 저장 중 오류가 발생했습니다.'
         );
-      } finally {
         setIsSubmitting(false);
+      } finally {
         setUploadProgress(null);
       }
     },

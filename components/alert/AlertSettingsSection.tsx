@@ -10,6 +10,7 @@ import { useTennisData } from '@/contexts/TennisDataContext';
 import { SLUG_TO_KOREAN } from '@/lib/constants/districts';
 import { resolveSavedCourt } from '@/lib/utils/savedCourt';
 import type { SeoulService } from '@/lib/seoulApi';
+import ListLoadError from '@/components/ui/ListLoadError';
 import { usePushSubscription, type TestPushResult } from '@/lib/hooks/usePushSubscription';
 
 const TEST_RESULT: Record<TestPushResult, string> = {
@@ -45,7 +46,7 @@ export default function AlertSettingsSection() {
   const themeClass = useThemeClass();
   const { showToast } = useToast();
   const { courts } = useTennisData();
-  const { alerts, isLoading, removeAlert } = useAlertSettings();
+  const { alerts, isLoading, isValidating, error, removeAlert, mutate } = useAlertSettings();
   const { isSubscribed, permission, isLoading: pushLoading, subscribe, unsubscribe, sendTest } = usePushSubscription();
   const [testing, setTesting] = useState(false);
 
@@ -60,6 +61,7 @@ export default function AlertSettingsSection() {
     if (isSubscribed) {
       const success = await unsubscribe();
       if (success) showToast('푸시 알림이 해제되었습니다', 'info');
+      else showToast('푸시 알림을 해제하지 못했습니다. 잠시 후 다시 시도해주세요', 'error');
     } else {
       const success = await subscribe();
       if (success) {
@@ -73,8 +75,9 @@ export default function AlertSettingsSection() {
   };
 
   const handleRemoveAlert = async (alert: AlertSetting) => {
-    const success = await removeAlert(alert.id);
+    const success = await removeAlert(alert.id).catch(() => false);
     if (success) showToast(`${alert.target_name} 알림이 삭제되었습니다`, 'info');
+    else showToast('알림을 삭제하지 못했습니다. 잠시 후 다시 시도해주세요', 'error');
   };
 
   return (
@@ -151,13 +154,17 @@ export default function AlertSettingsSection() {
         </p>
       )}
 
+      {error && (
+        <ListLoadError what="알림" hasList={alerts.length > 0} isRetrying={isValidating} onRetry={() => { void mutate(); }} />
+      )}
+
       {isLoading ? (
         <div className="space-y-3">
           {[1, 2].map((v) => (
             <div key={`alert-skeleton-${v}`} className={`h-16 ${themeClass('skeleton-neo', 'skeleton !rounded-xl')}`} />
           ))}
         </div>
-      ) : alerts.length === 0 ? (
+      ) : alerts.length === 0 ? !error && (
         <div className={`py-8 px-6 text-center ${
           isNeoBrutalism
             ? 'bg-white dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8]'

@@ -21,6 +21,7 @@ import { MATCH_TYPE_LABELS } from '@/lib/constants/tennis';
 import { CONTACT_TYPE_LABELS } from '@/lib/constants/transfers';
 import { isNotFound } from '@/lib/fetchJson';
 import { getKSTComponents, getKSTDateString } from '@/lib/date';
+import { ntrpRange } from './ntrpRange';
 
 async function errorMessage(res: Response, fallback: string): Promise<string> {
   const body = await res.json().catch(() => null);
@@ -281,7 +282,7 @@ export default function MatchingPostDetail({ id }: { id: string }) {
                 <div className={cn('text-xs', themeClass('font-bold text-black/50 dark:text-slate-400', 'text-gray-500 dark:text-slate-400'))}>조건</div>
                 <div className={cn('font-bold', themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100'))}>
                   {post.skill_level ? MATCH_SKILL_FILTER_LABELS[post.skill_level] : '실력무관'}
-                  {post.ntrp_min && post.ntrp_max && ` (NTRP ${post.ntrp_min}-${post.ntrp_max})`}
+                  {ntrpRange(post)}
                 </div>
               </div>
             </div>

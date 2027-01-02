@@ -5,6 +5,7 @@ import { useThemeClass, cn } from '@/lib/cn';
 import { useUserProfile } from '@/lib/hooks/useUserProfile';
 import { useTennisProfile } from '@/lib/hooks/useTennisProfile';
 import { useToast } from '@/contexts/ToastContext';
+import LoadError from '@/components/ui/LoadError';
 import Spinner from '@/components/ui/Spinner';
 import ProfileAvatar from '@/components/profile/ProfileAvatar';
 import type { Gender } from '@/lib/constants/profile';
@@ -31,8 +32,8 @@ interface OptionValue<T extends string | number> {
 
 export default function UnifiedProfileSection() {
   const themeClass = useThemeClass();
-  const { profile: userProfile, isLoading: isUserLoading, updateProfile: updateUserProfile } = useUserProfile();
-  const { profile: tennisProfile, isLoading: isTennisLoading, updateProfile: updateTennisProfile } = useTennisProfile();
+  const { profile: userProfile, isLoaded: isUserLoaded, isValidating: isUserValidating, error: userError, mutate: mutateUser, updateProfile: updateUserProfile } = useUserProfile();
+  const { profile: tennisProfile, isLoaded: isTennisLoaded, isValidating: isTennisValidating, error: tennisError, mutate: mutateTennis, updateProfile: updateTennisProfile } = useTennisProfile();
   const { showToast } = useToast();
   
   const [isEditing, setIsEditing] = useState(false);
@@ -58,9 +59,9 @@ export default function UnifiedProfileSection() {
   const [isSaving, setIsSaving] = useState(false);
   const [nicknameError, setNicknameError] = useState<string | null>(null);
 
-  const isLoading = isUserLoading || isTennisLoading;
-
   useEffect(() => {
+    // 고치는 중에는 입력하던 값을 덮어쓰지 않는다.
+    if (isEditing) return;
     if (userProfile || tennisProfile) {
       setFormData({
         nickname: userProfile?.nickname || '',
@@ -73,7 +74,7 @@ export default function UnifiedProfileSection() {
         age_group: tennisProfile?.age_group || null,
       });
     }
-  }, [userProfile, tennisProfile]);
+  }, [userProfile, tennisProfile, isEditing]);
 
   const handleNicknameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
@@ -91,20 +92,19 @@ export default function UnifiedProfileSection() {
 
     try {
       setIsSaving(true);
-      await Promise.all([
-        updateUserProfile({
-          nickname: formData.nickname,
-          bio: formData.bio,
-          gender: formData.gender,
-        }),
-        updateTennisProfile({
-          career_years: formData.career_years,
-          ntrp_rating: formData.ntrp_rating,
-          skill_level: formData.skill_level,
-          preferred_hand: formData.preferred_hand,
-          age_group: formData.age_group,
-        })
-      ]);
+      // 닉네임이 거절되면 테니스 정보만 저장되지 않도록 차례로 저장한다.
+      await updateUserProfile({
+        nickname: formData.nickname,
+        bio: formData.bio,
+        gender: formData.gender,
+      });
+      await updateTennisProfile({
+        career_years: formData.career_years,
+        ntrp_rating: formData.ntrp_rating,
+        skill_level: formData.skill_level,
+        preferred_hand: formData.preferred_hand,
+        age_group: formData.age_group,
+      });
       showToast('프로필이 저장되었습니다', 'success');
       setIsEditing(false);
     } catch (error) {
@@ -130,7 +130,19 @@ export default function UnifiedProfileSection() {
     setIsEditing(false);
   };
 
-  if (isLoading) {
+  // 받지 못한 프로필을 빈 값으로 보고 저장하면 저장된 내용이 지워진다.
+  if (!isUserLoaded || !isTennisLoaded) {
+    if (userError || tennisError) {
+      return (
+        <div className="mb-8">
+          <LoadError
+            message="프로필을 불러오지 못했습니다. 잠시 후 다시 시도해주세요."
+            isRetrying={isUserValidating || isTennisValidating}
+            onRetry={() => { void mutateUser(); void mutateTennis(); }}
+          />
+        </div>
+      );
+    }
     return (
       <div className="py-8 text-center">
         <Spinner className="inline" />

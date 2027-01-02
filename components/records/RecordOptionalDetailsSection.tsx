@@ -109,7 +109,7 @@ export default function RecordOptionalDetailsSection({
           id="duration_minutes"
           value={durationMinutes}
           onChange={(event) => onDurationMinutesChange(event.target.value)}
-          min="0"
+          min="1"
           max="600"
           placeholder="분 단위 입력"
           className={inputClass}

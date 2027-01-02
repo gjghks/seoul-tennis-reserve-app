@@ -257,7 +257,7 @@ export default function MatchingPostForm() {
                 id="costPerPerson"
                 type="number"
                 min="0"
-                step="1000"
+                step="1"
                 value={costPerPerson}
                 onChange={(e) => setCostPerPerson(e.target.value)}
                 placeholder="예: 10000"

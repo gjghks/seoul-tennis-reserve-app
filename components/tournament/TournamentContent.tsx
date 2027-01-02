@@ -9,6 +9,7 @@ import TournamentCard from '@/components/tournament/TournamentCard';
 import TournamentLifecycleDemo from '@/components/tournament/TournamentLifecycleDemo';
 import type { Tournament } from '@/lib/constants/tournament';
 import { tournamentRequest } from '@/lib/tournament/request';
+import ListLoadError from '@/components/ui/ListLoadError';
 import EmptyState from '@/components/ui/EmptyState';
 import Spinner from '@/components/ui/Spinner';
 
@@ -35,12 +36,13 @@ export default function TournamentContent() {
   const [page, setPage] = useState(1);
   const [exampleOpen, setExampleOpen] = useState(false);
 
-  const { data, isLoading, error, mutate } = useSWR<TournamentListResponse>(
+  const { data, isValidating, error, mutate } = useSWR<TournamentListResponse>(
     `?limit=${page * PAGE_SIZE}${status ? `&status=${status}` : ''}`,
     (query: string) => tournamentRequest<TournamentListResponse>(query),
     { revalidateOnFocus: false }
   );
 
+  const isLoading = !data && !error;
   const tournaments = data?.data ?? [];
   const hasMore = tournaments.length < (data?.total ?? 0);
 
@@ -166,21 +168,15 @@ export default function TournamentContent() {
         </div>
       </div>
 
-      {error ? (
-        <div
-          className={cn(
-            'text-center py-14',
-            themeClass('bg-white dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8]', 'bg-white dark:bg-slate-800 rounded-2xl border border-gray-100 dark:border-slate-700')
-          )}
-        >
-          <p className={cn('text-lg mb-2', themeClass('font-black text-black dark:text-slate-100', 'font-bold text-gray-900 dark:text-slate-100'))}>오류가 발생했습니다</p>
-          <p className={themeClass('font-bold text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')}>{error.message}</p>
-        </div>
-      ) : isLoading ? (
+      {error && !isLoading && (
+        <ListLoadError what="대회" hasList={tournaments.length > 0} isRetrying={isValidating} onRetry={() => { void mutate(); }} onFirstPage={page > 1 ? () => setPage(1) : undefined} />
+      )}
+
+      {isLoading ? (
         <div className="py-20 flex items-center justify-center">
           <Spinner size="md" className={themeClass('text-black dark:text-slate-100', 'text-green-700 dark:text-green-400')} />
         </div>
-      ) : tournaments.length === 0 ? (
+      ) : tournaments.length === 0 ? !error && (
         <EmptyState
           icon="🏆"
           title={status ? '이 상태의 대회가 없습니다' : '만든 대회가 없습니다'}

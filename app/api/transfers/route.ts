@@ -1,5 +1,6 @@
 import { PAGE_BEYOND_END } from '@/lib/postgrest';
 import { NextRequest, NextResponse } from 'next/server';
+import { isAuthOutage } from '@/lib/authOutage';
 import { createServerSupabaseClient } from '@/lib/supabaseServer';
 import { transferPriceError } from '@/lib/transferPrice';
 import { createRateLimiter } from '@/lib/rateLimit';
@@ -28,7 +29,11 @@ export async function GET(request: NextRequest) {
   const offset = Math.max(0, Number(offsetParam) || 0);
 
   if (myPosts) {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (isAuthOutage(authError)) {
+      console.error('Auth server did not answer:', authError);
+      return NextResponse.json({ error: '내 양도를 불러오는데 실패했습니다.' }, { status: 500 });
+    }
     if (!user) {
       return NextResponse.json({ error: '로그인이 필요합니다.' }, { status: 401 });
     }
@@ -39,6 +44,7 @@ export async function GET(request: NextRequest) {
       .eq('buyer_id', user.id);
     if (interestsError) {
       console.error('Error fetching transfer interests:', interestsError);
+      return NextResponse.json({ error: '내 양도를 불러오는데 실패했습니다.' }, { status: 500 });
     }
     const interestedIds = (interests || []).map((i: { transfer_id: string }) => i.transfer_id);
 

@@ -1,18 +1,25 @@
 // @vitest-environment node
-import { expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
+let interests: unknown = { data: [], error: null };
+let session: unknown = { data: { user: { id: 'me' } }, error: null };
 vi.mock('@/lib/rateLimit', () => ({ createRateLimiter: () => async () => ({ success: true, resetTime: 0 }) }));
 vi.mock('@/lib/supabaseServer', () => {
   const query: Record<string, unknown> = { insert: () => { throw new Error('must not save'); } };
   for (const m of ['select', 'order', 'eq', 'or']) query[m] = () => query;
   query.range = async () => ({ data: null, count: null, error: { code: 'PGRST103', message: 'Requested range not satisfiable' } });
   // 관심 표시 목록 조회는 range 없이 바로 기다린다.
-  query.then = (resolve: (v: unknown) => void) => resolve({ data: [], error: null });
-  return { createServerSupabaseClient: async () => ({ from: () => query, auth: { getUser: async () => ({ data: { user: { id: 'me' } }, error: null }) } }) };
+  query.then = (resolve: (v: unknown) => void) => resolve(interests);
+  return { createServerSupabaseClient: async () => ({ from: () => query, auth: { getUser: async () => session } }) };
 });
 
 import { GET, POST } from './route';
+
+afterEach(() => {
+  interests = { data: [], error: null };
+  session = { data: { user: { id: 'me' } }, error: null };
+});
 
 it.each(['', '&my=true'])('answers a page beyond the end with an empty list, not an error (%s)', async (extra) => {
   const res = await GET(new NextRequest(`http://localhost/api/transfers?offset=20${extra}`));
@@ -49,4 +56,19 @@ it.each([
   }));
   expect(res.status).toBe(400);
   expect(await res.json()).toEqual({ error });
+});
+
+it('내 관심 표시를 읽지 못하면 관심이 없는 것처럼 답하지 않는다', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  interests = { data: null, error: { message: 'connection lost' } };
+  expect((await GET(new NextRequest('http://localhost/api/transfers?my=true'))).status).toBe(500);
+});
+
+it.each([
+  [{ name: 'AuthRetryableFetchError' }, 500],
+  [{ name: 'AuthSessionMissingError', status: 400 }, 401],
+])('내 양도: 로그인 확인 오류 %j', async (error, status) => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  session = { data: { user: null }, error };
+  expect((await GET(new NextRequest('http://localhost/api/transfers?my=true'))).status).toBe(status);
 });

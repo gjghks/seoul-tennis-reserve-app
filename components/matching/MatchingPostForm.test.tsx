@@ -33,3 +33,10 @@ it('accepts no more description than the server does', () => {
   render(<MatchingPostForm />);
   expect(screen.getByLabelText('상세 설명')).toHaveAttribute('maxlength', '500');
 });
+
+it('accepts a cost that is not a multiple of 1,000 won', () => {
+  render(<MatchingPostForm />);
+  const cost = screen.getByPlaceholderText('예: 10000');
+  fireEvent.change(cost, { target: { value: '7500' } });
+  expect(cost).toBeValid();
+});

@@ -165,9 +165,9 @@ export async function POST(request: NextRequest) {
     }
 
     if (duration_minutes !== null && duration_minutes !== undefined) {
-      if (!Number.isInteger(duration_minutes) || duration_minutes < 0 || duration_minutes > 600) {
+      if (!Number.isInteger(duration_minutes) || duration_minutes < 1 || duration_minutes > 600) {
         return NextResponse.json(
-          { error: '경기 시간은 0~600분 사이여야 합니다.' },
+          { error: '경기 시간은 1~600분 사이여야 합니다.' },
           { status: 400 }
         );
       }

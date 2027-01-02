@@ -9,7 +9,7 @@ const fetcher = (url: string) => fetch(url).then(r => {
 });
 
 export function useUserProfile() {
-  const { data, error, isLoading, mutate } = useSWR<{ profile: UserProfile | null }>(
+  const { data, error, isLoading, isValidating, mutate } = useSWR<{ profile: UserProfile | null }>(
     '/api/profile/me',
     fetcher,
     { revalidateOnFocus: false, dedupingInterval: 60000 }
@@ -34,7 +34,10 @@ export function useUserProfile() {
 
   return {
     profile: data?.profile ?? null,
+    /** 받은 적이 없으면 profile이 null이라도 '프로필 없음'이 아니다. */
+    isLoaded: !!data,
     isLoading,
+    isValidating,
     error,
     mutate,
     updateProfile,

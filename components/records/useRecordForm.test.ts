@@ -63,3 +63,13 @@ describe('useRecordForm match time (Asia/Seoul)', () => {
     expect(result.current.state.playedAt).toBe('2027-01-01T08:05');
   });
 });
+
+it('저장한 뒤에는 화면이 바뀔 때까지 버튼을 막고, 실패하면 다시 누를 수 있다', async () => {
+  const fetchMock = vi.fn().mockResolvedValueOnce({ ok: false, json: async () => ({ error: '실패' }) }).mockResolvedValue({ ok: true, json: async () => ({ record }) });
+  vi.stubGlobal('fetch', fetchMock);
+  const { result } = renderHook(() => useRecordForm({ ...baseArgs, mode: 'edit', initialData: record }));
+  await act(() => result.current.submit(async () => []));
+  expect(result.current).toMatchObject({ isSubmitting: false, error: '실패' });
+  await act(() => result.current.submit(async () => []));
+  expect(result.current).toMatchObject({ isSubmitting: true, error: null });
+});

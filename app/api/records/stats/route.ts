@@ -1,13 +1,41 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isAuthOutage } from '@/lib/authOutage';
+import { fetchTennisAvailability, getCachedTennisData } from '@/lib/seoulApi';
 import { createServerSupabaseClient } from '@/lib/supabaseServer';
 import type { GameRecord, MatchType, MatchResult, RecordStats } from '@/lib/constants/tennis';
 import { getKSTDateString, getRecentKSTMonths, toKSTRangeBound } from '@/lib/date';
 import { calculateWinRate } from '@/lib/utils/tennis';
+import { recordFacilityFinder } from '@/lib/utils/recordFacility';
+
+const COURT_LIST_WAIT_MS = 3000;
+
+/** 시설 이름을 찾는 데만 쓰므로 오래된 목록도 괜찮고, 늦거나 실패하면 목록 없이 센다. */
+async function courtsForNames() {
+  const cached = getCachedTennisData();
+  if (cached) return cached.data;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      fetchTennisAvailability(),
+      new Promise<[]>((resolve) => { timer = setTimeout(() => resolve([]), COURT_LIST_WAIT_MS); }),
+    ]);
+  } catch (error) {
+    console.error('Error loading courts for stats:', error);
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export async function GET(request: NextRequest) {
   const supabase = await createServerSupabaseClient();
 
   const { data: { user }, error: authError } = await supabase.auth.getUser();
+
+  if (isAuthOutage(authError)) {
+    console.error('Auth server did not answer:', authError);
+    return NextResponse.json({ error: '통계를 불러오는데 실패했습니다.' }, { status: 500 });
+  }
 
   if (authError || !user) {
     return NextResponse.json({
@@ -95,14 +123,17 @@ export async function GET(request: NextRequest) {
     ? Math.round(costsWithValue.reduce((sum, c) => sum + c, 0) / costsWithValue.length)
     : null;
 
-  const courtCounts = new Map<string, number>();
+  const facilityOf = recordFacilityFinder(records.length > 0 ? await courtsForNames() : []);
+  const courtCounts = new Map<string, { name: string; count: number }>();
   for (const record of records) {
-    const name = record.court_name;
-    courtCounts.set(name, (courtCounts.get(name) || 0) + 1);
+    const { key, name } = facilityOf(record);
+    const visited = courtCounts.get(key) ?? { name, count: 0 };
+    visited.count++;
+    courtCounts.set(key, visited);
   }
   let mostPlayedCourt: RecordStats['most_played_court'] = null;
   let maxCount = 0;
-  for (const [name, count] of courtCounts.entries()) {
+  for (const { name, count } of courtCounts.values()) {
     if (count > maxCount) {
       maxCount = count;
       mostPlayedCourt = { name, count };
