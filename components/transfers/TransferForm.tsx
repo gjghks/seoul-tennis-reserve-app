@@ -8,6 +8,7 @@ import ProfileGate from '@/components/profile/ProfileGate';
 import { DISTRICTS } from '@/lib/constants/districts';
 import { useAuth } from '@/contexts/AuthContext';
 import { getKSTDateString } from '@/lib/date';
+import { transferPriceError } from '@/lib/transferPrice';
 import { useRefreshLists } from '@/lib/hooks/useRefreshLists';
 
 export default function TransferForm() {
@@ -16,6 +17,8 @@ export default function TransferForm() {
   const { user } = useAuth();
   const refreshLists = useRefreshLists();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // 원가를 다 적기 전의 숫자와 비교하지 않도록, 가격 칸을 벗어난 뒤에만 오류를 보여준다.
+  const [priceChecked, setPriceChecked] = useState(false);
 
   const [formData, setFormData] = useState({
     title: '',
@@ -36,6 +39,7 @@ export default function TransferForm() {
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
   ) => {
     const { name, value, type } = e.target;
+    if (name === 'original_price') setPriceChecked(false);
     if (type === 'checkbox') {
       const checked = (e.target as HTMLInputElement).checked;
       setFormData((prev) => ({ ...prev, [name]: checked }));
@@ -52,6 +56,15 @@ export default function TransferForm() {
     }
   };
 
+  const price = {
+    original_price: Number(formData.original_price) || 0,
+    asking_price: formData.is_free ? 0 : Number(formData.asking_price) || 0,
+    is_free: formData.is_free,
+  };
+  const priceError = transferPriceError(price);
+  const shownPriceError = priceChecked && formData.original_price !== '' && priceError;
+  const originalMissing = !!shownPriceError && price.original_price === 0;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) {
@@ -60,6 +73,10 @@ export default function TransferForm() {
       return;
     }
     if (isSubmitting) return;
+    if (priceError) {
+      alert(priceError);
+      return;
+    }
 
     setIsSubmitting(true);
     try {
@@ -73,9 +90,7 @@ export default function TransferForm() {
           play_date: formData.play_date,
           play_time_start: formData.play_time_start,
           play_time_end: formData.play_time_end || null,
-          original_price: Number(formData.original_price) || 0,
-          asking_price: formData.is_free ? 0 : Number(formData.asking_price) || 0,
-          is_free: formData.is_free,
+          ...price,
           description: formData.description || null,
           contact_type: formData.contact_type,
           contact_info: formData.contact_info || null,
@@ -265,6 +280,9 @@ export default function TransferForm() {
                 <div className="relative">
                   <input
                     id="original_price"
+                    onBlur={() => setPriceChecked(true)}
+                    aria-invalid={originalMissing}
+                    aria-describedby={originalMissing ? 'price-error' : undefined}
                     name="original_price"
                     type="number"
                     min="0"
@@ -305,6 +323,9 @@ export default function TransferForm() {
                 <div className="relative">
                   <input
                     id="asking_price"
+                    onBlur={() => setPriceChecked(true)}
+                    aria-invalid={!!shownPriceError && !originalMissing}
+                    aria-describedby={shownPriceError && !originalMissing ? 'price-error' : undefined}
                     name="asking_price"
                     type="number"
                     min="0"
@@ -325,6 +346,11 @@ export default function TransferForm() {
                   <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 dark:text-slate-400">원</span>
                 </div>
               </div>
+              {shownPriceError && (
+                <p id="price-error" role="alert" className="col-span-2 text-sm font-bold text-red-700 dark:text-red-400">
+                  {shownPriceError}
+                </p>
+              )}
             </div>
 
             <div className={cn(

@@ -5,6 +5,7 @@ import { createServerSupabaseClient } from '@/lib/supabaseServer';
 import { createRateLimiter } from '@/lib/rateLimit';
 import { TRANSFER_COLUMNS } from '@/lib/constants/transfers';
 import { sendPushToUser } from '@/lib/pushNotification';
+import { transferPriceError } from '@/lib/transferPrice';
 import { parseContact, readContact, writeContact } from '@/lib/postContacts';
 
 const limiter = createRateLimiter({ windowMs: 60_000, maxRequests: 10 });
@@ -93,7 +94,7 @@ export async function PUT(request: NextRequest, context: RouteContext) {
 
   const { data: existing, error: existingError } = await supabase
     .from('court_transfers')
-    .select('seller_id')
+    .select('seller_id, original_price, asking_price, is_free')
     .eq('id', id)
     .single();
 
@@ -135,6 +136,18 @@ export async function PUT(request: NextRequest, context: RouteContext) {
       if (body[field] !== undefined) {
         updateData[field] = body[field];
       }
+    }
+
+    // 가격을 바꿀 때만 저장된 값과 합쳐 확인한다. 예전 글도 마감하거나 취소할 수 있어야 한다.
+    const priceFields = ['original_price', 'asking_price', 'is_free'].filter((field) => field in updateData);
+    if (priceFields.some((field) => updateData[field] === null)) {
+      return NextResponse.json({ error: '가격을 0원 이상의 숫자로 입력해주세요.' }, { status: 400 });
+    }
+    if (priceFields.length) {
+      const price = { original_price: existing.original_price, asking_price: existing.asking_price, is_free: existing.is_free, ...updateData };
+      const priceError = transferPriceError(price);
+      if (priceError) return NextResponse.json({ error: priceError }, { status: 400 });
+      if (price.is_free === true) updateData.asking_price = 0;
     }
 
     let query = supabase.from('court_transfers').update(updateData).eq('id', id);

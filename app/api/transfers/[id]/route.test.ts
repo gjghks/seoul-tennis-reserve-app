@@ -5,6 +5,7 @@ import { NextRequest } from 'next/server';
 const update = vi.fn();
 const inFilter = vi.fn();
 const push = vi.fn();
+let existing: object;
 let accepted: { buyer_id: string } | null;
 let saved: { data: unknown; error: { code: string } | null };
 vi.mock('@/lib/rateLimit', () => ({ createRateLimiter: () => async () => ({ success: true, resetTime: 0 }) }));
@@ -14,7 +15,7 @@ vi.mock('@/lib/supabaseServer', () => ({
   createServerSupabaseClient: async () => ({
     auth: { getUser: async () => ({ data: { user: { id: 'me' } }, error: null }) },
     from: () => ({
-      select: () => ({ eq: () => ({ single: async () => ({ data: { seller_id: 'me' } }), eq: () => ({ maybeSingle: async () => ({ data: accepted }) }) }) }),
+      select: () => ({ eq: () => ({ single: async () => ({ data: existing }), eq: () => ({ maybeSingle: async () => ({ data: accepted }) }) }) }),
       update: (row: unknown) => {
         update(row);
         const query = { eq: () => query, in: (...args: unknown[]) => { inFilter(...args); return query; }, select: () => ({ single: async () => saved }) };
@@ -33,6 +34,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   saved = { data: { id: 't' }, error: null };
   accepted = null;
+  existing = { seller_id: 'me', original_price: 10000, asking_price: 8000, is_free: false };
 });
 
 it.each(['available', 'reserved', 'expired', null])('does not let the seller set status %s', async (status) => {
@@ -66,5 +68,31 @@ it('does not let the seller erase the contact', async () => {
   const res = await put({ title: '제목', contact_info: ' ' });
   expect(res.status).toBe(400);
   expect(await res.json()).toEqual({ error: '연락처를 입력해주세요.' });
+  expect(update).not.toHaveBeenCalled();
+});
+
+it.each([{ asking_price: 10001 }, { original_price: 7000 }, { original_price: 5000, asking_price: 6000 }, { original_price: 0 }])(
+  'refuses an edit that puts the price above the original, counting the saved values (%j)',
+  async (price) => {
+    expect((await put(price)).status).toBe(400);
+    expect(update).not.toHaveBeenCalled();
+  },
+);
+
+it('does not let a free transfer become a paid one above the original', async () => {
+  existing = { seller_id: 'me', original_price: 0, asking_price: 0, is_free: true };
+  expect((await put({ is_free: false, asking_price: 5000 })).status).toBe(400);
+  expect((await put({ asking_price: 5000 })).status).toBe(200);
+  expect(update.mock.calls[0][0]).toMatchObject({ asking_price: 0 });
+});
+
+it('saves an allowed price, and lets an old post above the original still be closed', async () => {
+  expect((await put({ asking_price: 9000 })).status).toBe(200);
+  existing = { seller_id: 'me', original_price: 1000, asking_price: 8000, is_free: false };
+  expect((await put({ status: 'cancelled' })).status).toBe(200);
+});
+
+it.each([{ asking_price: null }, { original_price: null }, { is_free: null }])('refuses an empty price with a reason, not a server error (%j)', async (price) => {
+  expect((await put(price)).status).toBe(400);
   expect(update).not.toHaveBeenCalled();
 });

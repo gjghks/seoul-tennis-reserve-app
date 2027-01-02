@@ -1,6 +1,7 @@
 import { PAGE_BEYOND_END } from '@/lib/postgrest';
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabaseServer';
+import { transferPriceError } from '@/lib/transferPrice';
 import { createRateLimiter } from '@/lib/rateLimit';
 import { requireNickname } from '@/lib/nickname';
 import { TRANSFER_COLUMNS, TRANSFER_PAGE_SIZE, VALID_TRANSFER_STATUSES } from '@/lib/constants/transfers';
@@ -149,6 +150,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: '설명은 500자 이하로 작성해주세요.' }, { status: 400 });
     }
 
+    const priceError = transferPriceError({ original_price, asking_price, is_free });
+    if (priceError) return NextResponse.json({ error: priceError }, { status: 400 });
+
     const contact = parseContact(body);
     if (contact.action === 'invalid') {
       return NextResponse.json({ error: contact.error }, { status: 400 });
@@ -172,7 +176,7 @@ export async function POST(request: NextRequest) {
         play_time_start,
         play_time_end: play_time_end ?? null,
         original_price: original_price ?? 0,
-        asking_price: asking_price ?? 0,
+        asking_price: is_free === true ? 0 : asking_price ?? 0,
         is_free: is_free ?? false,
         title,
         description: description ?? null,

@@ -37,3 +37,16 @@ it('refuses a new transfer that ends before it starts', async () => {
   expect(res.status).toBe(400);
   expect(await res.json()).toEqual({ error: '종료 시간을 시작 시간 뒤로 골라주세요.' });
 });
+
+it.each([
+  [{ original_price: 10000, asking_price: 15000 }, '양도가는 원가보다 비쌀 수 없습니다.'],
+  [{ asking_price: 15000 }, '원가를 입력해주세요.'],
+  [{ original_price: 10000, asking_price: '15000' }, '가격을 0원 이상의 숫자로 입력해주세요.'],
+])('refuses a price above the original (%j)', async (price, error) => {
+  const res = await POST(new NextRequest('http://localhost/api/transfers', {
+    method: 'POST',
+    body: JSON.stringify({ title: '양도합니다', court_name: '코트', district: '중구', play_date: '2999-01-01', play_time_start: '10:00', contact_type: 'kakao', contact_info: 'id', ...price }),
+  }));
+  expect(res.status).toBe(400);
+  expect(await res.json()).toEqual({ error });
+});
