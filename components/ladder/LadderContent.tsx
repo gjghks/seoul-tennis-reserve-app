@@ -153,7 +153,7 @@ export default function LadderContent() {
                   <button 
                     type="button"
                     onClick={toggleOptIn}
-                    className={themeClass('text-sm font-bold text-black/50 dark:text-slate-400 underline', 'text-sm text-gray-400 dark:text-slate-500 underline')}
+                    className={themeClass('text-sm font-bold text-black/50 dark:text-slate-400 underline', 'text-sm text-gray-600 dark:text-slate-400 underline')}
                   >
                     래더 시스템 탈퇴
                   </button>

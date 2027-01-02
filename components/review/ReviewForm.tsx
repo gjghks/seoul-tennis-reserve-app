@@ -326,14 +326,14 @@ export default function ReviewForm({
             {validationErrors.content}
           </p>
         )}
-        <div id="review-content-count" className={`text-right text-sm mt-1 ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-400 dark:text-slate-500')} `}>
+        <div id="review-content-count" className={`text-right text-sm mt-1 ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')} `}>
           {content.length}/500
         </div>
       </div>
 
       <div className="mb-4">
         <span className={`block mb-2 ${themeClass('font-bold text-black dark:text-slate-100', 'font-medium text-gray-700 dark:text-slate-200')} `}>
-          사진 첨부 <span className={themeClass('text-black/60 dark:text-slate-400 font-normal', 'text-gray-400 dark:text-slate-500 font-normal')}>(선택, 최대 {MAX_IMAGES}장)</span>
+          사진 첨부 <span className={themeClass('text-black/60 dark:text-slate-400 font-normal', 'text-gray-500 dark:text-slate-400 font-normal')}>(선택, 최대 {MAX_IMAGES}장)</span>
         </span>
 
         <label
@@ -359,7 +359,7 @@ export default function ReviewForm({
             <p className={`text-sm ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')} `}>
               클릭하거나 이미지를 드래그하세요
             </p>
-            <p className={`text-xs ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-400 dark:text-slate-500')} `}>
+            <p className={`text-xs ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')} `}>
               JPG, PNG, WebP (최대 {MAX_PHOTO_MB}MB)
             </p>
           </div>

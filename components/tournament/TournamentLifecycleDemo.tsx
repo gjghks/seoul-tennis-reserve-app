@@ -960,7 +960,7 @@ export default function TournamentLifecycleDemo({
                         )
                       : themeClass(
                           'bg-gray-100 dark:bg-slate-800 text-black/30 dark:text-slate-500',
-                          'bg-gray-100 dark:bg-slate-800 text-gray-400 dark:text-slate-500'
+                          'bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-400'
                         )
                 )}
               >

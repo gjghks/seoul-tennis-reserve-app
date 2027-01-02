@@ -199,7 +199,7 @@ export default function MapAppSelector({ isOpen, onClose, destination }: MapAppS
               )} />
               <span className={cn(
                 'text-xs',
-                themeClass('font-bold text-black/60', 'text-gray-400 dark:text-slate-400'),
+                themeClass('font-bold text-black/60', 'text-gray-500 dark:text-slate-400'),
               )}>
                 위치 확인 중...
               </span>

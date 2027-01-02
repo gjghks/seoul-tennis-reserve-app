@@ -60,7 +60,7 @@ export default function RecordsPromoCard({ user, authLoading }: RecordsPromoCard
                 </Link>
                 <Link
                   href="/guide/records"
-                  className={`text-xs ${themeClass('text-black/40 dark:text-slate-500 font-bold hover:text-black/60 dark:hover:text-slate-300', 'text-gray-400 dark:text-slate-500 hover:text-gray-600 dark:hover:text-slate-300')}`}
+                  className={`text-xs ${themeClass('text-black/40 dark:text-slate-500 font-bold hover:text-black/60 dark:hover:text-slate-300', 'text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-300')}`}
                 >
                   사용법 보기
                 </Link>
@@ -113,7 +113,7 @@ export default function RecordsPromoCard({ user, authLoading }: RecordsPromoCard
                 </Link>
                 <Link
                   href="/guide/records"
-                  className={`text-xs ${themeClass('text-black/40 dark:text-slate-500 font-bold hover:text-black/60 dark:hover:text-slate-300', 'text-gray-400 dark:text-slate-400 hover:text-gray-600 dark:hover:text-slate-200')}`}
+                  className={`text-xs ${themeClass('text-black/40 dark:text-slate-500 font-bold hover:text-black/60 dark:hover:text-slate-300', 'text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-200')}`}
                 >
                   사용법 보기
                 </Link>
@@ -191,7 +191,7 @@ export default function RecordsPromoCard({ user, authLoading }: RecordsPromoCard
             </Link>
             <Link
               href="/guide/records"
-              className={`inline-flex justify-center items-center px-4 py-2 text-xs transition-colors ${themeClass('text-black/40 dark:text-slate-500 font-bold hover:text-black/60 dark:hover:text-slate-300', 'text-gray-400 dark:text-slate-500 hover:text-gray-600 dark:hover:text-slate-300')}`}
+              className={`inline-flex justify-center items-center px-4 py-2 text-xs transition-colors ${themeClass('text-black/40 dark:text-slate-500 font-bold hover:text-black/60 dark:hover:text-slate-300', 'text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-300')}`}
             >
               사용법 보기
             </Link>

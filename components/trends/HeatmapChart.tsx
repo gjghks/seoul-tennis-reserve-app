@@ -148,14 +148,14 @@ export default function HeatmapChart({ data, rateLabel }: HeatmapChartProps) {
           <span className={themeClass('text-black dark:text-amber-100', 'text-green-700 dark:text-green-300 font-semibold')}>
             {selectedCell.avgBookingRate}%
           </span>
-          <span className={`ml-2 text-xs ${themeClass('text-black/60 dark:text-amber-200/70', 'text-gray-400 dark:text-green-200/60')}`}>
+          <span className={`ml-2 text-xs ${themeClass('text-black/60 dark:text-amber-200/70', 'text-gray-600 dark:text-green-200/60')}`}>
             (데이터 {selectedCell.sampleCount}건)
           </span>
         </div>
       )}
 
       <div className="flex items-center gap-2 justify-center">
-        <span className={`text-[10px] ${themeClass('text-black/60 dark:text-slate-400 font-bold', 'text-gray-400 dark:text-slate-500')}`}>낮음</span>
+        <span className={`text-[10px] ${themeClass('text-black/60 dark:text-slate-400 font-bold', 'text-gray-500 dark:text-slate-400')}`}>낮음</span>
         {[
           { neo: 'bg-[#a3e635]', min: 'bg-green-200' },
           { neo: 'bg-[#facc15]', min: 'bg-yellow-200' },
@@ -169,7 +169,7 @@ export default function HeatmapChart({ data, rateLabel }: HeatmapChartProps) {
             )}`}
           />
         ))}
-        <span className={`text-[10px] ${themeClass('text-black/60 dark:text-slate-400 font-bold', 'text-gray-400 dark:text-slate-500')}`}>높음</span>
+        <span className={`text-[10px] ${themeClass('text-black/60 dark:text-slate-400 font-bold', 'text-gray-500 dark:text-slate-400')}`}>높음</span>
       </div>
     </div>
   );

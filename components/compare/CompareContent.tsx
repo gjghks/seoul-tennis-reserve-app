@@ -190,12 +190,12 @@ export default function CompareContent({ savedStats }: CompareContentProps) {
                       </div>
                       <span className={`font-bold text-sm ${d.availableCourts > 0
                         ? themeClass('text-[#16a34a] dark:text-[#4ade80]', 'text-green-700 dark:text-green-400')
-                        : themeClass('text-black/60 dark:text-slate-400', 'text-gray-400 dark:text-slate-500')
+                        : themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')
                       }`}>
                         {d.availableCourts}
                       </span>
                     </div>
-                    <span className={`text-xs ml-1 ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-400 dark:text-slate-500')}`}>
+                    <span className={`text-xs ml-1 ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')}`}>
                       {d.availableRate === null ? '(-)' : `(${d.availableRate}%)`}
                     </span>
                   </td>
@@ -203,7 +203,7 @@ export default function CompareContent({ savedStats }: CompareContentProps) {
                     <span className={themeClass('text-black dark:text-slate-100', 'text-gray-700 dark:text-slate-200')}>
                       {d.freeCourts}
                     </span>
-                    <span className={`text-xs ml-1 ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-400 dark:text-slate-500')}`}>
+                    <span className={`text-xs ml-1 ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')}`}>
                       ({d.freeRate}%)
                     </span>
                   </td>

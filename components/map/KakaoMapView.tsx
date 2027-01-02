@@ -141,7 +141,7 @@ export default function KakaoMapView({ courts, district, focusPlaceName, onPlace
   if (!process.env.NEXT_PUBLIC_KAKAO_MAP_KEY) {
     return (
       <div className={`p-8 text-center ${isNeoBrutalism ? 'bg-white dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] rounded-[5px]' : 'bg-gray-50 dark:bg-slate-800 rounded-xl'}`}>
-        <p className={isNeoBrutalism ? 'text-black/60 dark:text-slate-400 font-medium' : 'text-gray-400 dark:text-slate-500'}>
+        <p className={isNeoBrutalism ? 'text-black/60 dark:text-slate-400 font-medium' : 'text-gray-500 dark:text-slate-400'}>
           지도를 표시하려면 카카오 맵 API 키가 필요합니다.
         </p>
       </div>
@@ -159,7 +159,7 @@ export default function KakaoMapView({ courts, district, focusPlaceName, onPlace
           <circle cx="54" cy="12" r="2" className={isNeoBrutalism ? 'fill-black' : 'fill-gray-400'} style={{ animation: 'fav-sparkle 2.5s ease-in-out infinite', animationDelay: '0s' }} />
           <circle cx="10" cy="42" r="1.5" className={isNeoBrutalism ? 'fill-black' : 'fill-gray-400'} style={{ animation: 'fav-sparkle 2.5s ease-in-out infinite', animationDelay: '0.5s' }} />
         </svg>
-        <p className={isNeoBrutalism ? 'text-black/60 dark:text-slate-400 font-medium' : 'text-gray-400 dark:text-slate-500'}>
+        <p className={isNeoBrutalism ? 'text-black/60 dark:text-slate-400 font-medium' : 'text-gray-500 dark:text-slate-400'}>
           위치 정보가 있는 테니스장이 없습니다.
         </p>
       </div>

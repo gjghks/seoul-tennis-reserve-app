@@ -213,7 +213,7 @@ function LoginContent() {
           </p>
         </div>
 
-        <p className={`text-center text-xs mt-4 ${themeClass('text-black/60 dark:text-slate-400 font-medium', 'text-gray-400 dark:text-slate-500')}`}>
+        <p className={`text-center text-xs mt-4 ${themeClass('text-black/60 dark:text-slate-400 font-medium', 'text-gray-600 dark:text-slate-400')}`}>
           로그인 시 <Link href="/terms" className="underline">이용약관</Link> 및 <Link href="/privacy" className="underline">개인정보처리방침</Link>에 동의하게 됩니다.
         </p>
       </div>

@@ -87,7 +87,7 @@ export default function LadderGuideContent() {
               <div className="mb-6">
                 <div className="text-sm font-bold text-gray-500 dark:text-slate-400 mb-2">나의 예상 점수</div>
                 <div className={cn('text-5xl font-black mb-2', themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100'))}>
-                  {currentElo} <span className="text-xl text-gray-400 dark:text-slate-500">점</span>
+                  {currentElo} <span className="text-xl text-gray-500 dark:text-slate-400">점</span>
                 </div>
                 <div className="inline-block px-4 py-1 rounded-full text-black font-bold text-sm" style={{ backgroundColor: currentTier.color }}>
                   {currentTier.label} 티어
@@ -112,7 +112,7 @@ export default function LadderGuideContent() {
                 <button
                   type="button"
                   onClick={() => setDemo(DEMO_START)}
-                  className="text-sm text-gray-400 dark:text-slate-500 hover:text-gray-600 dark:hover:text-slate-300 underline"
+                  className="text-sm text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-300 underline"
                 >
                   초기화
                 </button>

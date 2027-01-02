@@ -63,7 +63,7 @@ export default function PopularCourts() {
           'p-6 text-center bg-white dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] rounded-[10px] shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8]',
           'p-6 text-center bg-white dark:bg-slate-800 rounded-xl border border-gray-100 dark:border-slate-700'
         )}>
-          <p className={themeClass('text-black/60 dark:text-slate-400 font-bold mb-3', 'text-gray-400 dark:text-slate-500 mb-3')}>인기 랭킹을 불러올 수 없습니다</p>
+          <p className={themeClass('text-black/60 dark:text-slate-400 font-bold mb-3', 'text-gray-500 dark:text-slate-400 mb-3')}>인기 랭킹을 불러올 수 없습니다</p>
           <button
             type="button"
             onClick={() => mutate()}
@@ -161,7 +161,7 @@ export default function PopularCourts() {
                     <span className="ml-1">{court.avg_rating.toFixed(1)}</span>
                   </p>
                 ) : (
-                  <p className={themeClass('text-xs font-bold text-black/60 dark:text-slate-400', 'text-xs font-medium text-gray-400 dark:text-slate-500')}>
+                  <p className={themeClass('text-xs font-bold text-black/60 dark:text-slate-400', 'text-xs font-medium text-gray-500 dark:text-slate-400')}>
                     평점 없음
                   </p>
                 )}

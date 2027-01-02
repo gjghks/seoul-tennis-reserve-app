@@ -12,7 +12,7 @@ export default function MatchingPage() {
     return (
       <div className={`container mx-auto px-4 py-8 min-h-screen scrollbar-hide ${themeClass('bg-nb-bg', '')}`}>
         <div className="flex items-center justify-center min-h-[400px]">
-          <div className={themeClass('text-black dark:text-slate-100 font-bold', 'text-gray-400 dark:text-slate-500')}>로딩중...</div>
+          <div className={themeClass('text-black dark:text-slate-100 font-bold', 'text-gray-600 dark:text-slate-400')}>로딩중...</div>
         </div>
       </div>
     );
@@ -58,7 +58,7 @@ function PromoSection({ themeClass }: { themeClass: (nb: string, min: string) =>
               ⭐
             </div>
             <h3 className={`text-xl mb-2 ${themeClass('font-black text-black dark:text-slate-100', 'font-bold text-gray-900 dark:text-slate-100')}`}>조건 확인</h3>
-            <p className={themeClass('text-black/70 dark:text-slate-300 font-medium', 'text-gray-500 dark:text-slate-400')}>구력, NTRP, 성별 등 나와 잘 맞는 파트너를 선택할 수 있습니다.</p>
+            <p className={themeClass('text-black/70 dark:text-slate-300 font-medium', 'text-gray-500 dark:text-slate-400')}>실력과 NTRP, 날짜와 지역을 보고 나와 잘 맞는 경기를 고를 수 있습니다.</p>
           </div>
           <div className={themeClass(
             'bg-white dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8] p-6 hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_#000] dark:hover:shadow-[2px_2px_0px_0px_#f1f3f8] transition-all',

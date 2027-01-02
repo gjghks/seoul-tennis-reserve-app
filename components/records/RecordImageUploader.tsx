@@ -146,7 +146,7 @@ const RecordImageUploader = forwardRef<RecordImageUploaderHandle, RecordImageUpl
     return (
       <div>
         <span className={labelClass}>
-          사진 <span className="text-gray-400 dark:text-slate-500 font-normal text-sm">(선택, 최대 {MAX_IMAGES}장)</span>
+          사진 <span className="text-gray-500 dark:text-slate-400 font-normal text-sm">(선택, 최대 {MAX_IMAGES}장)</span>
         </span>
 
         <label

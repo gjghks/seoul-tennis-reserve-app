@@ -40,7 +40,7 @@ export default function HeaderAuth() {
         <button
           type="button"
           onClick={handleSignOut}
-          className={`px-3 py-1.5 text-sm transition-colors ${themeClass('text-black/70 font-medium hover:underline underline-offset-4', 'text-gray-400 dark:text-slate-500 hover:text-gray-600 dark:hover:text-slate-300')}`}
+          className={`px-3 py-1.5 text-sm transition-colors ${themeClass('text-black/70 font-medium hover:underline underline-offset-4', 'text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-300')}`}
         >
           로그아웃
         </button>

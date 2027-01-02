@@ -290,7 +290,7 @@ function TrendTimeline({ trends, isNeoBrutalism }: { trends: DailyTrend[]; isNeo
   const timeline = trends.slice(-30);
 
   if (timeline.length < 2) {
-    return <p className={isNeoBrutalism ? 'text-black/60 dark:text-slate-400' : 'text-gray-400 dark:text-slate-500'}>데이터가 충분하지 않습니다.</p>;
+    return <p className={isNeoBrutalism ? 'text-black/60 dark:text-slate-400' : 'text-gray-500 dark:text-slate-400'}>데이터가 충분하지 않습니다.</p>;
   }
 
   const maxRate = Math.max(...timeline.map(t => t.booking_rate), 100);
@@ -321,7 +321,7 @@ function TrendTimeline({ trends, isNeoBrutalism }: { trends: DailyTrend[]; isNeo
                 }}
               />
               {i % Math.max(1, Math.floor(timeline.length / 7)) === 0 && (
-                <span className={`text-[9px] leading-none mt-0.5 whitespace-nowrap ${isNeoBrutalism ? 'text-black/60 dark:text-slate-400' : 'text-gray-400 dark:text-slate-500'}`}>
+                <span className={`text-[9px] leading-none mt-0.5 whitespace-nowrap ${isNeoBrutalism ? 'text-black/60 dark:text-slate-400' : 'text-gray-500 dark:text-slate-400'}`}>
                   {label}
                 </span>
               )}

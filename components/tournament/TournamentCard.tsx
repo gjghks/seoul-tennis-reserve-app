@@ -44,7 +44,7 @@ export default function TournamentCard({ tournament }: TournamentCardProps) {
               {TOURNAMENT_MATCH_TYPE_LABELS[tournament.match_type]}
             </span>
           </div>
-          <span className={cn('text-xs', themeClass('font-bold text-black/50 dark:text-slate-400', 'text-gray-400 dark:text-slate-500'))}>{dateLabel}</span>
+          <span className={cn('text-xs', themeClass('font-bold text-black/50 dark:text-slate-400', 'text-gray-500 dark:text-slate-400'))}>{dateLabel}</span>
         </div>
 
         <h3 className={cn('text-lg mb-3 line-clamp-1', themeClass('font-black text-black dark:text-slate-100', 'font-bold text-gray-900 dark:text-slate-100'))}>{tournament.title}</h3>

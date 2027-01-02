@@ -424,7 +424,7 @@ export default function TournamentForm({ initialData, drawn = false, hasEntries 
 
         <fieldset disabled={drawn} className="disabled:opacity-60">
           <span className={labelClass}>사용 코트 수</span>
-          <p className={cn('text-xs mb-2', themeClass('text-black/50 dark:text-slate-400', 'text-gray-400 dark:text-slate-500'))}>
+          <p className={cn('text-xs mb-2', themeClass('text-black/50 dark:text-slate-400', 'text-gray-500 dark:text-slate-400'))}>
             입력하면 대진 추첨 시 매치별로 코트 번호가 자동 배정됩니다.
           </p>
           <div className="grid grid-cols-5 sm:grid-cols-6 gap-2">

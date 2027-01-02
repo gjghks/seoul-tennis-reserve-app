@@ -25,3 +25,8 @@ it('글과 표는 그대로 보여준다', () => {
   expect(root.querySelector('td')?.getAttribute('style')).toBe('color: blue');
   expect(root.textContent).not.toContain('color: red');
 });
+
+it('온전한 닫는 태그 옆에 괄호를 남기지 않고, 꺾쇠가 빠진 태그는 되살린다', () => {
+  expect(render('<h2>이용 안내</h2><p>월요일 휴장</p>').textContent).toBe('이용 안내월요일 휴장');
+  expect(render('h2 class="t" 이용 안내/h2').querySelector('h2')?.textContent).toBe('이용 안내');
+});

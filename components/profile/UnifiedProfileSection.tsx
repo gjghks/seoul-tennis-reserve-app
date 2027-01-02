@@ -428,7 +428,7 @@ export default function UnifiedProfileSection() {
                     </button>
                   ))}
                 </div>
-                <p className={themeClass('text-xs text-black/50 dark:text-slate-400 mt-2', 'text-xs text-gray-400 dark:text-slate-500 mt-2')}>
+                <p className={themeClass('text-xs text-black/50 dark:text-slate-400 mt-2', 'text-xs text-gray-500 dark:text-slate-400 mt-2')}>
                   나중에 언제든지 변경할 수 있어요
                 </p>
               </div>

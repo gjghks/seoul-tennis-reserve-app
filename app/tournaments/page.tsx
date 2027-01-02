@@ -13,7 +13,7 @@ export default function TournamentsPage() {
     return (
       <div className={`container mx-auto px-4 py-8 min-h-screen scrollbar-hide ${themeClass('bg-nb-bg', '')}`}>
         <div className="flex items-center justify-center min-h-[400px]">
-          <div className={themeClass('text-black dark:text-slate-100 font-bold', 'text-gray-400 dark:text-slate-500')}>로딩중...</div>
+          <div className={themeClass('text-black dark:text-slate-100 font-bold', 'text-gray-600 dark:text-slate-400')}>로딩중...</div>
         </div>
       </div>
     );

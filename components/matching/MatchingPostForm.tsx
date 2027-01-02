@@ -270,7 +270,7 @@ export default function MatchingPostForm() {
 
         <div>
           <label htmlFor="contactType" className={labelClass}>연락처 <span className="text-red-500">*</span></label>
-          <p className={cn('text-xs mb-2', themeClass('text-black/50 font-bold dark:text-slate-400', 'text-gray-400 dark:text-slate-500'))}>
+          <p className={cn('text-xs mb-2', themeClass('text-black/50 font-bold dark:text-slate-400', 'text-gray-500 dark:text-slate-400'))}>
             수락된 신청자에게만 공개됩니다.
           </p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">

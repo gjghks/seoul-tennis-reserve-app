@@ -208,31 +208,31 @@ export default function MatchingContent() {
                 <span className={cn('px-2 py-0.5 text-xs font-bold rounded', themeClass('bg-[#88aaee]/40 text-black/50 dark:text-slate-300 border border-black/20 dark:border-white/20', 'bg-blue-50/70 dark:bg-blue-950/40 text-blue-700/60 dark:text-blue-300/70 border border-blue-100 dark:border-blue-900'))}>남복</span>
               </div>
             </div>
-            <h3 className={cn('text-lg mb-4 line-clamp-1', themeClass('font-black text-black/50 dark:text-slate-400', 'font-bold text-gray-400 dark:text-slate-500'))}>잠실 테니스장 주말 남복 한 게임 하실 분</h3>
+            <h3 className={cn('text-lg mb-4 line-clamp-1', themeClass('font-black text-black/50 dark:text-slate-400', 'font-bold text-gray-500 dark:text-slate-400'))}>잠실 테니스장 주말 남복 한 게임 하실 분</h3>
             <div className="grid grid-cols-2 gap-y-3 mb-4">
               <div className="flex items-center gap-2">
                 <span className="text-lg opacity-50">📅</span>
-                <span className={cn('text-sm', themeClass('font-bold text-black/50 dark:text-slate-400', 'font-medium text-gray-400 dark:text-slate-500'))}>3.22(토) 14:00</span>
+                <span className={cn('text-sm', themeClass('font-bold text-black/50 dark:text-slate-400', 'font-medium text-gray-500 dark:text-slate-400'))}>3.22(토) 14:00</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-lg opacity-50">🏟️</span>
-                <span className={cn('text-sm', themeClass('font-bold text-black/50 dark:text-slate-400', 'font-medium text-gray-400 dark:text-slate-500'))}>잠실 테니스장</span>
+                <span className={cn('text-sm', themeClass('font-bold text-black/50 dark:text-slate-400', 'font-medium text-gray-500 dark:text-slate-400'))}>잠실 테니스장</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-lg opacity-50">👥</span>
-                <span className={cn('text-sm', themeClass('font-bold text-black/50 dark:text-slate-400', 'font-medium text-gray-400 dark:text-slate-500'))}>중급 (NTRP 3.0~4.0)</span>
+                <span className={cn('text-sm', themeClass('font-bold text-black/50 dark:text-slate-400', 'font-medium text-gray-500 dark:text-slate-400'))}>중급 (NTRP 3.0~4.0)</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-lg opacity-50">💰</span>
-                <span className={cn('text-sm', themeClass('font-bold text-black/50 dark:text-slate-400', 'font-medium text-gray-400 dark:text-slate-500'))}>10,000원</span>
+                <span className={cn('text-sm', themeClass('font-bold text-black/50 dark:text-slate-400', 'font-medium text-gray-500 dark:text-slate-400'))}>10,000원</span>
               </div>
             </div>
             <div className={cn('pt-3 border-t flex justify-between items-center', themeClass('border-black/10 dark:border-white/10', 'border-gray-100 dark:border-slate-700'))}>
-              <span className={cn('text-sm', themeClass('font-bold text-black/30 dark:text-slate-500', 'text-gray-300 dark:text-slate-500'))}>테니스매니아</span>
+              <span className={cn('text-sm', themeClass('font-bold text-black/30 dark:text-slate-500', 'text-gray-500 dark:text-slate-400'))}>테니스매니아</span>
               <span className={cn('text-sm font-bold', themeClass('text-[#22c55e]/50 dark:text-[#22c55e]/80', 'text-green-700/50 dark:text-green-400/70'))}>2 / 4명</span>
             </div>
             {!exampleOpen && (
-              <p className={cn('mt-3 text-xs text-center', themeClass('text-black/40 font-bold dark:text-slate-400', 'text-gray-400 dark:text-slate-500'))}>눌러서 예시 상세 보기</p>
+              <p className={cn('mt-3 text-xs text-center', themeClass('text-black/40 font-bold dark:text-slate-400', 'text-gray-500 dark:text-slate-400'))}>눌러서 예시 상세 보기</p>
             )}
           </button>
           <div className={cn(
@@ -240,12 +240,12 @@ export default function MatchingContent() {
             exampleOpen ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0'
           )}>
             <div className={cn('px-5 pb-5 pt-0 space-y-4', themeClass('border-t border-dashed border-black/20 dark:border-white/15', 'border-t border-dashed border-gray-200 dark:border-slate-700'))}>
-              <div className={cn('pt-4 text-sm leading-relaxed', themeClass('text-black/50 dark:text-slate-400', 'text-gray-400 dark:text-slate-500'))}>
+              <div className={cn('pt-4 text-sm leading-relaxed', themeClass('text-black/50 dark:text-slate-400', 'text-gray-500 dark:text-slate-400'))}>
                 <p className="mb-2">안녕하세요! 주말 오후에 잠실에서 남복 한 게임 같이 하실 분 모집합니다.</p>
                 <p>NTRP 3.0~4.0 수준이면 좋겠습니다. 4게임 노애드로 가볍게 즐겁게 치실 분 환영합니다. 코트비는 1/n 입니다.</p>
               </div>
               <div className={cn('p-3 rounded-lg', themeClass('bg-black/5 dark:bg-white/5', 'bg-gray-100 dark:bg-slate-700'))}>
-                <p className={cn('text-[10px] mb-2 text-center', themeClass('font-bold text-black/40 dark:text-slate-400', 'font-semibold text-gray-400 dark:text-slate-400'))}>매칭 진행 과정</p>
+                <p className={cn('text-[10px] mb-2 text-center', themeClass('font-bold text-black/40 dark:text-slate-400', 'font-semibold text-gray-600 dark:text-slate-300'))}>매칭 진행 과정</p>
                 <div className="flex items-center justify-between gap-1">
                   {[
                     { step: '모집중', icon: '✍️', active: true },
@@ -256,7 +256,7 @@ export default function MatchingContent() {
                     <div key={s.step} className="flex items-center gap-1 flex-1">
                       <div className={cn(
                         'flex flex-col items-center flex-1',
-                        s.active ? themeClass('text-black/60 dark:text-slate-300', 'text-green-700/70 dark:text-green-400/70') : themeClass('text-black/25 dark:text-slate-500', 'text-gray-300 dark:text-slate-600')
+                        s.active ? themeClass('text-black/60 dark:text-slate-300', 'text-green-700 dark:text-green-400') : themeClass('text-black/25 dark:text-slate-500', 'text-gray-600 dark:text-slate-300')
                       )}>
                         <span className="text-base">{s.icon}</span>
                         <span className={cn('text-[9px] mt-0.5', s.active ? 'font-bold' : 'font-medium')}>{s.step}</span>

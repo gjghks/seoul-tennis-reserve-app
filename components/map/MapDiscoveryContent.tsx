@@ -185,7 +185,7 @@ export default function MapDiscoveryContent({ courts: savedCourts, updatedAt }: 
   if (error) {
     return (
       <div className={`min-h-screen flex items-center justify-center ${themeClass('bg-nb-bg', 'bg-gray-50 dark:bg-slate-900')}`}>
-        <p className={themeClass('text-black/60 dark:text-slate-400 font-medium', 'text-gray-400 dark:text-slate-500')}>
+        <p className={themeClass('text-black/60 dark:text-slate-400 font-medium', 'text-gray-500 dark:text-slate-400')}>
           지도를 불러올 수 없습니다.
         </p>
       </div>
@@ -195,7 +195,7 @@ export default function MapDiscoveryContent({ courts: savedCourts, updatedAt }: 
   if (!process.env.NEXT_PUBLIC_KAKAO_MAP_KEY) {
     return (
       <div className={`min-h-screen flex items-center justify-center ${themeClass('bg-nb-bg', 'bg-gray-50 dark:bg-slate-900')}`}>
-        <p className={themeClass('text-black/60 dark:text-slate-400 font-medium', 'text-gray-400 dark:text-slate-500')}>
+        <p className={themeClass('text-black/60 dark:text-slate-400 font-medium', 'text-gray-500 dark:text-slate-400')}>
           카카오 맵 API 키가 필요합니다.
         </p>
       </div>

@@ -66,7 +66,7 @@ export default function MatchingPostCard({ post }: MatchingPostCardProps) {
               {MATCH_TYPE_LABELS[post.match_type]}
             </span>
           </div>
-          <span className={cn('text-xs', themeClass('font-bold text-black/50 dark:text-slate-400', 'text-gray-400 dark:text-slate-500'))}>
+          <span className={cn('text-xs', themeClass('font-bold text-black/50 dark:text-slate-400', 'text-gray-500 dark:text-slate-400'))}>
             {formatKST(post.created_at, { month: 'numeric', day: 'numeric' })}
           </span>
         </div>

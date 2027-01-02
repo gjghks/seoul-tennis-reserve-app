@@ -510,7 +510,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                                 disabled={isSubmitting}
                                 className={cn(
                                   'px-4 py-1.5 text-sm font-bold rounded transition-colors',
-                                  themeClass('bg-green-400 text-black border-2 border-black hover:-translate-y-0.5 shadow-[2px_2px_0px_0px_#000]', 'bg-green-500 text-white hover:bg-green-600')
+                                  themeClass('bg-green-400 text-black border-2 border-black hover:-translate-y-0.5 shadow-[2px_2px_0px_0px_#000]', 'bg-green-600 text-white hover:bg-green-700')
                                 )}
                               >
                                 수락
@@ -555,7 +555,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                     {transfer.asking_price.toLocaleString()}원
                   </span>
                   {transfer.asking_price < transfer.original_price && (
-                    <span className="text-sm text-gray-400 dark:text-slate-500 line-through mb-1">
+                    <span className="text-sm text-gray-500 dark:text-slate-400 line-through mb-1">
                       원가 {transfer.original_price.toLocaleString()}원
                     </span>
                   )}

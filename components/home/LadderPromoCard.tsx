@@ -66,7 +66,7 @@ export default function LadderPromoCard({ user, authLoading }: LadderPromoCardPr
                 </Link>
                 <Link
                   href="/guide/ladder"
-                  className={cn('text-xs', themeClass('text-black/40 dark:text-slate-500 font-bold hover:text-black/60 dark:hover:text-slate-300', 'text-gray-400 dark:text-slate-400 hover:text-gray-600 dark:hover:text-slate-200'))}
+                  className={cn('text-xs', themeClass('text-black/40 dark:text-slate-500 font-bold hover:text-black/60 dark:hover:text-slate-300', 'text-gray-600 dark:text-slate-400 hover:text-gray-800 dark:hover:text-slate-200'))}
                 >
                   사용법 보기
                 </Link>
@@ -124,7 +124,7 @@ export default function LadderPromoCard({ user, authLoading }: LadderPromoCardPr
               </Link>
               <Link
                 href="/guide/ladder"
-                className={cn('inline-flex justify-center items-center px-4 py-2 text-xs transition-colors', themeClass('text-black/40 dark:text-slate-500 font-bold hover:text-black/60 dark:hover:text-slate-300', 'text-gray-400 dark:text-slate-400 hover:text-gray-600 dark:hover:text-slate-200'))}
+                className={cn('inline-flex justify-center items-center px-4 py-2 text-xs transition-colors', themeClass('text-black/40 dark:text-slate-500 font-bold hover:text-black/60 dark:hover:text-slate-300', 'text-gray-600 dark:text-slate-400 hover:text-gray-800 dark:hover:text-slate-200'))}
               >
                 사용법 보기
               </Link>
@@ -186,7 +186,7 @@ export default function LadderPromoCard({ user, authLoading }: LadderPromoCardPr
             </Link>
             <Link
               href="/guide/ladder"
-              className={cn('inline-flex justify-center items-center px-4 py-2 text-xs transition-colors', themeClass('text-black/40 dark:text-slate-500 font-bold hover:text-black/60 dark:hover:text-slate-300', 'text-gray-400 dark:text-slate-400 hover:text-gray-600 dark:hover:text-slate-200'))}
+              className={cn('inline-flex justify-center items-center px-4 py-2 text-xs transition-colors', themeClass('text-black/40 dark:text-slate-500 font-bold hover:text-black/60 dark:hover:text-slate-300', 'text-gray-600 dark:text-slate-400 hover:text-gray-800 dark:hover:text-slate-200'))}
             >
               사용법 보기
             </Link>

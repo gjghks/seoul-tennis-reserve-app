@@ -51,7 +51,7 @@ export default function RecordOptionalDetailsSection({
     <>
       <div>
         <label htmlFor="court_surface" className={labelClass}>
-          코트 표면 <span className="text-gray-400 dark:text-slate-500 text-sm">(선택)</span>
+          코트 표면 <span className="text-gray-500 dark:text-slate-400 text-sm">(선택)</span>
         </label>
         <select
           id="court_surface"
@@ -74,7 +74,7 @@ export default function RecordOptionalDetailsSection({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="opponent_name" className={labelClass}>
-            상대 이름 <span className="text-gray-400 dark:text-slate-500 text-sm">(선택)</span>
+            상대 이름 <span className="text-gray-500 dark:text-slate-400 text-sm">(선택)</span>
           </label>
           <input
             type="text"
@@ -87,7 +87,7 @@ export default function RecordOptionalDetailsSection({
         </div>
         <div>
           <label htmlFor="opponent_level" className={labelClass}>
-            상대 수준 <span className="text-gray-400 dark:text-slate-500 text-sm">(선택)</span>
+            상대 수준 <span className="text-gray-500 dark:text-slate-400 text-sm">(선택)</span>
           </label>
           <input
             type="text"
@@ -102,7 +102,7 @@ export default function RecordOptionalDetailsSection({
 
       <div>
         <label htmlFor="duration_minutes" className={labelClass}>
-          경기 시간 (분) <span className="text-gray-400 dark:text-slate-500 text-sm">(선택)</span>
+          경기 시간 (분) <span className="text-gray-500 dark:text-slate-400 text-sm">(선택)</span>
         </label>
         <input
           type="number"
@@ -118,7 +118,7 @@ export default function RecordOptionalDetailsSection({
 
       <div>
         <label htmlFor="cost" className={labelClass}>
-          비용 (원) <span className="text-gray-400 dark:text-slate-500 text-sm">(선택)</span>
+          비용 (원) <span className="text-gray-500 dark:text-slate-400 text-sm">(선택)</span>
         </label>
         <input
           type="number"
@@ -133,7 +133,7 @@ export default function RecordOptionalDetailsSection({
 
       <div>
         <label htmlFor="notes" className={labelClass}>
-          메모 <span className="text-gray-400 dark:text-slate-500 text-sm">(선택)</span>
+          메모 <span className="text-gray-500 dark:text-slate-400 text-sm">(선택)</span>
         </label>
         <textarea
           id="notes"
@@ -149,7 +149,7 @@ export default function RecordOptionalDetailsSection({
           id="notes-count"
           className={themeClass(
             'text-right text-sm mt-1 text-black/60 dark:text-slate-400',
-            'text-right text-sm mt-1 text-gray-400 dark:text-slate-500'
+            'text-right text-sm mt-1 text-gray-500 dark:text-slate-400'
           )}
         >
           {notes.length}/1000

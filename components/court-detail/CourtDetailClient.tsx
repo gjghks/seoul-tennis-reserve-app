@@ -280,8 +280,8 @@ export default function CourtDetailClient({ court: savedCourt, district, distric
                   : `w-full flex items-center justify-center gap-3 py-4 px-6 rounded-2xl font-bold text-lg transition-all transform hover:scale-[1.02] active:scale-[0.98] shadow-lg ${
                     canReserve
                       ? isExternal
-                        ? 'bg-gradient-to-r from-blue-600 to-blue-500 text-white hover:from-blue-700 hover:to-blue-600 shadow-blue-200'
-                        : 'bg-gradient-to-r from-green-600 to-green-500 text-white hover:from-green-700 hover:to-green-600 shadow-green-200'
+                        ? 'bg-gradient-to-r from-blue-700 to-blue-600 text-white hover:from-blue-800 hover:to-blue-700 shadow-blue-200'
+                        : 'bg-green-700 text-white hover:bg-green-800 shadow-green-200'
                       : 'bg-gray-200 dark:bg-slate-700 text-gray-600 dark:text-slate-400 cursor-not-allowed shadow-none'
                   }`
               }
@@ -641,7 +641,7 @@ export default function CourtDetailClient({ court: savedCourt, district, distric
             target="_blank"
             rel="noopener noreferrer"
             onClick={handleReservationClick}
-            className={`w-full flex items-center justify-center gap-2 py-4 rounded-xl text-white font-bold shadow-lg ${isExternal ? 'bg-blue-600' : 'bg-green-600'}`}
+            className={`w-full flex items-center justify-center gap-2 py-4 rounded-xl text-white font-bold shadow-lg ${isExternal ? 'bg-blue-600' : 'bg-green-700'}`}
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={isExternal ? 'M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-1.5-7.5H21m0 0v4.5m0-4.5L10.5 13.5' : 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'} />

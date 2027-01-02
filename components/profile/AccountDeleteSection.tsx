@@ -203,7 +203,7 @@ export default function AccountDeleteSection() {
             <li key={item}>{item}</li>
           ))}
         </ul>
-        <ul className={cn('mt-3 text-xs space-y-1', themeClass('text-black/60 dark:text-slate-400', 'text-gray-400 dark:text-slate-500'))}>
+        <ul className={cn('mt-3 text-xs space-y-1', themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400'))}>
           <li>· 다른 회원이 만든 대회에 이름으로 등록된 참가 기록은 대진표 보존을 위해 남고, 계정과의 연결만 해제됩니다.</li>
           <li>· 다른 회원이 직접 입력한 상대 이름(경기 기록) 등은 해당 회원의 데이터로 남습니다.</li>
           <li>· 로그인 없이 보낸 익명 의견은 계정과 연결되어 있지 않아 삭제 대상이 아닙니다.</li>

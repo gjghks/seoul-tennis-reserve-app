@@ -90,8 +90,8 @@ export default function BottomNav() {
                 aria-current={active ? 'page' : undefined}
                 className={`flex flex-col items-center justify-center flex-1 h-full gap-0.5 transition-colors ${
                   active
-                    ? themeClass('text-black font-bold', 'text-green-700 dark:text-green-400 font-medium')
-                    : themeClass('text-black/60', 'text-gray-400 dark:text-slate-500')
+                    ? themeClass('text-black font-bold', 'text-green-900 dark:text-green-400 font-medium')
+                    : themeClass('text-black/60', 'text-gray-500 dark:text-slate-400')
                 }`}
               >
                 {item.icon}
@@ -104,8 +104,8 @@ export default function BottomNav() {
             onClick={() => setIsMoreOpen((prev) => !prev)}
             className={`flex flex-col items-center justify-center flex-1 h-full gap-0.5 transition-colors ${
               isMoreActive || isMoreOpen
-                ? themeClass('text-black font-bold', 'text-green-700 dark:text-green-400 font-medium')
-                : themeClass('text-black/60', 'text-gray-400 dark:text-slate-500')
+                ? themeClass('text-black font-bold', 'text-green-900 dark:text-green-400 font-medium')
+                : themeClass('text-black/60', 'text-gray-500 dark:text-slate-400')
             }`}
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5" aria-hidden="true">

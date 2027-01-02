@@ -220,12 +220,12 @@ export default function TransfersContent() {
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-2">
                       <span className={cn('px-2 py-0.5 text-xs font-bold rounded-full', themeClass('bg-green-100/50 dark:bg-green-950/30 text-green-800/50 dark:text-green-300/60 border border-green-800/30 dark:border-green-900/50', 'bg-green-100/70 dark:bg-green-950/30 text-green-800/60 dark:text-green-300/60'))}>양도 가능</span>
-                      <span className="text-xs font-medium text-gray-400 dark:text-slate-500">송파구</span>
+                      <span className="text-xs font-medium text-gray-500 dark:text-slate-400">송파구</span>
                     </div>
                     <span className={cn('flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold rounded', themeClass('bg-black/10 text-black/50 dark:bg-white/10 dark:text-slate-300', 'bg-gray-200 dark:bg-slate-700 text-gray-500 dark:text-slate-400'))}>예시 {exampleOpen ? '▲' : '▼'}</span>
                   </div>
-                  <h3 className={cn('font-bold text-base mb-1 line-clamp-2', themeClass('text-black/50 dark:text-slate-400', 'text-gray-400 dark:text-slate-500'))}>올림픽공원 테니스장 주말 오전 코트</h3>
-                  <div className="text-sm text-gray-400 dark:text-slate-500 mb-3 space-y-1">
+                  <h3 className={cn('font-bold text-base mb-1 line-clamp-2', themeClass('text-black/50 dark:text-slate-400', 'text-gray-500 dark:text-slate-400'))}>올림픽공원 테니스장 주말 오전 코트</h3>
+                  <div className="text-sm text-gray-500 dark:text-slate-400 mb-3 space-y-1">
                     <div className="flex items-center gap-1.5">
                       <span className="opacity-50">🏟️</span>
                       <span>올림픽공원 테니스장 A코트</span>
@@ -237,11 +237,11 @@ export default function TransfersContent() {
                   </div>
                 </div>
                 <div className={cn('p-4 flex items-center justify-between border-t', themeClass('border-black/10 dark:border-white/10 bg-gray-50/50 dark:bg-slate-900/40', 'border-gray-100 dark:border-slate-700 bg-gray-50/30 dark:bg-slate-900/30'))}>
-                  <span className="text-sm font-medium text-gray-400 dark:text-slate-500 truncate max-w-[80px]">테니스러버</span>
-                  <span className={cn('font-black text-lg', themeClass('text-black/40 dark:text-slate-400', 'text-gray-400 dark:text-slate-500'))}>15,000원</span>
+                  <span className="text-sm font-medium text-gray-500 dark:text-slate-400 truncate max-w-[80px]">테니스러버</span>
+                  <span className={cn('font-black text-lg', themeClass('text-black/40 dark:text-slate-400', 'text-gray-500 dark:text-slate-400'))}>15,000원</span>
                 </div>
                 {!exampleOpen && (
-                  <p className={cn('pb-3 text-xs text-center', themeClass('text-black/40 font-bold dark:text-slate-400', 'text-gray-400 dark:text-slate-500'))}>눌러서 예시 상세 보기</p>
+                  <p className={cn('pb-3 text-xs text-center', themeClass('text-black/40 font-bold dark:text-slate-400', 'text-gray-500 dark:text-slate-400'))}>눌러서 예시 상세 보기</p>
                 )}
               </button>
               <div className={cn(
@@ -249,11 +249,11 @@ export default function TransfersContent() {
                 exampleOpen ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0'
               )}>
                 <div className={cn('px-4 pb-4 pt-0 space-y-4', themeClass('border-t border-dashed border-black/20 dark:border-white/15', 'border-t border-dashed border-gray-200 dark:border-slate-700'))}>
-                  <div className={cn('pt-3 text-sm leading-relaxed', themeClass('text-black/50 dark:text-slate-400', 'text-gray-400 dark:text-slate-500'))}>
+                  <div className={cn('pt-3 text-sm leading-relaxed', themeClass('text-black/50 dark:text-slate-400', 'text-gray-500 dark:text-slate-400'))}>
                     <p>급한 일정으로 코트를 양도합니다. 코트비 15,000원(2시간 기준)에 캔볼 1캔 포함 가격입니다. 올림픽공원 내 하드코트이며 조명 시설 완비되어 있습니다.</p>
                   </div>
                   <div className={cn('p-3 rounded-lg', themeClass('bg-black/5 dark:bg-white/5', 'bg-gray-100 dark:bg-slate-700'))}>
-                    <p className={cn('text-[10px] mb-2 text-center', themeClass('font-bold text-black/40 dark:text-slate-400', 'font-semibold text-gray-400 dark:text-slate-400'))}>양도 진행 과정</p>
+                    <p className={cn('text-[10px] mb-2 text-center', themeClass('font-bold text-black/40 dark:text-slate-400', 'font-semibold text-gray-600 dark:text-slate-300'))}>양도 진행 과정</p>
                     <div className="flex items-center justify-between gap-1">
                       {[
                         { step: '등록', icon: '📝', active: true },
@@ -264,7 +264,7 @@ export default function TransfersContent() {
                         <div key={s.step} className="flex items-center gap-1 flex-1">
                           <div className={cn(
                             'flex flex-col items-center flex-1',
-                            s.active ? themeClass('text-black/60 dark:text-slate-300', 'text-green-700/70 dark:text-green-400/70') : themeClass('text-black/25 dark:text-slate-500', 'text-gray-300 dark:text-slate-600')
+                            s.active ? themeClass('text-black/60 dark:text-slate-300', 'text-green-700 dark:text-green-400') : themeClass('text-black/25 dark:text-slate-500', 'text-gray-600 dark:text-slate-300')
                           )}>
                             <span className="text-base">{s.icon}</span>
                             <span className={cn('text-[9px] mt-0.5', s.active ? 'font-bold' : 'font-medium')}>{s.step}</span>

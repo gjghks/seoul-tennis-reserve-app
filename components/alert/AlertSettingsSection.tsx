@@ -230,7 +230,7 @@ export default function AlertSettingsSection() {
           <p className={themeClass('font-bold text-black dark:text-slate-100', 'text-gray-500 dark:text-slate-400')}>
             설정된 알림이 없습니다
           </p>
-          <p className={`text-sm mt-1 ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-400 dark:text-slate-500')}`}>
+          <p className={`text-sm mt-1 ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')}`}>
             코트 상세 페이지에서 알림을 설정해보세요
           </p>
         </div>

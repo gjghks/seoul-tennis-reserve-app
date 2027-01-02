@@ -276,7 +276,7 @@ export default function TournamentsGuideContent() {
                                   <div className={cn('font-bold', themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100'))}>김철수</div>
                                   <div className={cn('text-2xl font-black mt-1', themeClass('text-black dark:text-slate-100', 'text-green-700 dark:text-green-400'))}>4</div>
                                 </div>
-                                <div className="text-gray-400 dark:text-slate-500 text-sm">vs</div>
+                                <div className="text-gray-500 dark:text-slate-400 text-sm">vs</div>
                                 <div className="text-center">
                                   <div className={cn('font-bold', themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100'))}>이영희</div>
                                   <div className={cn('text-2xl font-black mt-1', themeClass('text-black dark:text-slate-100', 'text-gray-500 dark:text-slate-400'))}>2</div>

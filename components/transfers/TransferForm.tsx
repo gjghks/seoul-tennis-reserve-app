@@ -407,7 +407,7 @@ export default function TransferForm() {
                   )
                 )}
               />
-              <p className={cn('text-xs', themeClass('text-black/50 font-medium dark:text-slate-400', 'text-gray-400 dark:text-slate-500'))}>
+              <p className={cn('text-xs', themeClass('text-black/50 font-medium dark:text-slate-400', 'text-gray-500 dark:text-slate-400'))}>
                 관심 표시 후 승인한 상대에게만 공개됩니다
               </p>
             </div>

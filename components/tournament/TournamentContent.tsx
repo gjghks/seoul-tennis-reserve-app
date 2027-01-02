@@ -133,18 +133,18 @@ export default function TournamentContent() {
             <div className="flex flex-wrap items-center gap-2">
               <span className={cn('px-2 py-0.5 text-xs font-bold rounded', themeClass('bg-[#22c55e]/50 dark:bg-[#22c55e]/20 text-black/50 dark:text-slate-300 border border-black/20 dark:border-slate-600', 'bg-green-100/70 dark:bg-green-950/30 text-green-700/60 dark:text-green-300/60 border border-green-200 dark:border-green-900/50'))}>진행중</span>
               <span className={cn('px-2 py-0.5 text-xs font-bold rounded', themeClass('bg-black/10 dark:bg-white/10 text-black/50 dark:text-slate-400', 'bg-gray-100 dark:bg-slate-700 text-gray-500 dark:text-slate-300'))}>남복</span>
-              <span className={cn('text-xs', themeClass('font-bold text-black/30 dark:text-slate-500', 'text-gray-300 dark:text-slate-500'))}>3.22</span>
+              <span className={cn('text-xs', themeClass('font-bold text-black/30 dark:text-slate-500', 'text-gray-500 dark:text-slate-400'))}>3.22</span>
             </div>
             <span className={cn('flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold rounded', themeClass('bg-black/10 dark:bg-white/10 text-black/50 dark:text-slate-400', 'bg-gray-200 dark:bg-slate-700 text-gray-500 dark:text-slate-400'))}>예시 {exampleOpen ? '▲' : '▼'}</span>
           </div>
-          <h3 className={cn('text-lg mb-3 line-clamp-1', themeClass('font-black text-black/50 dark:text-slate-400', 'font-bold text-gray-400 dark:text-slate-500'))}>3월 월례 친선대회</h3>
-          <p className={cn('text-sm mb-4', themeClass('font-bold text-black/35 dark:text-slate-500', 'text-gray-400 dark:text-slate-500'))}>싱글엘림</p>
+          <h3 className={cn('text-lg mb-3 line-clamp-1', themeClass('font-black text-black/50 dark:text-slate-400', 'font-bold text-gray-500 dark:text-slate-400'))}>3월 월례 친선대회</h3>
+          <p className={cn('text-sm mb-4', themeClass('font-bold text-black/35 dark:text-slate-500', 'text-gray-500 dark:text-slate-400'))}>싱글엘림</p>
           <div className={cn('pt-3 border-t flex items-center justify-between', themeClass('border-black/10 dark:border-slate-700', 'border-gray-100 dark:border-slate-700'))}>
-            <span className={cn('text-sm', themeClass('font-bold text-black/40 dark:text-slate-500', 'font-medium text-gray-400 dark:text-slate-500'))}>송파구</span>
+            <span className={cn('text-sm', themeClass('font-bold text-black/40 dark:text-slate-500', 'font-medium text-gray-500 dark:text-slate-400'))}>송파구</span>
             <span className={cn('text-sm font-bold', themeClass('text-[#22c55e]/50 dark:text-[#22c55e]/80', 'text-green-700/50 dark:text-green-400/70'))}>6/8명</span>
           </div>
           {!exampleOpen && (
-            <p className={cn('mt-3 text-xs text-center', themeClass('text-black/40 dark:text-slate-500 font-bold', 'text-gray-400 dark:text-slate-500'))}>눌러서 대진표 예시 보기</p>
+            <p className={cn('mt-3 text-xs text-center', themeClass('text-black/40 dark:text-slate-500 font-bold', 'text-gray-500 dark:text-slate-400'))}>눌러서 대진표 예시 보기</p>
           )}
         </button>
         <div className={cn(

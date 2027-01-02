@@ -80,7 +80,7 @@ export default function ReviewSection({ courtId, courtName, district, placeName 
                 <span className={themeClass('font-black text-black dark:text-slate-100', 'font-bold text-gray-900 dark:text-slate-100')}>
                   {averageRating}
                 </span>
-                <span className={`text-sm ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-400 dark:text-slate-500')} `}>
+                <span className={`text-sm ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')} `}>
                   ({reviews.length}개)
                 </span>
               </div>
@@ -122,7 +122,7 @@ export default function ReviewSection({ courtId, courtName, district, placeName 
           </div>
         ) : fetchError ? (
           <div className={`p-6 text-center ${themeClass('bg-gray-100 dark:bg-slate-800 border-2 border-black dark:border-slate-700 rounded-[5px]', 'bg-gray-50 dark:bg-slate-900 rounded-xl')}`}>
-            <p className={`mb-3 ${themeClass('text-black/60 dark:text-slate-400 font-bold', 'text-gray-400 dark:text-slate-500')}`}>후기를 불러올 수 없습니다</p>
+            <p className={`mb-3 ${themeClass('text-black/60 dark:text-slate-400 font-bold', 'text-gray-500 dark:text-slate-400')}`}>후기를 불러올 수 없습니다</p>
             <button
               type="button"
               onClick={() => { setLoading(true); fetchReviews(); }}

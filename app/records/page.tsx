@@ -20,7 +20,7 @@ export default function RecordsPage() {
     return (
       <div className={`container mx-auto px-4 py-6 min-h-screen scrollbar-hide ${themeClass('bg-nb-bg', '')}`}>
         <div className="flex items-center justify-center min-h-[400px]">
-          <div className={themeClass('text-black dark:text-slate-100 font-bold', 'text-gray-400 dark:text-slate-500')}>로딩중...</div>
+          <div className={themeClass('text-black dark:text-slate-100 font-bold', 'text-gray-600 dark:text-slate-400')}>로딩중...</div>
         </div>
       </div>
     );
@@ -129,7 +129,7 @@ export default function RecordsPage() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
               </svg>
             </button>
-            <p className={`mt-4 text-sm ${themeClass('text-black/60 dark:text-slate-400 font-bold', 'text-gray-400 dark:text-slate-500')}`}>
+            <p className={`mt-4 text-sm ${themeClass('text-black/60 dark:text-slate-400 font-bold', 'text-gray-600 dark:text-slate-400')}`}>
               * 카카오 또는 구글 계정으로 3초 만에 시작할 수 있습니다
             </p>
             <Link
@@ -138,7 +138,7 @@ export default function RecordsPage() {
                 'inline-flex items-center gap-1 mt-3 text-sm transition-colors',
                 themeClass(
                   'text-black/40 dark:text-slate-500 font-bold hover:text-black/70 dark:hover:text-slate-300 underline decoration-1 underline-offset-4',
-                  'text-gray-400 dark:text-slate-500 hover:text-gray-600 dark:hover:text-slate-300'
+                  'text-gray-600 dark:text-slate-400 hover:text-gray-800 dark:hover:text-slate-300'
                 )
               )}
             >
@@ -255,7 +255,7 @@ function StatsPreview() {
         )}>
           <p className={cn(
             'text-xs',
-            themeClass('text-black/40 dark:text-slate-500 font-bold', 'text-gray-400 dark:text-slate-500')
+            themeClass('text-black/40 dark:text-slate-500 font-bold', 'text-gray-500 dark:text-slate-400')
           )}>
             로그인하면 나만의 통계를 확인할 수 있어요
           </p>

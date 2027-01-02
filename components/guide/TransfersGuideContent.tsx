@@ -226,7 +226,7 @@ export default function TransfersGuideContent() {
                   <div
                     className={cn(
                       'flex items-center justify-center w-8 h-8 rounded-full shrink-0 font-bold',
-                      themeClass('bg-black text-white', 'bg-red-500 text-white')
+                      themeClass('bg-black text-white', 'bg-red-600 text-white')
                     )}
                   >
                     {step.step}
@@ -270,7 +270,7 @@ export default function TransfersGuideContent() {
                   'px-6 py-3 rounded-lg text-center font-bold transition-all',
                   themeClass(
                     'bg-black text-white border-2 border-black dark:border-[#f1f3f8] hover:bg-gray-800 shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_#000] dark:hover:shadow-[2px_2px_0px_0px_#f1f3f8]',
-                    'bg-red-500 text-white hover:bg-red-600 shadow-md hover:shadow-lg'
+                    'bg-red-600 text-white hover:bg-red-700 shadow-md hover:shadow-lg'
                   )
                 )}
               >

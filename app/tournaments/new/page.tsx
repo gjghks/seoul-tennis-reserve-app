@@ -17,7 +17,7 @@ export default function NewTournamentPage() {
     return (
       <div className={`container mx-auto px-4 py-8 min-h-screen ${themeClass('bg-nb-bg', '')}`}>
         <div className="flex items-center justify-center min-h-[400px]">
-          <div className={themeClass('text-black dark:text-slate-100 font-bold', 'text-gray-400 dark:text-slate-500')}>로딩중...</div>
+          <div className={themeClass('text-black dark:text-slate-100 font-bold', 'text-gray-600 dark:text-slate-400')}>로딩중...</div>
         </div>
       </div>
     );
@@ -55,7 +55,7 @@ export default function NewTournamentPage() {
             </button>
             <Link
               href="/tournaments"
-              className={`text-sm ${themeClass('text-black/50 dark:text-slate-400 font-bold hover:text-black dark:hover:text-slate-100', 'text-gray-400 dark:text-slate-500 hover:text-gray-600 dark:hover:text-slate-300')} transition-colors`}
+              className={`text-sm ${themeClass('text-black/50 dark:text-slate-400 font-bold hover:text-black dark:hover:text-slate-100', 'text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-300')} transition-colors`}
             >
               대진표 목록으로 돌아가기
             </Link>

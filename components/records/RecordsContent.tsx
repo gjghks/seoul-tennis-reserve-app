@@ -66,7 +66,7 @@ export default function RecordsContent() {
                 'text-xs px-2 py-1 transition-colors',
                 themeClass(
                   'font-bold text-black/50 dark:text-slate-400 border-2 border-black/20 dark:border-slate-700 rounded-[4px] hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-black dark:hover:text-slate-100',
-                  'text-gray-400 dark:text-slate-500 border border-gray-200 dark:border-slate-700 rounded-md hover:bg-gray-50 dark:hover:bg-slate-800 hover:text-gray-600 dark:hover:text-slate-300'
+                  'text-gray-500 dark:text-slate-400 border border-gray-200 dark:border-slate-700 rounded-md hover:bg-gray-50 dark:hover:bg-slate-800 hover:text-gray-700 dark:hover:text-slate-300'
                 )
               )}
             >

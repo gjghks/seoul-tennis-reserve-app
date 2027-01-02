@@ -225,7 +225,7 @@ export default function SkillProgressChart({ trend }: SkillProgressChartProps) {
       </div>
 
       {!hasEnoughData && dataPoints.length === 1 && (
-        <p className="mt-1 text-center text-[10px] text-gray-400 dark:text-slate-500">
+        <p className="mt-1 text-center text-[10px] text-gray-500 dark:text-slate-400">
           기록이 쌓이면 추이를 확인할 수 있어요
         </p>
       )}
@@ -235,11 +235,11 @@ export default function SkillProgressChart({ trend }: SkillProgressChartProps) {
           const isCurrent = item.month === currentMonth;
           return (
             <div key={item.month} className="text-center">
-              <p className={cn('text-[10px] font-medium text-gray-400 dark:text-slate-500', isCurrent && 'text-gray-900 dark:text-slate-100 font-bold')}>
+              <p className={cn('text-[10px] font-medium text-gray-500 dark:text-slate-400', isCurrent && 'text-gray-900 dark:text-slate-100 font-bold')}>
                 {toMonthLabel(item.month)}
               </p>
               {item.total > 0 && (
-                <p className="text-[9px] text-gray-400 dark:text-slate-500">{item.total}경기</p>
+                <p className="text-[9px] text-gray-500 dark:text-slate-400">{item.total}경기</p>
               )}
             </div>
           );

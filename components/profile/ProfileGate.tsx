@@ -227,13 +227,13 @@ export default function ProfileGate({ children, feature }: ProfileGateProps) {
           <div className="flex justify-center gap-4 text-sm mt-3">
             <span className={themeClass(
               cn('font-bold flex items-center gap-1', !missingNickname ? 'text-black dark:text-slate-100 opacity-50 line-through' : 'text-black dark:text-slate-100'),
-              cn('flex items-center gap-1', !missingNickname ? 'text-gray-400 line-through' : `text-${config.minimalColor}-700 dark:text-slate-200 font-medium`)
+              cn('flex items-center gap-1', !missingNickname ? 'text-gray-600 dark:text-slate-400 line-through' : `text-${config.minimalColor}-700 dark:text-slate-200 font-medium`)
             )}>
               {!missingNickname ? '☑' : '☐'} 닉네임 설정
             </span>
             <span className={themeClass(
               cn('font-bold flex items-center gap-1', !missingNtrp ? 'text-black dark:text-slate-100 opacity-50 line-through' : 'text-black dark:text-slate-100'),
-              cn('flex items-center gap-1', !missingNtrp ? 'text-gray-400 line-through' : `text-${config.minimalColor}-700 dark:text-slate-200 font-medium`)
+              cn('flex items-center gap-1', !missingNtrp ? 'text-gray-600 dark:text-slate-400 line-through' : `text-${config.minimalColor}-700 dark:text-slate-200 font-medium`)
             )}>
               {!missingNtrp ? '☑' : '☐'} NTRP 설정
             </span>
@@ -315,7 +315,7 @@ export default function ProfileGate({ children, feature }: ProfileGateProps) {
                     </button>
                   ))}
                 </div>
-                <p className={themeClass('text-xs text-black/50 dark:text-slate-400 mt-2', 'text-xs text-gray-400 dark:text-slate-500 mt-2')}>
+                <p className={themeClass('text-xs text-black/50 dark:text-slate-400 mt-2', 'text-xs text-gray-500 dark:text-slate-400 mt-2')}>
                   나중에 언제든지 변경할 수 있어요
                 </p>
               </div>

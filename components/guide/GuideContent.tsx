@@ -301,7 +301,7 @@ function StatBox({
       <div className={`text-lg font-bold ${themeClass('text-black', 'text-gray-900 dark:text-slate-100')}`}>
         {value}
       </div>
-      <div className={`text-xs ${themeClass('text-black/60', 'text-gray-400 dark:text-slate-500')}`}>
+      <div className={`text-xs ${themeClass('text-black/60', 'text-gray-500 dark:text-slate-400')}`}>
         {sub}
       </div>
     </div>
@@ -338,7 +338,7 @@ function CompareBar({
             : themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')
         }`}>
           {value}{unit}
-          <span className={`text-xs ml-1 ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-400 dark:text-slate-500')}`}>
+          <span className={`text-xs ml-1 ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')}`}>
             (평균 {avg}{unit})
           </span>
         </span>

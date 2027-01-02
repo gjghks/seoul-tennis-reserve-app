@@ -96,7 +96,7 @@ export default function MyPage() {
     return (
       <div className={`container mx-auto px-4 py-6 scrollbar-hide ${themeClass('bg-nb-bg min-h-screen', '')}`}>
         <div className="flex items-center justify-center min-h-[400px]">
-          <div className={themeClass('text-black dark:text-slate-100 font-bold', 'text-gray-400 dark:text-slate-500')}>로딩중...</div>
+          <div className={themeClass('text-black dark:text-slate-100 font-bold', 'text-gray-600 dark:text-slate-400')}>로딩중...</div>
         </div>
       </div>
     );
@@ -131,7 +131,7 @@ export default function MyPage() {
             <button
               type="button"
               onClick={clearRecentCourts}
-              className={`text-sm ${themeClass('font-bold text-black/60 dark:text-slate-400 hover:text-red-600', 'text-gray-400 dark:text-slate-500 hover:text-red-500')} transition-colors`}
+              className={`text-sm ${themeClass('font-bold text-black/60 dark:text-slate-400 hover:text-red-600', 'text-gray-600 dark:text-slate-400 hover:text-red-500')} transition-colors`}
             >
               전체 삭제
             </button>

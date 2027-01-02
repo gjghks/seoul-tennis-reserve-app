@@ -191,7 +191,7 @@ export default function CourtLocationInput({ locationType, courtId, courtName, d
                   setDebouncedSearch('');
                   noResultTrackedRef.current = '';
                 }}
-                className={themeClass('text-black/60 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 font-bold', 'text-gray-400 dark:text-slate-500 hover:text-red-500')}
+                className={themeClass('text-black/60 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 font-bold', 'text-gray-600 dark:text-slate-400 hover:text-red-500')}
               >
                 변경
               </button>
@@ -273,7 +273,7 @@ export default function CourtLocationInput({ locationType, courtId, courtName, d
                                 themeClass('rounded bg-[#facc15] px-0.5 text-black', 'rounded bg-green-100 dark:bg-green-900/40 px-0.5 text-green-900 dark:text-green-200')
                               )}
                             </span>
-                            <span className={themeClass('text-black/60 dark:text-slate-400 text-sm ml-2', 'text-gray-400 dark:text-slate-500 text-sm ml-2')}>
+                            <span className={themeClass('text-black/60 dark:text-slate-400 text-sm ml-2', 'text-gray-500 dark:text-slate-400 text-sm ml-2')}>
                               {renderHighlightedText(
                                 court.AREANM,
                                 debouncedSearch,

@@ -74,7 +74,7 @@ function getMinimalClasses(variant: string, size: string): string {
     secondary:
       'bg-white dark:bg-slate-900 text-gray-700 dark:text-slate-200 border border-gray-200 dark:border-slate-700 hover:border-green-300 hover:text-green-700',
     ghost: 'bg-transparent text-gray-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-700',
-    danger: 'bg-red-500 text-white hover:bg-red-600',
+    danger: 'bg-red-600 text-white hover:bg-red-700',
   };
 
   const sizes: Record<string, string> = {

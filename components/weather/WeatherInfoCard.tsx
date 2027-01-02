@@ -195,7 +195,7 @@ export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, dis
           <div className="flex items-center gap-2 mb-1.5">
             <AnimatedWeatherIcon sky={sky} rainfall={rainfall} size={20} />
             <div>
-              <p className={themeClass('text-xs text-black/60 dark:text-slate-400 font-bold uppercase', 'text-xs text-gray-400 dark:text-slate-500')}>현재 날씨</p>
+              <p className={themeClass('text-xs text-black/60 dark:text-slate-400 font-bold uppercase', 'text-xs text-gray-500 dark:text-slate-400')}>현재 날씨</p>
               <p className={themeClass('font-black text-black dark:text-slate-100 text-base', 'font-semibold text-gray-800 dark:text-slate-200 text-base')}>
                 {Math.round(temperature)}°C {sky ?? ''}
               </p>
@@ -203,7 +203,7 @@ export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, dis
           </div>
           <div className={themeClass(
             'flex items-center gap-1.5 text-[11px] font-bold text-black/60 dark:text-slate-400',
-            'flex items-center gap-1.5 text-[11px] text-gray-400 dark:text-slate-500'
+            'flex items-center gap-1.5 text-[11px] text-gray-500 dark:text-slate-400'
           )}>
             {details.map((detail, i) => (
               <Fragment key={detail}>
@@ -221,7 +221,7 @@ export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, dis
               <div className="flex items-center gap-2 mb-1.5">
                 <span className="text-xl leading-none">{airGradeColor.icon}</span>
                 <div>
-                  <p className={themeClass('text-xs text-black/60 dark:text-slate-400 font-bold uppercase', 'text-xs text-gray-400 dark:text-slate-500')}>미세먼지</p>
+                  <p className={themeClass('text-xs text-black/60 dark:text-slate-400 font-bold uppercase', 'text-xs text-gray-500 dark:text-slate-400')}>미세먼지</p>
                   <p className={themeClass(
                     `font-black text-base ${isAirQualityBad(airData.grade) ? 'text-red-600 dark:text-red-400' : 'text-black dark:text-slate-100'}`,
                     `font-semibold text-base ${isAirQualityBad(airData.grade) ? 'text-red-600 dark:text-red-400' : 'text-gray-800 dark:text-slate-200'}`
@@ -236,14 +236,14 @@ export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, dis
               )}>
                 {airData.pm25 !== null && (
                   <span>
-                    <span className={themeClass('text-black/60 dark:text-slate-400', 'text-gray-400 dark:text-slate-500')}>PM2.5 </span>
+                    <span className={themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')}>PM2.5 </span>
                     <span className={themeClass(resolvePmColorNeo('pm25', airData.pm25), resolvePmColor('pm25', airData.pm25))}>{airData.pm25}</span>
                   </span>
                 )}
                 {airData.pm25 !== null && airData.pm10 !== null && <span className={themeClass('text-black/20 dark:text-slate-600', 'text-gray-300 dark:text-slate-600')}>·</span>}
                 {airData.pm10 !== null && (
                   <span>
-                    <span className={themeClass('text-black/60 dark:text-slate-400', 'text-gray-400 dark:text-slate-500')}>PM10 </span>
+                    <span className={themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')}>PM10 </span>
                     <span className={themeClass(resolvePmColorNeo('pm10', airData.pm10), resolvePmColor('pm10', airData.pm10))}>{airData.pm10}</span>
                   </span>
                 )}
@@ -284,7 +284,7 @@ export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, dis
           {uvIndex >= 3 && uvData?.uvMsg && (
             <p className={themeClass(
               'text-[11px] font-bold text-black/60 dark:text-slate-400 flex-1 min-w-0 truncate',
-              'text-[11px] text-gray-400 dark:text-slate-500 flex-1 min-w-0 truncate'
+              'text-[11px] text-gray-500 dark:text-slate-400 flex-1 min-w-0 truncate'
             )}>
               {uvData.uvMsg.split('.')[0]}
             </p>
@@ -298,7 +298,7 @@ export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, dis
           'mt-3 pt-3 border-t border-gray-100 dark:border-slate-800 flex items-center gap-2 flex-wrap'
         )}>
           <span className="text-sm leading-none">☀️</span>
-          <span className={themeClass('text-[11px] font-black text-black/60 dark:text-slate-400', 'text-[11px] text-gray-400 dark:text-slate-500')}>자외선 예보</span>
+          <span className={themeClass('text-[11px] font-black text-black/60 dark:text-slate-400', 'text-[11px] text-gray-500 dark:text-slate-400')}>자외선 예보</span>
           {[
             { label: '오늘', value: livingWeather.uv.todayMax },
             { label: '내일', value: livingWeather.uv.tomorrowMax },
@@ -327,20 +327,20 @@ export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, dis
         )}>
           <div className="flex items-center gap-1.5">
             <span className="text-sm leading-none">🌅</span>
-            <span className={themeClass('text-[11px] font-black text-black/60 dark:text-slate-400', 'text-[11px] text-gray-400 dark:text-slate-500')}>
+            <span className={themeClass('text-[11px] font-black text-black/60 dark:text-slate-400', 'text-[11px] text-gray-500 dark:text-slate-400')}>
               {uvData.sunrise}
             </span>
           </div>
           <div className="flex items-center gap-1.5">
             <span className="text-sm leading-none">🌇</span>
-            <span className={themeClass('text-[11px] font-black text-black/60 dark:text-slate-400', 'text-[11px] text-gray-400 dark:text-slate-500')}>
+            <span className={themeClass('text-[11px] font-black text-black/60 dark:text-slate-400', 'text-[11px] text-gray-500 dark:text-slate-400')}>
               {uvData.sunset}
             </span>
           </div>
           {!warning && uvData.pcpMsg && (
             <p className={themeClass(
               'text-[11px] font-bold text-black/60 dark:text-slate-400 flex-1 min-w-0 truncate',
-              'text-[11px] text-gray-400 dark:text-slate-500 flex-1 min-w-0 truncate'
+              'text-[11px] text-gray-500 dark:text-slate-400 flex-1 min-w-0 truncate'
             )}>
               {uvData.pcpMsg}
             </p>
@@ -370,7 +370,7 @@ export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, dis
             onClick={() => setForecastExpanded(prev => !prev)}
             className={themeClass(
               'mt-3 pt-3 border-t-2 border-black/15 dark:border-slate-700 w-full flex items-center justify-between text-xs font-black text-black/60 dark:text-slate-400',
-              'mt-3 pt-3 border-t border-gray-100 dark:border-slate-800 w-full flex items-center justify-between text-xs text-gray-400 dark:text-slate-500'
+              'mt-3 pt-3 border-t border-gray-100 dark:border-slate-800 w-full flex items-center justify-between text-xs text-gray-500 dark:text-slate-400'
             )}
           >
             <span>24시간 예보</span>
@@ -394,7 +394,7 @@ export default function WeatherInfoCard({ nx, ny, isOutdoor, isNeoBrutalism, dis
                         'flex flex-col items-center gap-1 px-2.5 py-2 rounded-lg border border-gray-100 dark:border-slate-700 min-w-[52px]'
                       )}
                     >
-                      <span className={themeClass('text-[10px] font-black text-black/60 dark:text-slate-400', 'text-[10px] text-gray-400 dark:text-slate-500')}>
+                      <span className={themeClass('text-[10px] font-black text-black/60 dark:text-slate-400', 'text-[10px] text-gray-500 dark:text-slate-400')}>
                         {formatForecastHour(f.time)}
                       </span>
                       <span className="text-sm leading-none">

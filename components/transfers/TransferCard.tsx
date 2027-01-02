@@ -104,7 +104,7 @@ export default function TransferCard({ transfer }: TransferCardProps) {
             ) : (
               <div className="flex flex-col">
                 {transfer.asking_price < transfer.original_price && (
-                  <span className="text-xs text-gray-400 dark:text-slate-500 line-through">
+                  <span className="text-xs text-gray-500 dark:text-slate-400 line-through">
                     {transfer.original_price.toLocaleString()}원
                   </span>
                 )}

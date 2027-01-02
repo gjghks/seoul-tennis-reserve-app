@@ -61,7 +61,7 @@ export default function InstallPrompt() {
               onClick={requestInstall}
               className={themeClass(
                 'bg-black text-white font-bold px-4 py-1.5 text-sm rounded-[5px] border-2 border-black shadow-[2px_2px_0px_0px_#000] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none transition-all',
-                'bg-blue-500 text-white px-4 py-1.5 text-sm rounded-lg hover:bg-blue-600 transition-colors'
+                'bg-blue-600 text-white px-4 py-1.5 text-sm rounded-lg hover:bg-blue-700 transition-colors'
               )}
             >
               {canInstallNatively ? '설치하기' : '설치 방법 보기'}
@@ -71,7 +71,7 @@ export default function InstallPrompt() {
               onClick={handleDismiss}
               className={`text-sm ${themeClass(
                 'text-black/60 font-bold hover:text-black/80',
-                'text-gray-400 dark:text-slate-500 hover:text-gray-600 dark:hover:text-slate-300'
+                'text-gray-600 dark:text-slate-400 hover:text-gray-800 dark:hover:text-slate-300'
               )} transition-colors`}
             >
               다음에

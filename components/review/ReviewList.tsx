@@ -295,7 +295,7 @@ export default function ReviewList({ reviews, onReviewDeleted }: ReviewListProps
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-3 mb-2">
                     <StarRating rating={review.rating} />
-                    <span className={`text-sm ${themeClass('text-black/60 dark:text-slate-400 font-medium', 'text-gray-400 dark:text-slate-500')} `}>
+                    <span className={`text-sm ${themeClass('text-black/60 dark:text-slate-400 font-medium', 'text-gray-500 dark:text-slate-400')} `}>
                       {formatDate(review.created_at)}
                       {isEditedReview(review) && (
                         <span className={themeClass('ml-1 text-black/60 dark:text-slate-400 font-bold', 'ml-1 text-green-700 dark:text-green-400 font-medium')}>

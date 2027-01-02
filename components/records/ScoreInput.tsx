@@ -166,7 +166,7 @@ export default function ScoreInput({ score, onChange }: ScoreInputProps) {
                 themeClass("border-black/15", "border-gray-100 dark:border-slate-700")
               )}>
                 <div className="flex items-center gap-2">
-                  <label htmlFor={`${tbId}-my`} className={cn("text-xs", themeClass("font-bold text-black/60 dark:text-slate-400", "text-gray-400 dark:text-slate-500"))}>TB</label>
+                  <label htmlFor={`${tbId}-my`} className={cn("text-xs", themeClass("font-bold text-black/60 dark:text-slate-400", "text-gray-500 dark:text-slate-400"))}>TB</label>
                   <input
                     id={`${tbId}-my`}
                     type="number"

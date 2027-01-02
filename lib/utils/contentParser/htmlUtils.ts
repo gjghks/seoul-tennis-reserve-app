@@ -5,7 +5,7 @@ export const restoreHtmlTags = (text: string): string => {
   
   result = result.replace(/style\s+type="text\/css"([\s\S]*?)\/style/gi, '<style type="text/css">$1</style>');
   
-  result = result.replace(/\/(style|div|span|main|header|footer|section|article|nav|aside|h[1-6]|p|ul|ol|li|table|tr|td|th|thead|tbody|dl|dd|dt|b|strong|em|i|u)\b/gi, '</$1>');
+  result = result.replace(/(?<!<)\/(style|div|span|main|header|footer|section|article|nav|aside|h[1-6]|p|ul|ol|li|table|tr|td|th|thead|tbody|dl|dd|dt|b|strong|em|i|u)\b/gi, '</$1>');
   
   result = result.replace(/\b(div|span|main|header|footer|section|article|nav|aside|h[1-6]|p|ul|ol|li|table|tr|td|th|thead|tbody|dl|dd|dt|a)\s+((?:(?:class|id|style|href|src|alt)="[^"]*"\s*)+)/gi, '<$1 $2>');
   
