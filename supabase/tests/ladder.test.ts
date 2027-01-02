@@ -1,4 +1,6 @@
 // @vitest-environment node
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { expect, it } from 'vitest';
 import { setupTestDb } from './testDb';
 
@@ -40,6 +42,44 @@ it('나중에 입력한 지난 경기도 경기 날짜 순서로 계산한다', 
   await ordered.record(1, 'loss', 'NTRP 5.0'); await ordered.record(2, 'win', '초급');
   await late.record(2, 'win', '초급'); await late.record(1, 'loss', 'NTRP 5.0');
   expect(await late.rating()).toEqual(await ordered.rating());
+});
+
+it.each([
+  ['구력 10년 중급', 1200], ['60대 초급', 1000], ['2부 상급', 1600], ['구력 5년', 1200], ['3년차', 1200],
+  ['NTRP 3.5', 1300], ['ntrp3.5 중급', 1300], ['구력 10년, NTRP: 4.0', 1400], ['NTRP 10 초급', 1000],
+  ['3.5', 1300], [' 4 ', 1400], ['3.0~3.5', 1200], ['3.5 - 4.0', 1300], ['7.5', 1200], ['10', 1200],
+  ['중급', 1200], ['중상', 1400], ['', 1200], [null, 1200],
+])('상대 수준 %j은(는) %i점으로 계산한다', async (level, elo) => {
+  const { user, record } = await createPlayer();
+  await record(1, 'win', level);
+  expect(await db.as(user, 'select opponent_elo from public.elo_history')).toEqual([{ opponent_elo: elo }]);
+});
+
+it('규칙을 바꾼 마이그레이션이 이미 저장된 경기의 점수도 다시 계산한다', async () => {
+  const { user, record, rating } = await createPlayer();
+  await record(1, 'win', '구력 10년 중급');
+  await db.admin('update public.player_profiles set singles_elo = 1204, singles_peak_elo = 1204 where user_id = $1', [user]);
+  const sql = readFileSync(path.resolve(__dirname, '../migrations/20270102000002_ladder_opponent_level.sql'), 'utf8');
+  await db.admin(sql.match(/^select public\.ladder_recompute[^;]+;/m)![0]);
+  expect(await rating()).toMatchObject({ singles_elo: 1220, singles_peak_elo: 1220, singles_matches: 1 });
+});
+
+it('복원할 때 트리거를 끄면 기록이 그대로 돌아오고, 재계산하면 점수도 맞는다', async () => {
+  const { user, record, rating } = await createPlayer(false);
+  await record(1, 'win');
+  await db.as(user, 'update public.player_profiles set ladder_opt_in = true where user_id = $1', [user]);
+  await record(2, 'win');
+  const before = await rating();
+  await db.admin('create temp table saved as select * from public.game_records');
+  await db.admin('delete from public.game_records');
+  expect(await rating()).toMatchObject({ singles_elo: 1200 });
+
+  await db.admin('set session_replication_role = replica');
+  await db.admin('insert into public.game_records select * from saved');
+  await db.admin('reset session_replication_role');
+  expect(await db.admin('select * from public.game_records order by id')).toEqual(await db.admin('select * from saved order by id'));
+  await db.admin('select public.ladder_recompute(user_id) from (select distinct user_id from public.game_records where ladder_rated) r');
+  expect(await rating()).toEqual(before);
 });
 
 it('래더에 참여하지 않을 때 쓴 기록은 반영되지 않고, 값을 직접 켤 수도 없다', async () => {

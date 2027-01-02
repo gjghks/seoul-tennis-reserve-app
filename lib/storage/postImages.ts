@@ -381,6 +381,8 @@ async function collectReferencedPaths(
  *
  * Objects are listed BEFORE references are read, so a post saved during the
  * sweep is still seen. Any list/read error aborts before deleting anything.
+ * A bucket whose table references no image at all is skipped with a warning;
+ * its last orphans go once any post has an image again.
  *
  * Listing costs one storage call per user folder, so it stops at `deadline`
  * (leaving the caller time to read references and delete). Folders are
@@ -463,8 +465,15 @@ export async function sweepUnreferencedPostImages(
   for (const bucket of USER_IMAGE_BUCKETS) {
     const referenced = referencedByBucket[bucket];
     const eligible = eligibleByBucket[bucket].filter((p) => !referenced.has(p));
-    const toRemove = eligible.slice(0, Math.max(budget, 0));
-    if (toRemove.length < eligible.length) truncated = true;
+    // No reference at all looks the same as a table that lost its rows, so keep everything.
+    const keepAll = referenced.size === 0 && eligible.length > 0;
+    if (keepAll) {
+      console.warn(
+        `[post-images] sweep kept ${eligible.length} objects (bucket=${bucket}): no post references any image; check that the table did not lose its rows`,
+      );
+    }
+    const toRemove = keepAll ? [] : eligible.slice(0, Math.max(budget, 0));
+    if (!keepAll && toRemove.length < eligible.length) truncated = true;
 
     let removed = 0;
     for (let i = 0; i < toRemove.length; i += REMOVE_BATCH_SIZE) {

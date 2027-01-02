@@ -1,9 +1,10 @@
 name: Server health
 
-# GitHub emails the owner when this fails. No news means every check passed.
+# GitHub emails the owner when this fails. No news can also mean it has not run yet:
+# check `gh run list --workflow server-health.yml`.
 on:
   schedule:
-    - cron: '17 1 * * *' # 10:17 KST
+    - cron: '17 1 * * *' # requested for 10:17 KST; GitHub may start it hours later
   workflow_dispatch:
     inputs:
       test_failure:

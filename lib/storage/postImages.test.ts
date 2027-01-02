@@ -353,6 +353,9 @@ describe('sweepUnreferencedPostImages', () => {
     return { client, buckets, remove, from, selects };
   }
 
+  /** Any live reference, so the "no references at all" guard stays out of the way. */
+  const KEPT: Row[] = [{ id: 'k0', user_id: OWNER, images: [`${OWNER}/kept.webp`] }];
+
   const remaining = (fake: ReturnType<typeof createFakeServiceClient>, bucket: string) =>
     [...(fake.buckets.get(bucket)?.keys() ?? [])].sort();
 
@@ -408,7 +411,7 @@ describe('sweepUnreferencedPostImages', () => {
     const fake = createFakeServiceClient(
       { 'review-images': [{ path: `${OTHER}/1-victim.webp`, created_at: OLD }], 'record-images': [] },
       {
-        reviews: [{ id: 'r1', user_id: OWNER, images: [url('review-images', `${OTHER}/1-victim.webp`)] }],
+        reviews: [{ id: 'r1', user_id: OWNER, images: [url('review-images', `${OTHER}/1-victim.webp`)] }, ...KEPT],
         game_records: [{ id: 'g1', user_id: OTHER, images: [url('review-images', `${OTHER}/1-victim.webp`)] }],
       },
     );
@@ -422,7 +425,7 @@ describe('sweepUnreferencedPostImages', () => {
         'review-images': [{ path: `${OWNER}/1-orphan.webp`, created_at: OLD }],
         'record-images': [{ path: `${OWNER}/2-orphan.webp`, created_at: OLD }],
       },
-      { reviews: [], game_records: [] },
+      { reviews: KEPT, game_records: KEPT },
     );
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     fake.remove.mockResolvedValueOnce({ data: null, error: { status: 503, message: 'down' } } as never);
@@ -436,7 +439,7 @@ describe('sweepUnreferencedPostImages', () => {
       Array.from({ length: n }, (_, i) => ({ path: `${OWNER}/${tag}-${String(i).padStart(3, '0')}.webp`, created_at: OLD }));
     const fake = createFakeServiceClient(
       { 'review-images': make(150, 'r'), 'record-images': make(100, 'g') },
-      { reviews: [], game_records: [] },
+      { reviews: KEPT, game_records: KEPT },
     );
 
     const summary = await sweepUnreferencedPostImages(fake.client, { now: NOW, maxRemovals: 200 });
@@ -492,7 +495,7 @@ describe('sweepUnreferencedPostImages', () => {
         ],
         'record-images': [{ path: `${OWNER}/3.webp`, created_at: OLD }],
       },
-      { reviews: [], game_records: [] },
+      { reviews: KEPT, game_records: KEPT },
     );
     // Folders in order: review/OWNER, review/OTHER, record/OWNER. Start at the
     // second one; the clock allows exactly one folder listing.
@@ -508,6 +511,23 @@ describe('sweepUnreferencedPostImages', () => {
     expect(remaining(fake, 'review-images')).toEqual([`${OWNER}/1.webp`]);
     expect(remaining(fake, 'record-images')).toEqual([`${OWNER}/3.webp`]);
     expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('keeps a bucket whose table references no image at all, and still cleans the other one', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const fake = createFakeServiceClient(
+      {
+        'review-images': [{ path: `${OWNER}/1.webp`, created_at: OLD }],
+        'record-images': [{ path: `${OWNER}/2.webp`, created_at: OLD }],
+      },
+      { reviews: [{ id: 'r1', user_id: OWNER, images: null }], game_records: KEPT },
+    );
+    const summary = await sweepUnreferencedPostImages(fake.client, { now: NOW });
+    expect(summary.buckets['review-images']).toMatchObject({ referenced: 0, eligible: 1, removed: 0 });
+    expect(remaining(fake, 'review-images')).toEqual([`${OWNER}/1.webp`]);
+    expect(remaining(fake, 'record-images')).toEqual([]);
+    expect(warn.mock.calls.flat().join(' ')).toContain('bucket=review-images');
     warn.mockRestore();
   });
 

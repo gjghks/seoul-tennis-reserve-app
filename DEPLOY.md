@@ -22,7 +22,7 @@
 | 알림 확인 | 서버 `seoul-tennis-alerts.timer` → `deploy/check-alerts.sh` (06:02~22:52 KST, 10분마다). 정각의 cron-job.org 실행과 겹치지 않게 2분부터 돈다. 서울시 공개 자료의 상태값은 하루 두 번만 바뀌므로, 막 시작됐거나 새로 열린 코트는 이때 yeyak.seoul.go.kr 페이지에서 상태를 확인한다(`lib/receptionStatus.ts`, 앱 로그 `[official-status]`). 결과: `journalctl -u seoul-tennis-alerts.service -n 20` |
 | 공식 상태 확인 | 알림 확인(10분마다)이 `yeyak.seoul.go.kr` 상세 페이지를 읽어 상태를 바로잡는다. 막 열린 코트와 회원이 기다리는 코트는 매번, 접수 기간인 나머지는 한 번에 36곳씩 돌아가며(1시간쯤에 한 바퀴) 읽는다. 양을 줄이려면 `lib/receptionStatus.ts`의 `ROTATION_PER_RUN`을 낮춘다(0이면 끔). 로그: `docker logs deploy-app-1 \| grep official-status` |
 | 매일 정리 | 서버 `seoul-tennis-daily.timer` → `deploy/daily-jobs.sh` (00:07 KST): 날짜가 지난 매칭·양도 글 마감, 90일 지난 예약 현황과 쓰이지 않는 사진 삭제. 실패하면 1분 간격으로 3번까지 시도한다. cron-job.org가 같은 작업을 또 불러도 문제없다. 결과: `journalctl -u seoul-tennis-daily.service -n 20` |
-| 상태 확인 | GitHub Actions `Server health`(매일 10:17 KST) → `deploy/check-health.sh`: 사이트, DB 연결, 백업, 알림 확인, 매일 정리, 디스크, 3일 넘게 밀린 재부팅, 외부 코트 수집(같은 시설이 연속 3회 실패. 로그 `docker logs deploy-app-1 \| grep -i scrape`에 `UNABLE_TO_VERIFY_LEAF_SIGNATURE`가 있으면 그 사이트가 인증서를 바꾼 것이니 `lib/scrapers/intermediateCerts.ts`를 고친다), 공식 예약 페이지 확인(`official`, 연속 3회 실패), 날씨 지수, 예약 현황 기록(`snapshots`, 13시간)과 인기 코트 순위(`popular`, 26시간)의 마지막 갱신. 실패하면 GitHub이 메일을 보낸다. 메일 시험: `gh workflow run server-health.yml -f test_failure=true`. 전용 키(`ORACLE_HEALTH_SSH_KEY`)는 이 스크립트만 실행할 수 있다. 저장소에 60일간 활동이 없으면 GitHub이 예약 실행을 끈다 |
+| 상태 확인 | GitHub Actions `Server health`(매일 10:17 KST로 예약하지만 GitHub이 몇 시간 늦게 시작할 수 있다. 2026-12-31과 2027-01-01에는 17시 무렵 시작했다. 메일이 없다고 정상으로 보기 전에 `gh run list --workflow server-health.yml --limit 3`으로 마지막 실행을 확인한다) → `deploy/check-health.sh`: 사이트, DB 연결, 백업, 알림 확인, 매일 정리, 디스크, 3일 넘게 밀린 재부팅, 외부 코트 수집(같은 시설이 연속 3회 실패. 로그 `docker logs deploy-app-1 \| grep -i scrape`에 `UNABLE_TO_VERIFY_LEAF_SIGNATURE`가 있으면 그 사이트가 인증서를 바꾼 것이니 `lib/scrapers/intermediateCerts.ts`를 고친다), 공식 예약 페이지 확인(`official`, 연속 3회 실패), 날씨 지수, 예약 현황 기록(`snapshots`, 13시간)과 인기 코트 순위(`popular`, 26시간)의 마지막 갱신. 실패하면 GitHub이 메일을 보낸다. 메일 시험: `gh workflow run server-health.yml -f test_failure=true`. 전용 키(`ORACLE_HEALTH_SSH_KEY`)는 이 스크립트만 실행할 수 있다. 저장소에 60일간 활동이 없으면 GitHub이 예약 실행을 끈다 |
 
 ### Cloudflare 캐시 규칙 (zone `seoul-tennis.com`)
 
@@ -127,13 +127,62 @@ sudo systemctl start seoul-tennis-backup.service         # 지금 백업 (DB 마
 
 ### 복원
 
-운영자 PC에서 복호화한 뒤, 먼저 임시 DB에 복원해 내용을 확인하고 필요한 표만 되살린다.
+**1. 먼저 매일 정리를 멈춘다.** 정리 작업은 어떤 글에도 없는 사진을 지우므로, 글이 사라진 채로 돌면 복원할 글의 사진까지 지운다. 사진은 백업에 없어 되살릴 수 없다.
+
+```bash
+# 서버에서. 재부팅해도 다시 켜지지 않도록 stop이 아니라 disable을 쓴다
+sudo systemctl disable --now seoul-tennis-daily.timer
+sudo systemctl stop seoul-tennis-daily.service      # 지금 돌고 있으면 멈춘다
+```
+
+cron-job.org에 `/api/cron/cleanup` 작업이 있으면 그것도 끈다. 멈춰 둔 동안 `Server health`는 `daily`로 실패한다(정상).
+
+정리 작업은 사진 저장소에 파일이 있는데 해당 표(`reviews`, `game_records`)에 사진이 달린 글이 하나도 없으면 사진을 지우지 않고 앱 로그에
+`[post-images] sweep kept …`를 남긴다. **표의 사진 글이 모두 사라진 경우만 막는다.** 일부만 사라졌거나, 모두 사라진 뒤 사진이 달린 새 글이 하나라도 생겼거나,
+회원 자체가 사라진 경우(탈퇴한 회원의 사진 폴더로 보고 지움)는 막지 못하므로 위 순서를 건너뛰지 않는다.
+
+**2. 백업을 내려받아 임시 DB에서 내용을 확인한다.** 운영자 PC에서 복호화한다.
 
 ```bash
 ssh ubuntu@<ORACLE_HOST> 'cat ~/seoul-tennis-backups/<파일>.dump.age' | age -d -i ~/.oci/seoul-tennis-backup-age.key > db.dump
 pg_restore --list db.dump                                              # 내용 확인 (PostgreSQL 17 이상)
-pg_restore --data-only --schema=public --table=reviews -d "<DB URL>" db.dump   # 예: 표 하나의 데이터만
 ```
+
+**3. 필요한 표만 트리거 없이 넣는다.** 트리거가 켜진 채로 넣으면 래더에 반영되지 않던 경기가 반영되는 등 값이 백업과 달라진다.
+
+```bash
+pg_restore --data-only --schema=public --table=reviews -f reviews.sql db.dump   # 예: 표 하나의 데이터만 파일로
+psql -v ON_ERROR_STOP=1 --single-transaction \
+  -c 'set session_replication_role = replica' -f reviews.sql "<DB URL>"          # 이 접속에서만 트리거를 끈다
+```
+
+`psql`과 `pg_restore`는 같은 최신 17 버전을 쓴다(오래된 `psql`은 파일의 `\restrict` 줄을 읽지 못한다). 한계:
+
+- **이미 있는 행**: id가 같은 행이 하나라도 남아 있으면 `duplicate key` 오류로 멈추고 아무것도 들어가지 않는다. 덮어쓰거나 빠진 행만 골라 넣지 않는다.
+- **외래 키를 검사하지 않는다**: 회원이나 부모 글이 없어도 그대로 들어간다. 부모 표(`auth.users` → `public.users` → 글 → 신청·연락처)부터 넣고, 끝나면 주인 없는 행이 0인지 본다:
+  `select count(*) from public.reviews r left join auth.users u on u.id = r.user_id where u.id is null;`
+- **함께 넣을 표**: 트리거가 맞춰 주던 값이 맞춰지지 않으므로 같은 백업에서 묶어서 넣는다.
+  매칭 `match_posts`·`match_applications`·`match_post_contacts`, 양도 `court_transfers`·`transfer_interests`·`transfer_contacts`,
+  대회 `tournaments`·`tournament_participants`·`tournament_matches`.
+- **경기 기록**: `game_records`를 넣은 뒤 점수와 이력을 다시 계산한다(`player_profiles`에 회원 행이 있어야 한다. `elo_history`는 넣지 않아도 된다):
+  `select public.ladder_recompute(user_id) from (select distinct user_id from public.game_records where ladder_rated) r;`
+- **사라진 회원**: `auth.users`를 넣을 때도 트리거를 꺼야 한다. 켜져 있으면 `public.users` 행이 자동으로 생겨 뒤이은 복원이 `duplicate key`로 실패한다.
+
+2027-01-02에 저장소의 스키마로 만든 메모리 DB에서 `game_records`로 확인했다: `pg_dump`·`pg_restore` 17로 뽑은 데이터를 트리거를 끄고 넣으면 백업과 같고,
+재계산하면 점수도 돌아온다. 중복 행과 외래 키도 위에 적은 대로였다. 데이터를 넣는 단계는 `psql`이 아니라 메모리 DB에 직접 실행했고, `psql` 옵션은 따로 확인했다.
+**운영 Supabase에서는 시험하지 않았다.** `auth` 표에 쓸 권한이 있는지도 확인하지 않았다.
+`session_replication_role`은 [Supabase 복원 문서](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)가 쓰는 방식이다.
+
+**4. 행 수와 사이트 화면을 확인한 뒤 매일 정리를 다시 켠다.** 켜는 즉시 밀린 정리가 실행될 수 있으므로 반드시 마지막에 한다.
+
+```bash
+sudo systemctl enable --now seoul-tennis-daily.timer
+systemctl list-timers seoul-tennis-daily.timer       # 다음 실행 시각이 나오는지 확인
+```
+
+1단계에서 끈 cron-job.org 작업도 다시 켠다.
+
+#### 전체 복원
 
 빈 PostgreSQL에 전체를 복원하려면 먼저 Supabase 역할(`anon`, `authenticated`, `service_role`, `supabase_auth_admin` 등)과
 `extensions` 스키마(`uuid-ossp`, `pgcrypto`)를 만들고 기본 `public` 스키마를 지운다. 2026-12-30에 이 방식으로 63개 표의 행 수가 운영과 일치함을 확인했다.
