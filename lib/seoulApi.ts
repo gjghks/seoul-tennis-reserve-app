@@ -348,7 +348,7 @@ async function persistSnapshot(courts: SeoulService[]): Promise<void> {
     if (Date.now() - lastSnapshotAt < CACHE_TTL_MS) return;
     // `next build` runs several workers that each fetch the list, and all of them would upsert the
     // same large row at once. That stalled the production DB on 2026-12-30. Runtime writes it soon after.
-    if (process.env.NEXT_PHASE === 'phase-production-build') return;
+    if (isBuildPhase()) return;
     try {
         const client = getServiceRoleClient();
         if (!client) return;
@@ -406,7 +406,35 @@ export async function fetchTennisAvailability(maxAgeMs: number = CACHE_TTL_MS, c
     return resolveStatuses(courts);
 }
 
-async function loadCourts(maxAgeMs: number): Promise<SeoulService[]> {
+const isBuildPhase = () => process.env.NEXT_PHASE === 'phase-production-build';
+let buildLoad: Promise<{ courts: SeoulService[]; meta: ServedDataMeta }> | null = null;
+
+/**
+ * 빌드는 화면 50여 개를 저장하는데, 불완전할 때 대신 보여줄 이전 화면이 없다. 그래서 일부가 빠진 목록이 오면
+ * DB에 저장해 둔 온전한 목록을 쓴다. 한 번만 받아 모든 화면이 함께 쓰므로 서울시 장애 때도 빌드가 늦어지지 않는다.
+ */
+async function loadCourtsForBuild() {
+    const courts = await loadLatestCourts(CACHE_TTL_MS);
+    const snapshot = lastServedMeta.isPartial ? await readSnapshot() : null;
+    if (!snapshot) return { courts, meta: lastServedMeta };
+    console.warn('Build: Seoul API data is incomplete, using the last-good durable snapshot');
+    setServedMeta(snapshot.updatedAt, true);
+    return { courts: prepareCourts(snapshot.data), meta: lastServedMeta };
+}
+
+async function sharedBuildCourts(): Promise<SeoulService[]> {
+    buildLoad ??= loadCourtsForBuild();
+    const { courts, meta } = await buildLoad;
+    lastServedMeta = meta;
+    return courts;
+}
+
+// async로 만들지 않는다: 한 박자 늦어지면 부른 쪽이 그사이 다른 요청이 바꾼 lastServedMeta를 읽을 수 있다.
+function loadCourts(maxAgeMs: number): Promise<SeoulService[]> {
+    return isBuildPhase() ? sharedBuildCourts() : loadLatestCourts(maxAgeMs);
+}
+
+async function loadLatestCourts(maxAgeMs: number): Promise<SeoulService[]> {
     if (isCacheFresh(maxAgeMs)) {
         setServedMeta(tennisDataCache!.timestamp, false, tennisDataCache!.isPartial ?? false);
         return tennisDataCache!.data;
@@ -617,12 +645,12 @@ export async function fetchTennisDataWithStatuses(): Promise<SeoulService[]> {
 /**
  * 저장되는 페이지(revalidate)용. 일부가 빠진 목록이면 오류를 던져 페이지를 새로 저장하지 않는다.
  * 그러면 Next.js가 이전에 저장한 온전한 페이지를 계속 보여주고 잠시 뒤 다시 시도한다.
- * 빌드와 개발 환경에는 이전 페이지가 없으므로 받은 목록을 그대로 쓴다.
+ * 빌드와 개발 환경에는 이전 페이지가 없으므로 받은 목록을 그대로 쓴다(빌드는 loadCourtsForBuild 참고).
  */
 export async function fetchCourtsForSavedPage(): Promise<{ courts: SeoulService[]; updatedAt: string }> {
     const courts = await fetchTennisDataWithStatuses();
     const { lastUpdatedAt, isPartial } = lastServedMeta;
-    if (isPartial && process.env.NODE_ENV === 'production' && process.env.NEXT_PHASE !== 'phase-production-build') {
+    if (isPartial && process.env.NODE_ENV === 'production' && !isBuildPhase()) {
         throw new Error('Saved page not regenerated: Seoul API data is incomplete');
     }
     return { courts, updatedAt: lastUpdatedAt };

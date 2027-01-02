@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
-import { fetchTennisDataWithStatuses } from '@/lib/seoulApi';
+import { fetchCourtsForSavedPage } from '@/lib/seoulApi';
 import HomeContent from '@/components/home/HomeContent';
-import { DistrictStats } from '@/contexts/TennisDataContext';
 import { buildByDistrict } from '@/lib/utils/tennisDistrictStats';
 
 export const revalidate = 7200;
@@ -12,18 +11,10 @@ export const metadata: Metadata = {
   },
 };
 
-async function getInitialData(): Promise<Record<string, DistrictStats>> {
-  try {
-    const services = await fetchTennisDataWithStatuses();
-    return buildByDistrict(services);
-  } catch (error) {
-    console.error('Failed to fetch initial data:', error);
-    return {};
-  }
-}
-
 export default async function Home() {
-  const initialStats = await getInitialData();
+  // 불완전한 목록이면 오류가 나고, 이전에 저장한 화면이 그대로 남는다.
+  const { courts } = await fetchCourtsForSavedPage();
+  const initialStats = buildByDistrict(courts);
 
   return <HomeContent initialStats={initialStats} />;
 }

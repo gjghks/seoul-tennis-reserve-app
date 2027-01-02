@@ -3,10 +3,13 @@ import { EventEmitter } from 'node:events';
 
 let statusQuery: Promise<unknown> | null = null;
 let statusSince = '';
+let savedSnapshot: { snapshot: unknown[]; updated_at: string } | null = null;
+let snapshotReads = 0;
 const upsert = vi.fn(async () => ({ error: null }));
 vi.mock('@supabase/supabase-js', () => {
   const query: Record<string, unknown> = { upsert, then: (ok: (v: unknown) => unknown) => ok({ data: [], error: null }) };
-  for (const m of ['select', 'eq', 'in', 'maybeSingle']) query[m] = () => query;
+  for (const m of ['select', 'eq', 'in']) query[m] = () => query;
+  query.maybeSingle = async () => { snapshotReads++; return { data: savedSnapshot, error: null }; };
   // court_status_cache 조회만 .like()를 쓴다.
   query.like = () => ({ gte: (_column: string, since: string) => { statusSince = since; return statusQuery ?? Promise.resolve({ data: [], error: null }); } });
   return { createClient: () => ({ from: () => query }) };
@@ -20,9 +23,11 @@ const respond = (total: number) => JSON.stringify({
   ListPublicReservationSport: { list_total_count: total, RESULT: { CODE: 'INFO-000', MESSAGE: '' }, row },
 });
 let pageError = false;
+let requests = 0;
 vi.mock('node:http', () => ({
   default: {
     get: (url: string, _opts: unknown, cb: (res: unknown) => void) => {
+      requests++;
       const res = Object.assign(new EventEmitter(), { statusCode: pageError && !url.includes('/1/1000/') ? 500 : 200, resume: () => {} });
       queueMicrotask(() => {
         cb(res);
@@ -127,6 +132,65 @@ describe('durable snapshot writes', () => {
     vi.stubEnv('NEXT_PHASE', 'phase-production-build');
     await (await import('./seoulApi')).fetchTennisAvailability();
     expect(upsert).not.toHaveBeenCalled();
+  });
+});
+
+describe('배포 빌드', () => {
+  const saved = { snapshot: [...row, { ...row[0], SVCID: 'S-only-saved' }], updated_at: '2026-12-31T00:00:00.000Z' };
+  const ids = (courts: { SVCID: string }[]) => courts.map((c) => c.SVCID).filter((id) => !id.startsWith('INDEP_'));
+  beforeEach(() => {
+    vi.resetModules();
+    upsert.mockClear();
+    snapshotReads = requests = 0;
+    savedSnapshot = saved;
+    body = respond(1500);
+    pageError = true;
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('NEXT_PHASE', 'phase-production-build');
+    vi.stubEnv('SEOUL_OPEN_DATA_KEY', 'k');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://x.supabase.co');
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'k');
+  });
+  afterEach(() => { savedSnapshot = null; vi.unstubAllEnvs(); });
+
+  it('일부가 빠진 목록이 오면 저장해 둔 온전한 목록과 그 시각을 쓴다', async () => {
+    const { fetchCourtsForSavedPage, getServedDataMeta } = await import('./seoulApi');
+    const { courts, updatedAt } = await fetchCourtsForSavedPage();
+    expect(ids(courts)).toContain('S-only-saved');
+    expect(courts.some((c) => c.SVCID.startsWith('INDEP_'))).toBe(true);
+    expect(updatedAt).toBe(saved.updated_at);
+    expect(getServedDataMeta()).toMatchObject({ isPartial: false, isStale: true });
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
+  it('코트가 거의 없는 응답도 불완전한 목록으로 본다', async () => {
+    body = JSON.stringify({ ListPublicReservationSport: { list_total_count: 1, RESULT: { CODE: 'INFO-000', MESSAGE: '' }, row: [row[0]] } });
+    const { fetchCourtsForSavedPage } = await import('./seoulApi');
+    expect(ids((await fetchCourtsForSavedPage()).courts)).toContain('S-only-saved');
+  });
+
+  it('여러 화면을 만들어도 서울시와 DB에는 한 번만 묻는다', async () => {
+    const { fetchCourtsForSavedPage } = await import('./seoulApi');
+    const first = await Promise.all([fetchCourtsForSavedPage(), fetchCourtsForSavedPage()]);
+    const later = await fetchCourtsForSavedPage();
+    expect([...first, later].map((p) => p.updatedAt)).toEqual(Array(3).fill(saved.updated_at));
+    expect(requests).toBe(2); // 목록 두 쪽
+    expect(snapshotReads).toBe(1);
+  });
+
+  it('저장해 둔 목록이 없으면 받은 만큼 쓴다', async () => {
+    savedSnapshot = null;
+    const { fetchCourtsForSavedPage, getServedDataMeta } = await import('./seoulApi');
+    expect(ids((await fetchCourtsForSavedPage()).courts)).toHaveLength(12);
+    expect(getServedDataMeta().isPartial).toBe(true);
+  });
+
+  it('온전한 목록이 오면 그 목록을 쓴다', async () => {
+    body = respond(12);
+    pageError = false;
+    const { fetchCourtsForSavedPage } = await import('./seoulApi');
+    expect(ids((await fetchCourtsForSavedPage()).courts)).not.toContain('S-only-saved');
+    expect(snapshotReads).toBe(0);
   });
 });
 
