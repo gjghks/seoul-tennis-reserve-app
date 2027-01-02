@@ -62,7 +62,7 @@ Edge TTL은 `bypass_by_default` — 원본 `Cache-Control`(s-maxage)을 따르�
 - `deploy.sh` 자체를 수정하면 **다음 배포부터** 반영된다(실행 중인 건 이전 버전).
 - GitHub 배포 키는 서버 `authorized_keys`의 forced command로 `deploy.sh master`만 실행 가능.
 
-GitHub secrets: `ORACLE_HOST`, `ORACLE_SSH_KEY`, `ORACLE_HOST_FINGERPRINT`
+GitHub secrets: `ORACLE_HOST`, `ORACLE_HOST_FINGERPRINT`, `ORACLE_SSH_KEY`(배포), `ORACLE_HEALTH_SSH_KEY`(상태 확인)
 (지문은 서버의 **ECDSA** 호스트 키 SHA256 — Actions의 Go SSH 클라이언트가 ECDSA를 우선 협상한다.)
 
 ### 수동 배포 / 롤백
@@ -159,15 +159,63 @@ age -d -i "$KEY" "$OUT" | ssh ubuntu@<새 서버> 'tar -C / -xpf -'
 
 ## 서버 새로 만들기 (재해 복구)
 
-1. Oracle Cloud(ap-osaka-1)에서 Ubuntu 24.04 aarch64 A1 인스턴스 생성, 인바운드 22만 허용
-2. `scp deploy/bootstrap.sh` 후 실행 → Docker·fail2ban·자동 보안 업데이트·SSH 하드닝·4GB swap·clone
-3. 재로그인(docker 그룹 반영) 후 운영자 PC에서 비밀값 사본을 푼다([서버 비밀값 사본](#서버-비밀값-사본)). `.env.production`, `.env.tunnel`, `~/.config/seoul-tennis-backup/`이 권한 그대로 놓인다
-4. `deploy/deploy.sh master`
-   - 백업: `sudo apt-get install -y age`, 3번의 `~/.config/seoul-tennis-backup/`이 있는지 확인 후
-     `sudo cp deploy/seoul-tennis-backup.{service,timer} /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now seoul-tennis-backup.timer`
-   - 알림 확인: `sudo cp deploy/seoul-tennis-alerts.{service,timer} /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now seoul-tennis-alerts.timer`
-   - 매일 정리: `sudo cp deploy/seoul-tennis-daily.{service,timer} /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now seoul-tennis-daily.timer`
-5. GitHub 배포 키 공개키를 `authorized_keys`에 forced command로 등록하고 secrets(`ORACLE_HOST`, `ORACLE_HOST_FINGERPRINT`) 갱신
+DB는 Supabase에, 도메인 연결은 Cloudflare Tunnel에 있으므로 서버만 새로 만들면 된다. DNS는 바꾸지 않는다(같은 `TUNNEL_TOKEN`으로 연결된다).
+서버에 있던 백업 파일(`~/seoul-tennis-backups`)은 서버와 함께 사라진다.
+**이전 서버가 아직 켜져 있으면 먼저 멈춘다.** 둘 다 켜져 있으면 접속이 두 서버로 나뉘고 푸시 알림이 두 번 갈 수 있다.
+
+1. Oracle Cloud(ap-osaka-1)에서 인스턴스 생성: Ubuntu 24.04 aarch64, VM.Standard.A1.Flex 2 OCPU·12 GB, 부트 볼륨 100 GB, 인바운드 22만 허용, SSH 키는 운영자 공개키.
+   이전 인스턴스와 부트 볼륨이 남아 있으면 무료 범위를 넘을 수 있다([비용 가드](#비용-가드))
+2. 운영자 PC의 저장소 폴더에서 기본 설정을 실행한다 → Docker·fail2ban·자동 보안 업데이트와 재부팅·SSH 하드닝·4GB swap·clone
+   ```bash
+   scp deploy/bootstrap.sh ubuntu@<새 서버>: && ssh ubuntu@<새 서버> 'bash bootstrap.sh'
+   ```
+3. 운영자 PC에서 가장 최근 비밀값 사본을 푼다. `.env.production`, `.env.tunnel`, `~/.config/seoul-tennis-backup/`이 권한 그대로 놓인다
+   ```bash
+   OUT=$(ls ~/.oci/seoul-tennis-secrets-*.tar.age | tail -1); echo "$OUT"
+   age -d -i ~/.oci/seoul-tennis-backup-age.key "$OUT" | ssh ubuntu@<새 서버> 'tar -C / -xpf -'
+   ```
+4. 서버에 **다시 접속해서**(docker 그룹 반영) 앱을 띄우고 예약 작업을 켠다. 첫 빌드는 3분쯤 걸린다
+   ```bash
+   cd /opt/seoul-tennis && deploy/deploy.sh master
+   sudo apt-get install -y age      # 백업 암호화에 필요
+   sudo cp deploy/seoul-tennis-{backup,alerts,daily}.{service,timer} /etc/systemd/system/
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now seoul-tennis-{backup,alerts,daily}.timer
+   # 상태 확인은 최근 실행 기록을 보므로 한 번씩 실행해 둔다
+   sudo systemctl start seoul-tennis-backup.service seoul-tennis-daily.service
+   deploy/run-cron.sh snapshot; deploy/run-cron.sh popular-courts
+   ```
+5. GitHub Actions용 키 두 개를 등록한다. 배포 키는 운영자 PC의 `~/.ssh/seoul-tennis-gha-deploy`를 그대로 쓴다.
+   **상태 확인 키는 사본이 없으므로**(개인키는 GitHub secret에만 있고 다시 읽을 수 없다) 새로 만든다. 운영자 PC의 저장소 폴더에서 실행하고, 끝에 "키 등록 완료"가 나오는지 본다:
+   ```bash
+   (  # 괄호째 붙여 넣는다: 중간에 실패하면 여기서만 멈추고 임시 키를 지운다
+   set -euo pipefail
+   HOST=<새 서버>
+   gh auth status >/dev/null
+   DEPLOY_PUB=$(cat ~/.ssh/seoul-tennis-gha-deploy.pub)
+   FP=$(ssh "ubuntu@$HOST" 'ssh-keygen -lf /etc/ssh/ssh_host_ecdsa_key.pub' | awk '{print $2}')
+   [[ $FP == SHA256:* ]]
+   TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
+   ssh-keygen -q -t ed25519 -N '' -C seoul-tennis-health -f "$TMP/health"
+   LIMIT='no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty'
+   {
+     echo "command=\"/opt/seoul-tennis/deploy/deploy.sh master\",$LIMIT $DEPLOY_PUB"
+     echo "command=\"/opt/seoul-tennis/deploy/check-health.sh\",$LIMIT $(cat "$TMP/health.pub")"
+   } | ssh "ubuntu@$HOST" 'cat >> ~/.ssh/authorized_keys'
+   gh secret set ORACLE_HEALTH_SSH_KEY < "$TMP/health"
+   gh secret set ORACLE_HOST --body "$HOST"
+   gh secret set ORACLE_HOST_FINGERPRINT --body "$FP"
+   echo "키 등록 완료"
+   )
+   ```
+   배포 키도 잃어버렸으면 같은 방법으로 새로 만들어 `ORACLE_SSH_KEY`에 넣는다.
+6. 확인한다
+   - cron-job.org: 사이트가 멈춘 동안 연속 실패한 작업은 꺼져 있을 수 있다. 모두 켜져 있는지 확인한다
+   - `gh workflow run deploy-oracle.yml`과 `gh workflow run server-health.yml`이 모두 성공하는지 본다(`gh run list --limit 2`).
+     `alerts`는 06:02~22:52 KST에 10분마다 도는 알림 확인이 한 번 끝나야 통과한다.
+     `snapshots`·`popular`가 실패하면 4번의 `run-cron.sh` 두 줄을 다시 실행하고 응답을 본다
+
+이 순서는 2027-01-02에 운영 서버의 설정과 대조했다. 새 서버를 만들어 처음부터 끝까지 시험하지는 않았다.
 
 ## 비용 가드
 
