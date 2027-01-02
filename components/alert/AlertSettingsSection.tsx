@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useThemeClass } from '@/lib/cn';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useToast } from '@/contexts/ToastContext';
+import { usePWAInstall } from '@/contexts/PWAInstallContext';
 import { useAlertSettings, AlertSetting } from '@/lib/hooks/useAlertSettings';
 import { useTennisData } from '@/contexts/TennisDataContext';
 import { SLUG_TO_KOREAN } from '@/lib/constants/districts';
@@ -48,6 +49,8 @@ export default function AlertSettingsSection() {
   const { courts } = useTennisData();
   const { alerts, isLoading, isValidating, error, removeAlert, mutate } = useAlertSettings();
   const { isSubscribed, permission, isLoading: pushLoading, subscribe, unsubscribe, sendTest } = usePushSubscription();
+  const { platform, isInstalled, requestInstall } = usePWAInstall();
+  const needsHomeScreenApp = permission === 'unsupported' && platform === 'ios' && !isInstalled;
   const [testing, setTesting] = useState(false);
 
   const handleTestPush = async () => {
@@ -144,14 +147,19 @@ export default function AlertSettingsSection() {
         </div>
       )}
 
-      {!pushLoading && !isSubscribed && alerts.some((alert) => alert.enabled) && (
-        <p role="status" className={`p-3 mb-4 text-sm ${themeClass('bg-[#facc15] text-black font-bold border-2 border-black rounded-[5px]', 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 rounded-xl')}`}>
+      {!pushLoading && !isSubscribed && (needsHomeScreenApp || alerts.some((alert) => alert.enabled)) && (
+        <div role="status" className={`p-3 mb-4 text-sm ${themeClass('bg-[#facc15] text-black font-bold border-2 border-black rounded-[5px]', 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 rounded-xl')}`}>
           {permission === 'unsupported'
             ? '이 브라우저는 알림을 받을 수 없습니다. 아이폰은 홈 화면에 추가한 앱에서 열어 주세요.'
             : permission === 'denied'
               ? '아래 알림이 이 기기로는 오지 않습니다. 브라우저 설정에서 이 사이트의 알림을 허용해 주세요.'
               : '아래 알림이 이 기기로는 오지 않습니다. 위에서 푸시 알림을 켜 주세요.'}
-        </p>
+          {needsHomeScreenApp && (
+            <button type="button" onClick={() => requestInstall()} className="block mt-2 underline underline-offset-2 font-semibold">
+              설치 방법 보기
+            </button>
+          )}
+        </div>
       )}
 
       {error && (

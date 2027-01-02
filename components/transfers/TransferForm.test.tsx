@@ -75,3 +75,9 @@ it('등록한 뒤에는 화면이 바뀔 때까지 다시 보내지 못하고, �
   expect(send).toHaveBeenCalledTimes(2);
   vi.unstubAllGlobals();
 });
+
+it('글을 쓰기 전에 양도를 금지하는 코트가 많다고 알리고, 금지하는 코트를 예로 들지 않는다', () => {
+  const { container } = render(<TransferForm />);
+  expect(screen.getByRole('note')).toHaveTextContent('예약 양도를 금지');
+  expect(container.innerHTML).not.toContain('보라매');
+});

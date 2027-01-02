@@ -121,3 +121,9 @@ it.each([
   fireEvent.click(screen.getByRole('button', { name: '삭제하기' }));
   expect(String(confirm.mock.calls[0][0]).includes('수락한 분')).toBe(mentioned);
 });
+
+it.each(['seller', 'buyer'])('%s에게 양도를 금지하는 코트가 많다고 알린다', (who) => {
+  userId = who;
+  render(<TransferDetail id="t" />);
+  expect(screen.getByRole('note')).toHaveTextContent('예약 양도를 금지');
+});

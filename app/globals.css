@@ -314,6 +314,14 @@ html, body {
   scroll-behavior: smooth;
 }
 
+/* 좁은 화면에서 초점이 옮겨 간 곳이 하단 메뉴나 코트 상세의 예약 버튼 줄에 가리지 않게 한다.
+   위쪽 여백은 두지 않는다. 고정된 머리말 안에서 초점을 옮길 때마다 화면이 위로 밀린다. */
+@media (max-width: 639px) {
+  html {
+    scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
+}
+
 /* PullToRefresh: override library's fixed height/overflow to use document scroll */
 .ptr,
 .ptr .ptr__children {
@@ -1585,4 +1593,27 @@ html, body {
   background: #2a3344;
   color: #cbd5e1;
   border-color: #cbd5e1;
+}
+
+/* 계절별 초점 테두리는 어두운 바탕에서 잘 보이지 않아 밝은 색 하나로 바꾼다.
+   네오 테마의 밝은 칸 안에서는 검은색을 쓴다. */
+.dark {
+  --focus-ring: #7dd3fc;
+}
+.dark[data-theme="neo-brutalism"] .border-black[class*="bg-["]:not([class*="dark:border-"]) > * {
+  --focus-ring: #000;
+}
+.dark[data-theme="neo-brutalism"] .border-black[class*="bg-["] [class*="dark:bg-slate"] > * {
+  --focus-ring: #7dd3fc;
+}
+.dark :focus-visible {
+  outline-color: var(--focus-ring);
+}
+
+/* iOS Safari는 16px보다 작은 입력 칸을 누르면 화면을 확대한다 */
+@media (pointer: coarse) {
+  :is(input, select, textarea):not(.text-lg),
+  [data-theme="neo-brutalism"] .input-nb {
+    font-size: 16px;
+  }
 }

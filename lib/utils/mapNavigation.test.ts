@@ -35,3 +35,24 @@ it.each([
   vi.advanceTimersByTime(1500);
   expect(opened).toEqual([`kakaomap://route?${query}`, `https://m.map.kakao.com/scheme/route?${query}`]);
 });
+
+it.each([
+  ['naver', 'https://map.naver.com/p/directions/-/126.9882,37.5512,%EB%82%A8%EC%82%B0,0,PLACE_POI/-/car?c=126.9882,37.5512,15,0,0,0,dh'],
+  ['kakao', 'https://map.kakao.com/link/to/%EB%82%A8%EC%82%B0,37.5512,126.9882'],
+] as const)('opens the %s web map inside the click, without asking for the position', (provider, url) => {
+  const getCurrentPosition = vi.fn();
+  vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', platform: 'MacIntel', maxTouchPoints: 5, geolocation: { getCurrentPosition } });
+  const open = vi.fn(() => ({}));
+  Object.assign(window, { open });
+  void openMapApp(provider, dest);
+  expect(open).toHaveBeenCalledWith(url, '_blank');
+  expect(getCurrentPosition).not.toHaveBeenCalled();
+  expect(opened).toEqual([]);
+});
+
+it('goes to the map in the same tab when the new tab is blocked', () => {
+  vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' });
+  Object.assign(window, { open: () => null });
+  void openMapApp('kakao', dest);
+  expect(opened).toEqual(['https://map.kakao.com/link/to/%EB%82%A8%EC%82%B0,37.5512,126.9882']);
+});

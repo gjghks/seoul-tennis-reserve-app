@@ -27,9 +27,25 @@ class FakeMap {
   setLevel(level: number) { this.level = level; }
   addControl() {}
   removeControl() {}
+  // 지도 높이 300px, 세로 1px = 위도 0.001도로 친다.
+  getProjection() {
+    return {
+      containerPointFromCoords: (c: LatLng) => ({ x: 195, y: 150 + (this.center.lat - c.lat) * 1000 }),
+      coordsFromContainerPoint: (p: { x: number; y: number }) => new LatLng(this.center.lat - (p.y - 150) / 1000, this.center.lng),
+    };
+  }
 }
 class FakeMarker { setMap() {} setPosition() {} setImage() {} }
+class FakeOverlay {
+  content = document.createElement('div');
+  constructor() { document.createElement('div').append(this.content); }
+  getContent() { return this.content; }
+  setMap(map: FakeMap | null) { if (map) map.container.append(this.content.parentElement!); else this.content.parentElement!.remove(); }
+  setPosition() {}
+  setZIndex() {}
+}
 
+const addListener = vi.fn();
 const created: FakeMap[] = [];
 const currentMap = () => created.at(-1)!;
 let finishLoading: (() => void) | undefined;
@@ -45,15 +61,16 @@ const page = <MapDiscoveryContent courts={[court('A', '강서구', '37.55'), cou
 
 beforeEach(() => {
   finishLoading = undefined;
+  addListener.mockClear();
   vi.stubEnv('NEXT_PUBLIC_KAKAO_MAP_KEY', 'test');
   vi.stubGlobal('kakao', {
     maps: {
       load: (done: () => void) => done(),
       Map: FakeMap, LatLng, Coords: class {}, Marker: FakeMarker, ZoomControl: class {},
-      MarkerImage: class {}, Size: class {}, Point: class {},
-      CustomOverlay: class { content = document.createElement('div'); getContent() { return this.content; } setMap() {} setPosition() {} setZIndex() {} },
+      MarkerImage: class {}, Size: class {}, Point: class { constructor(public x: number, public y: number) {} },
+      CustomOverlay: FakeOverlay,
       ControlPosition: { RIGHT: 7 },
-      event: { addListener: vi.fn(), removeListener: vi.fn() },
+      event: { addListener, removeListener: vi.fn() },
     },
   });
 });
@@ -114,4 +131,37 @@ it('가로로 든 휴대폰처럼 지도가 낮아도 내 위치 버튼이 축�
   const filterBarHeight = 52;
   const root = locate.parentElement!.parentElement!;
   expect(parseInt(root.style.minHeight) - filterBarHeight).toBeGreaterThanOrEqual(189);
+});
+
+const tapMarker = (index: number) => {
+  const taps = addListener.mock.calls.filter(([target, type]) => target instanceof FakeMarker && type === 'click');
+  act(() => taps[index][2]());
+};
+
+it.each([
+  ['높으면 안내 창 위쪽이 잘리지 않게 지도를 내려', 200, 37.55 + 0.088],
+  ['낮으면 표시를 그대로 가운데에', 100, 37.55],
+])('안내 창이 %s 보여준다', (_, popupHeight, lat) => {
+  const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(popupHeight);
+  render(page);
+  tapMarker(0);
+  expect(screen.getByRole('button', { name: '닫기' })).toBeInTheDocument();
+  expect(view().lat).toBeCloseTo(lat, 5);
+  // 손으로 옮긴 뒤 같은 표시를 다시 눌러도 같은 자리에 맞춘다.
+  gesture();
+  tapMarker(0);
+  expect(view().lat).toBeCloseTo(lat, 5);
+  // 창이 닫히는 이동에는 높이를 더하지 않는다.
+  press('강서');
+  expect(view()).toEqual({ lat: 37.55, lng: 127, level: 5 });
+  height.mockRestore();
+});
+
+it('안내 창이 열려 있는 동안에는 그 위를 덮는 요약을 숨긴다', () => {
+  render(page);
+  expect(screen.getByText(/예약가능 2개/)).toBeInTheDocument();
+  tapMarker(0);
+  expect(screen.queryByText(/예약가능 2개/)).toBeNull();
+  press('닫기');
+  expect(screen.getByText(/예약가능 2개/)).toBeInTheDocument();
 });

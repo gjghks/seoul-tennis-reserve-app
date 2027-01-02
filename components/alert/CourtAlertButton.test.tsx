@@ -7,12 +7,15 @@ let alerts: unknown[] = [];
 const showToast = vi.fn();
 const subscribe = vi.fn(async () => true);
 let push = { isSubscribed: true, permission: 'granted', subscribe };
+let pwa = { platform: 'desktop', isInstalled: false };
+const requestInstall = vi.fn();
 vi.mock('swr', () => ({ default: () => ({ data: alerts, isLoading: false, mutate: vi.fn() }) }));
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'u1' }, loading: false }) }));
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }) }));
 vi.mock('@/lib/cn', () => ({ useThemeClass: () => (_n: string, m: string) => m }));
 vi.mock('@/lib/hooks/usePushSubscription', () => ({ usePushSubscription: () => push }));
+vi.mock('@/contexts/PWAInstallContext', () => ({ usePWAInstall: () => ({ ...pwa, requestInstall }) }));
 vi.mock('@/components/auth/LoginPrompt', () => ({ default: () => null }));
 
 const court = { SVCID: 'JAN', SVCNM: '1월 정릉테니스장 A코트', AREANM: '성북구', PLACENM: '정릉테니스장' } as SeoulService;
@@ -22,6 +25,8 @@ const fetchMock = vi.fn();
 const sent = () => fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body));
 beforeEach(() => {
   subscribe.mockClear();
+  showToast.mockClear();
+  requestInstall.mockClear();
   push = { isSubscribed: true, permission: 'granted', subscribe };
   fetchMock.mockReset().mockResolvedValue({ ok: true });
   vi.stubGlobal('fetch', fetchMock);
@@ -57,4 +62,20 @@ it('registers this device before turning an alert on', async () => {
   fireEvent.click(screen.getByRole('button', { name: '접수 시작 알림 받기' }));
   await waitFor(() => expect(sent()).toHaveLength(1));
   expect(subscribe).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  ['아이폰 브라우저', { platform: 'ios', isInstalled: false }, true],
+  ['아이폰 홈 화면 앱', { platform: 'ios', isInstalled: true }, false],
+  ['안드로이드', { platform: 'android', isInstalled: false }, false],
+])('알림을 지원하지 않으면 아이폰에만 설치 방법을 보여 준다: %s', (_, device, guided) => {
+  pwa = device;
+  push = { isSubscribed: false, permission: 'unsupported', subscribe };
+  alerts = [];
+  render(<CourtAlertButton court={court} districtSlug="seongbuk-gu" />);
+  fireEvent.click(screen.getByRole('button', { name: '접수 시작 알림 받기' }));
+  if (guided) expect(requestInstall).toHaveBeenCalledWith(expect.stringContaining('홈 화면에 추가한 앱'));
+  else expect(showToast).toHaveBeenCalledWith('이 브라우저는 알림을 지원하지 않습니다', 'error');
+  expect(requestInstall).toHaveBeenCalledTimes(guided ? 1 : 0);
+  expect(sent()).toEqual([]);
 });

@@ -28,6 +28,7 @@ export default function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
   const triggerRef = useRef<HTMLElement | null>(null);
   const titleId = useId();
   const contentId = useId();
+  const categoryId = useId();
 
   const contentLength = content.trim().length;
   const isValid = category !== null && contentLength >= 5 && contentLength <= 500;
@@ -117,7 +118,7 @@ export default function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      className="fixed inset-0 z-50 flex items-center justify-center px-4"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 pb-[calc(4.5rem+env(safe-area-inset-bottom))] sm:pb-4"
       onClick={handleClose}
       onKeyDown={handleKeyDown}
     >
@@ -127,7 +128,7 @@ export default function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
         role="document"
         tabIndex={-1}
         className={cn(
-          'relative w-full max-w-md p-6 outline-none',
+          'relative w-full max-w-md max-h-full overflow-y-auto p-6 outline-none',
           themeClass(
             'bg-[#fffbeb] dark:bg-slate-800 border-[3px] border-black dark:border-[#f1f3f8] shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:shadow-[6px_6px_0px_0px_#f1f3f8]',
             'bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-gray-200 dark:border-slate-700'
@@ -159,18 +160,19 @@ export default function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
         </div>
 
         <div className="mb-4">
-          <p className={cn(
+          <p id={categoryId} className={cn(
             'text-sm mb-2',
             themeClass('font-bold', 'text-gray-600 dark:text-slate-300 font-medium')
           )}>
-            카테고리
+            카테고리 (필수)
           </p>
-          <div className="flex gap-2">
+          <div role="group" aria-labelledby={categoryId} className="flex gap-2">
             {CATEGORIES.map((cat) => (
               <button
                 type="button"
                 key={cat.value}
                 onClick={() => setCategory(cat.value)}
+                aria-pressed={category === cat.value}
                 className={cn(
                   'flex-1 py-2 px-3 text-sm transition-colors',
                   themeClass(
@@ -204,6 +206,7 @@ export default function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
           </label>
           <textarea
             id={contentId}
+            required
             value={content}
             onChange={(e) => setContent(e.target.value)}
             placeholder="개선할 점이나 원하는 기능을 자유롭게 적어주세요 (5자 이상)"

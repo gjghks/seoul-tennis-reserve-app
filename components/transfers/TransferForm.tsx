@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useThemeClass, cn } from '@/lib/cn';
 import ProfileGate from '@/components/profile/ProfileGate';
+import TransferRuleNotice from '@/components/transfers/TransferRuleNotice';
 import { DISTRICTS } from '@/lib/constants/districts';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
@@ -138,6 +139,8 @@ export default function TransferForm() {
           </Link>
         </div>
 
+        <TransferRuleNotice className="mb-6" />
+
         <ProfileGate feature="transfers">
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-4">
@@ -151,7 +154,7 @@ export default function TransferForm() {
                 name="title"
                 type="text"
                 required
-                placeholder="예: 보라매공원 테니스장 주말 양도합니다"
+                placeholder="예: 주말 오전 테니스장 양도합니다"
                 value={formData.title}
                 onChange={handleChange}
                 className={cn(
@@ -199,7 +202,7 @@ export default function TransferForm() {
                   name="court_name"
                   type="text"
                   required
-                  placeholder="예: 보라매공원"
+                  placeholder="예: ○○공원 테니스장"
                   value={formData.court_name}
                   onChange={handleChange}
                   className={cn(

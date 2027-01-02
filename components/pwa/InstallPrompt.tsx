@@ -58,7 +58,7 @@ export default function InstallPrompt() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={requestInstall}
+              onClick={() => requestInstall()}
               className={themeClass(
                 'bg-black text-white font-bold px-4 py-1.5 text-sm rounded-[5px] border-2 border-black shadow-[2px_2px_0px_0px_#000] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none transition-all',
                 'bg-blue-600 text-white px-4 py-1.5 text-sm rounded-lg hover:bg-blue-700 transition-colors'

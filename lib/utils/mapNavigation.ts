@@ -1,3 +1,5 @@
+import { isIOS } from '@/lib/utils/inAppBrowser';
+
 export type MapProvider = 'tmap' | 'naver' | 'kakao';
 
 export interface MapDestination {
@@ -22,12 +24,6 @@ export const MAP_PROVIDERS: MapProviderInfo[] = [
 interface GeoPosition {
   lat: number;
   lng: number;
-}
-
-function isIOS(): boolean {
-  if (typeof navigator === 'undefined') return false;
-  const ua = navigator.userAgent;
-  return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 }
 
 export function isMobile(): boolean {
@@ -116,10 +112,9 @@ function buildDeepLink(provider: MapProvider, dest: MapDestination, origin: GeoP
   }
 }
 
-function getWebFallback(provider: MapProvider, dest: MapDestination, origin: GeoPosition | null): string {
+function getWebFallback(provider: MapProvider, dest: MapDestination): string {
   const { lat, lng, name } = dest;
   const encoded = encodeURIComponent(name);
-  const originLabel = encodeURIComponent('현재위치');
 
   switch (provider) {
     case 'kakao':
@@ -128,10 +123,7 @@ function getWebFallback(provider: MapProvider, dest: MapDestination, origin: Geo
 
     case 'naver': {
       const destSegment = `${lng},${lat},${encoded},0,PLACE_POI`;
-      const originSegment = origin
-        ? `${origin.lng},${origin.lat},${originLabel},0,PLACE_POI`
-        : '-';
-      return `https://map.naver.com/p/directions/${originSegment}/${destSegment}/-/car?c=${lng},${lat},15,0,0,0,dh`;
+      return `https://map.naver.com/p/directions/-/${destSegment}/-/car?c=${lng},${lat},15,0,0,0,dh`;
     }
 
     case 'tmap':
@@ -162,16 +154,18 @@ function getStoreFallback(provider: MapProvider): string {
 }
 
 /**
- * Opens the selected map app with destination and origin (if geolocation available).
- * Tries to get current position with a 3-second timeout before opening.
+ * Phones: opens the map app with the destination and, if it arrives within 3 seconds, the current position.
+ * Other devices: opens the web map, where the visitor sets the starting point.
  */
 export async function openMapApp(provider: MapProvider, dest: MapDestination): Promise<void> {
-  const origin = await getCurrentPosition(3000);
-
   if (!isMobile()) {
-    window.open(getWebFallback(provider, dest, origin), '_blank');
+    // 위치를 기다렸다가 열면 Safari가 새 탭을 막으므로 누른 즉시 연다. 그래도 막히면 이 탭에서 연다.
+    const url = getWebFallback(provider, dest);
+    if (!window.open(url, '_blank')) window.location.href = url;
     return;
   }
+
+  const origin = await getCurrentPosition(3000);
 
   const deepLink = buildDeepLink(provider, dest, origin);
   const storeFallback = getStoreFallback(provider);

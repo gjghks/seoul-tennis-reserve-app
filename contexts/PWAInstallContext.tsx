@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import InstallInstructionsModal from '@/components/pwa/InstallInstructionsModal';
+import { isInAppBrowser, isIOS } from '@/lib/utils/inAppBrowser';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -21,9 +22,10 @@ interface PWAInstallState {
   isIOSSafari: boolean;
   /**
    * Single entry point for any "install" affordance: fires the native prompt when
-   * available, otherwise opens the platform-aware instructions modal.
+   * available, otherwise opens the platform-aware instructions modal. `reason` is
+   * shown at the top of the instructions.
    */
-  requestInstall: () => void;
+  requestInstall: (reason?: string) => void;
 }
 
 const PWAInstallContext = createContext<PWAInstallState | null>(null);
@@ -31,8 +33,7 @@ const PWAInstallContext = createContext<PWAInstallState | null>(null);
 function detectPlatform(): PWAPlatform {
   if (typeof navigator === 'undefined') return 'other';
   const ua = navigator.userAgent;
-  const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (isIOS) return 'ios';
+  if (isIOS()) return 'ios';
   if (/Android/.test(ua)) return 'android';
   // treat non-touch / large screens as desktop
   if (!/Mobi/.test(ua)) return 'desktop';
@@ -42,9 +43,9 @@ function detectPlatform(): PWAPlatform {
 function detectIOSSafari(): boolean {
   if (typeof navigator === 'undefined') return false;
   const ua = navigator.userAgent;
-  const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|OPiOS|EdgiOS|Chrome/.test(ua);
-  return isIOS && isSafari;
+  // 네이버 앱처럼 브라우저 이름에 Safari가 들어 있는 앱 안의 브라우저는 제외한다.
+  return isIOS() && isSafari && !isInAppBrowser();
 }
 
 function detectStandalone(): boolean {
@@ -56,6 +57,7 @@ function detectStandalone(): boolean {
 export function PWAInstallProvider({ children }: { children: ReactNode }) {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
   const [instructionsOpen, setInstructionsOpen] = useState(false);
+  const [reason, setReason] = useState<string>();
   // Static per-session detections — safe to compute lazily because they never appear
   // in the initial (pre-mount) render output, so they can't cause a hydration mismatch.
   const [platform] = useState<PWAPlatform>(detectPlatform);
@@ -96,7 +98,7 @@ export function PWAInstallProvider({ children }: { children: ReactNode }) {
 
   const { ready, isInstalled } = mount;
 
-  const requestInstall = useCallback(async () => {
+  const requestInstall = useCallback(async (why?: string) => {
     if (deferred) {
       try {
         await deferred.prompt();
@@ -109,6 +111,7 @@ export function PWAInstallProvider({ children }: { children: ReactNode }) {
         setDeferred(null);
       }
     }
+    setReason(why);
     setInstructionsOpen(true);
   }, [deferred]);
 
@@ -128,6 +131,7 @@ export function PWAInstallProvider({ children }: { children: ReactNode }) {
         open={instructionsOpen}
         platform={platform}
         isIOSSafari={isIOSSafari}
+        reason={reason}
         onClose={() => setInstructionsOpen(false)}
       />
     </PWAInstallContext.Provider>

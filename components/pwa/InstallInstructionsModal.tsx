@@ -1,13 +1,15 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useThemeClass } from '@/lib/cn';
+import { isInAppBrowser } from '@/lib/utils/inAppBrowser';
 import type { PWAPlatform } from '@/contexts/PWAInstallContext';
 
 interface InstallInstructionsModalProps {
   open: boolean;
   platform: PWAPlatform;
   isIOSSafari: boolean;
+  reason?: string;
   onClose: () => void;
 }
 
@@ -19,24 +21,27 @@ interface Guide {
 
 function getGuide(platform: PWAPlatform, isIOSSafari: boolean): Guide {
   if (platform === 'ios') {
+    const addSteps = [
+      '메뉴를 내려 "홈 화면에 추가"를 선택하세요',
+      '"추가"를 누르면 완료!',
+    ];
+    if (isInAppBrowser()) {
+      return {
+        intro: '앱 안의 브라우저에서는 홈 화면에 추가할 수 없어요.',
+        steps: ['이 페이지를 Safari로 다시 열어주세요', '공유 버튼(□ 위로 화살표)을 누르세요', ...addSteps],
+      };
+    }
     if (!isIOSSafari) {
       return {
-        intro: 'iPhone·iPad에서는 Safari 브라우저에서만 홈 화면에 추가할 수 있어요.',
-        steps: [
-          '이 페이지를 Safari로 다시 열어주세요',
-          '하단 가운데의 공유 버튼(□ 위로 화살표)을 누르세요',
-          '"홈 화면에 추가"를 선택하고 "추가"를 누르세요',
-        ],
-        note: 'Chrome·네이버 등 다른 브라우저에서는 설치 메뉴가 없습니다.',
+        intro: '브라우저의 공유 메뉴에서 앱처럼 설치할 수 있어요.',
+        steps: ['이 브라우저의 공유 버튼(□ 위로 화살표)을 누르세요', ...addSteps],
+        note: '"홈 화면에 추가"가 보이지 않으면 Safari로 열어주세요.',
       };
     }
     return {
       intro: 'Safari에서 몇 번의 탭으로 앱처럼 설치할 수 있어요.',
-      steps: [
-        '하단 가운데의 공유 버튼(□ 위로 화살표)을 누르세요',
-        '메뉴를 내려 "홈 화면에 추가"를 선택하세요',
-        '오른쪽 위 "추가"를 누르면 완료!',
-      ],
+      steps: ['공유 버튼(□ 위로 화살표)을 누르세요', ...addSteps],
+      note: '공유 버튼이 보이지 않으면 메뉴(⋯)를 먼저 눌러보세요.',
     };
   }
   if (platform === 'android') {
@@ -62,37 +67,35 @@ function getGuide(platform: PWAPlatform, isIOSSafari: boolean): Guide {
   };
 }
 
-export default function InstallInstructionsModal({ open, platform, isIOSSafari, onClose }: InstallInstructionsModalProps) {
+export default function InstallInstructionsModal({ open, platform, isIOSSafari, reason, onClose }: InstallInstructionsModalProps) {
   const themeClass = useThemeClass();
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
+    const trigger = document.activeElement as HTMLElement | null;
+    dialogRef.current?.showModal();
     document.body.style.overflow = 'hidden';
     return () => {
-      document.removeEventListener('keydown', onKey);
       document.body.style.overflow = '';
+      trigger?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
   const guide = getGuide(platform, isIOSSafari);
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center"
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
+      onClose={onClose}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      className="fixed inset-0 m-0 w-full h-full max-w-none max-h-none flex items-end sm:items-center justify-center bg-transparent backdrop:bg-black/50"
       aria-labelledby="install-guide-title"
     >
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} aria-hidden="true" />
-
       <div
-        className={`relative w-full sm:max-w-md m-0 sm:m-4 p-6 ${themeClass(
+        className={`relative w-full max-h-full overflow-y-auto sm:max-w-md m-0 sm:m-4 p-6 ${themeClass(
           'bg-white dark:bg-slate-900 border-[3px] border-black dark:border-[#f1f3f8] rounded-t-[16px] sm:rounded-[16px] shadow-[6px_6px_0px_0px_#000] dark:shadow-[6px_6px_0px_0px_#f1f3f8]',
           'bg-white dark:bg-slate-900 rounded-t-2xl sm:rounded-2xl shadow-xl'
         )}`}
@@ -131,6 +134,12 @@ export default function InstallInstructionsModal({ open, platform, isIOSSafari, 
             </svg>
           </button>
         </div>
+
+        {reason && (
+          <p className={`text-sm font-bold mb-2 ${themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100')}`}>
+            {reason}
+          </p>
+        )}
 
         <p className={`text-sm mb-4 ${themeClass('text-black/70 dark:text-slate-300', 'text-gray-600 dark:text-slate-300')}`}>
           {guide.intro}
@@ -172,6 +181,6 @@ export default function InstallInstructionsModal({ open, platform, isIOSSafari, 
           확인
         </button>
       </div>
-    </div>
+    </dialog>
   );
 }

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
+import { usePWAInstall } from '@/contexts/PWAInstallContext';
 import { useThemeClass } from '@/lib/cn';
 import { usePushSubscription } from '@/lib/hooks/usePushSubscription';
 import { useAlertSettings } from '@/lib/hooks/useAlertSettings';
@@ -22,6 +23,7 @@ export default function CourtAlertButton({ court, districtSlug, className = '' }
   const { user, loading: authLoading } = useAuth();
   const themeClass = useThemeClass();
   const { showToast } = useToast();
+  const { platform, isInstalled, requestInstall } = usePWAInstall();
   const { isSubscribed, permission, subscribe: subscribePush } = usePushSubscription();
   const { alerts, isLoaded, isLoading, setAlert, mutate } = useAlertSettings();
   const [loading, setLoading] = useState(false);
@@ -56,7 +58,11 @@ export default function CourtAlertButton({ court, districtSlug, className = '' }
 
     // 끌 때는 이 기기의 푸시 구독이 필요 없다.
     if (!alertOn && permission === 'unsupported') {
-      showToast('이 브라우저는 알림을 지원하지 않습니다', 'error');
+      if (platform === 'ios' && !isInstalled) {
+        requestInstall('아이폰·아이패드는 홈 화면에 추가한 앱에서 알림을 받을 수 있습니다. 추가한 앱에서 다시 켜 주세요.');
+      } else {
+        showToast('이 브라우저는 알림을 지원하지 않습니다', 'error');
+      }
       return;
     }
 

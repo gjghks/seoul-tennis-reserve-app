@@ -7,6 +7,8 @@ vi.mock('@/lib/hooks/useInView', () => ({ useInView: () => ({ ref: () => {}, inV
 
 import LadderGuideContent from './LadderGuideContent';
 import RecordsGuideContent from './RecordsGuideContent';
+import ReservationGuideContent from './ReservationGuideContent';
+import TransfersGuideContent from './TransfersGuideContent';
 
 const text = () => document.body.textContent?.replace(/\s+/g, ' ') ?? '';
 
@@ -33,4 +35,18 @@ it('기록 가이드는 없는 코트별 승률을 보여주지 않는다', () =
   expect(text()).toContain('가장 많이 방문한 코트');
   expect(text()).toContain('8회 방문');
   expect(text()).not.toMatch(/승률 (75|60|50)%/);
+});
+
+// 근거: 월드컵공원·어린이대공원·보라매공원·망원나들목 테니스장의 공식 안내문(2027-01-02 확인)
+it('예약 가이드는 이용 2일 전 취소를 전액 환불로 안내하지 않는다', () => {
+  render(<ReservationGuideContent />);
+  expect(text()).not.toMatch(/2일 전 100%/);
+  expect(text()).toContain('6~3일 전 10% 공제, 2~1일 전 30% 공제');
+  expect(text()).toContain('더 엄격한 곳도 있으니');
+});
+
+it('양도 가이드는 양도를 금지하는 코트가 많다고 알리고, 금지하는 코트를 예로 들지 않는다', () => {
+  render(<TransfersGuideContent />);
+  expect(screen.getByRole('note')).toHaveTextContent('예약 양도를 금지');
+  expect(text()).not.toMatch(/응봉|시민의숲|보라매/);
 });

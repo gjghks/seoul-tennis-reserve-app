@@ -7,8 +7,9 @@ import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useThemeClass } from '@/lib/cn';
+import { loginUrl } from '@/lib/utils/loginUrl';
 import { sanitizeRedirectPath } from '@/lib/utils/sanitizeRedirect';
-import { isInAppBrowser, getInAppBrowserName, openInExternalBrowser } from '@/lib/utils/inAppBrowser';
+import { isInAppBrowser, getInAppBrowserName, canOpenExternalBrowser, needsAddressCopy, openInExternalBrowser } from '@/lib/utils/inAppBrowser';
 
 type LoginProvider = 'google' | 'kakao';
 type SupabaseProvider = 'google' | 'kakao';
@@ -37,6 +38,7 @@ function LoginContent() {
   const redirectTo = sanitizeRedirectPath(searchParams.get('redirect'));
   const [loadingProvider, setLoadingProvider] = useState<LoginProvider | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [copyMessage, setCopyMessage] = useState('');
   const inAppBrowser = useMemo(() => isInAppBrowser(), []);
   const inAppBrowserName = useMemo(() => getInAppBrowserName(), []);
   const authErrorMessage = useMemo(() => {
@@ -82,6 +84,23 @@ function LoginContent() {
       setLoadingProvider(null);
     }
   };
+
+  // 지금 주소에는 지난 로그인의 오류가 남아 있을 수 있어, 돌아갈 화면만 담아 새로 만든다.
+  const loginAddress = () => `${window.location.origin}${loginUrl(redirectTo)}`;
+
+  const handleCopyAddress = async () => {
+    try {
+      await navigator.clipboard.writeText(loginAddress());
+      setCopyMessage('주소를 복사했습니다');
+    } catch {
+      setCopyMessage('복사하지 못했습니다. 위 주소를 길게 눌러 복사해 주세요');
+    }
+  };
+
+  const inAppButtonClass = themeClass(
+    'w-full py-2 bg-amber-900 text-white text-sm font-black border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[2px_2px_0px_0px_#000] dark:shadow-[2px_2px_0px_0px_#f1f3f8] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none transition-all',
+    'w-full py-2 bg-amber-700 text-white text-sm font-semibold rounded-lg hover:bg-amber-800 transition-colors'
+  );
 
   const handleGoogleLogin = () => handleOAuthLogin('google', 'google');
   const handleKakaoLogin = () => handleOAuthLogin('kakao', 'kakao');
@@ -133,16 +152,27 @@ function LoginContent() {
             <p className="text-xs opacity-80 mb-3">
               Google 로그인은 Chrome, Safari 등 기본 브라우저에서만 가능합니다. 카카오 로그인은 그대로 이용 가능합니다.
             </p>
-            <button
-              type="button"
-              onClick={() => openInExternalBrowser()}
-              className={themeClass(
-                'w-full py-2 bg-amber-900 text-white text-sm font-black border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[2px_2px_0px_0px_#000] dark:shadow-[2px_2px_0px_0px_#f1f3f8] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none transition-all',
-                'w-full py-2 bg-amber-700 text-white text-sm font-semibold rounded-lg hover:bg-amber-800 transition-colors'
-              )}
-            >
-              기본 브라우저에서 열기
-            </button>
+            {canOpenExternalBrowser() && (
+              <button
+                type="button"
+                onClick={() => openInExternalBrowser(loginAddress())}
+                className={inAppButtonClass}
+              >
+                기본 브라우저에서 열기
+              </button>
+            )}
+            {needsAddressCopy() && (
+              <div className={canOpenExternalBrowser() ? 'mt-3' : ''}>
+                <p className="text-xs mb-2">
+                  아래 주소를 복사해 Safari 주소창에 붙여 넣어 주세요.
+                </p>
+                <p className="text-xs mb-2 break-all select-all">{loginAddress()}</p>
+                <button type="button" onClick={handleCopyAddress} className={inAppButtonClass}>
+                  로그인 주소 복사
+                </button>
+                {copyMessage && <p role="status" className="text-xs mt-2">{copyMessage}</p>}
+              </div>
+            )}
           </div>
         )}
 

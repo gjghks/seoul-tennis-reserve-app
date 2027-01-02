@@ -11,6 +11,9 @@ interface MapAppSelectorProps {
   destination: MapDestination;
 }
 
+// 창 뒤의 배경 버튼(tabIndex -1)에는 초점을 두지 않는다.
+const FOCUSABLE = 'button:not([disabled]):not([tabindex="-1"])';
+
 const PROVIDER_LABELS: Record<MapProvider, string> = {
   tmap: 'T맵',
   naver: '네이버 지도',
@@ -61,7 +64,7 @@ export default function MapAppSelector({ isOpen, onClose, destination }: MapAppS
     if (isOpen && !dialog.open) {
       triggerRef.current = document.activeElement as HTMLElement | null;
       dialog.showModal();
-      const first = dialog.querySelector<HTMLElement>('button:not([disabled])');
+      const first = dialog.querySelector<HTMLElement>(FOCUSABLE);
       first?.focus();
     } else if (!isOpen && dialog.open) {
       dialog.close();
@@ -83,7 +86,7 @@ export default function MapAppSelector({ isOpen, onClose, destination }: MapAppS
     const dialog = dialogRef.current;
     if (!dialog) return;
 
-    const focusableEls = dialog.querySelectorAll<HTMLElement>('button:not([disabled])');
+    const focusableEls = dialog.querySelectorAll<HTMLElement>(FOCUSABLE);
     if (focusableEls.length === 0) return;
 
     const first = focusableEls[0];

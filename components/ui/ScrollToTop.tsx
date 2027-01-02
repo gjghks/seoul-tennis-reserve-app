@@ -4,6 +4,9 @@ import { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { useThemeClass } from '@/lib/cn';
 
+// 오른쪽 아래에 '새로 쓰기' 버튼이 있는 목록. 그 버튼 위에 놓는다.
+const PAGES_WITH_NEW_BUTTON = ['/matching', '/transfers', '/tournaments', '/records'];
+
 export default function ScrollToTop() {
   const [visible, setVisible] = useState(false);
   const pathname = usePathname();
@@ -30,7 +33,8 @@ export default function ScrollToTop() {
       onClick={handleClick}
       aria-label="맨 위로 스크롤"
       className={`
-        fixed bottom-20 sm:bottom-8 right-4 sm:right-8 z-40
+        fixed right-4 sm:right-8 z-30
+        ${PAGES_WITH_NEW_BUTTON.includes(pathname) ? 'bottom-36 sm:bottom-24' : 'bottom-20 sm:bottom-8'}
         w-10 h-10 flex items-center justify-center
         transition-all duration-300
         ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'}

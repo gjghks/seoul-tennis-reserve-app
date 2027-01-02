@@ -157,6 +157,15 @@ export default function MoreMenu({ isOpen, onClose }: MoreMenuProps) {
     };
   }, [isOpen]);
 
+  const handleInstall = () => {
+    // 초점을 더보기 버튼에 먼저 돌려놓아야, 안내를 닫았을 때 그 버튼으로 돌아간다.
+    const trigger = triggerRef.current;
+    triggerRef.current = null;
+    trigger?.focus();
+    onClose();
+    requestInstall();
+  };
+
   if (!isOpen) return null;
 
   const loginHref = loginUrl(pathname);
@@ -225,7 +234,7 @@ export default function MoreMenu({ isOpen, onClose }: MoreMenuProps) {
           {pwaReady && !isInstalled && (
             <button
               type="button"
-              onClick={() => { onClose(); requestInstall(); }}
+              onClick={handleInstall}
               className={`w-full flex items-center gap-3 p-3 mb-3 transition-colors ${themeClass(
                 'bg-[#dbeafe] hover:bg-[#c7ddfb] border-2 border-black dark:border-[#f1f3f8] rounded-[10px]',
                 'bg-blue-50 dark:bg-blue-950/40 rounded-xl hover:bg-blue-100 dark:hover:bg-blue-900/40'

@@ -4,14 +4,19 @@ import { useState, useCallback, useRef, useId } from 'react';
 import Link from 'next/link';
 import { useThemeClass, cn } from '@/lib/cn';
 import TransferCard from '@/components/transfers/TransferCard';
+import TransferRuleNotice from '@/components/transfers/TransferRuleNotice';
 import { DEMO_TRANSFERS } from '@/lib/mockData/guideExamples';
+
+// 양도를 금지하는 실제 코트가 예시에 나오지 않게 이름을 바꿔 보여준다.
+const SELL_EXAMPLE = { ...DEMO_TRANSFERS[0], court_name: '○○공원 테니스장', title: '저녁 시간 코트 원가 양도' };
+const FREE_EXAMPLE = { ...DEMO_TRANSFERS[1], court_name: '△△공원 테니스장', title: '아침 코트 무료 나눔' };
 
 const FEATURE_DEMOS = [
   {
     id: 'sell',
     emoji: '🎫',
     title: '코트 양도하기',
-    desc: '부득이하게 취소해야 할 코트를 필요한 분에게 양도할 수 있습니다.',
+    desc: '양도를 허용하는 코트라면, 이용하지 못하게 된 예약을 필요한 분에게 넘길 수 있습니다.',
   },
   {
     id: 'buy',
@@ -111,7 +116,8 @@ export default function TransfersGuideContent() {
         </div>
 
         <div className={cn('space-y-12', themeClass('text-black/80 dark:text-slate-300', 'text-gray-600 dark:text-slate-400'))}>
-          
+          <TransferRuleNotice />
+
           <section>
             <h2 className={cn('text-xl font-bold mb-4 flex items-center gap-2', themeClass('text-black dark:text-slate-100', 'text-gray-900 dark:text-slate-100'))}>
               <span className="text-2xl">✨</span> 주요 기능
@@ -187,7 +193,7 @@ export default function TransfersGuideContent() {
                           <div className="space-y-3">
                             <span className={cn('inline-block text-xs font-bold px-2 py-1 rounded', themeClass('bg-black text-white', 'bg-red-100 text-red-700'))}>예시 화면</span>
                             <div inert>
-                              <TransferCard transfer={DEMO_TRANSFERS[0]} />
+                              <TransferCard transfer={SELL_EXAMPLE} />
                             </div>
                           </div>
                         )}
@@ -195,7 +201,7 @@ export default function TransfersGuideContent() {
                           <div className="space-y-3">
                             <span className={cn('inline-block text-xs font-bold px-2 py-1 rounded', themeClass('bg-black text-white', 'bg-red-100 text-red-700'))}>무료 나눔 예시</span>
                             <div inert>
-                              <TransferCard transfer={DEMO_TRANSFERS[1]} />
+                              <TransferCard transfer={FREE_EXAMPLE} />
                             </div>
                           </div>
                         )}

@@ -65,10 +65,15 @@ interface MapView {
   center: { lat: number; lng: number };
   /** 없으면 지금 배율을 그대로 둔다. */
   level?: number;
+  /** center 위에 안내 창이 열린다. */
+  withPopup?: boolean;
 }
 
 const SEOUL_VIEW = { center: { lat: 37.5665, lng: 126.978 }, level: 8 };
 const MY_LOCATION_LEVEL = 5;
+/** 안내 창 높이의 1.15배 위에서 창이 시작한다. 아래 max-h의 1.15도 같은 값이다. */
+const POPUP_ANCHOR = 1.15;
+const POPUP_MARGIN = 8;
 
 interface MapDiscoveryContentProps {
   courts: SeoulService[];
@@ -87,13 +92,21 @@ export default function MapDiscoveryContent({ courts: savedCourts, updatedAt }: 
   const [map, setMap] = useState<kakao.maps.Map | null>(null);
   const [view, setView] = useState<MapView>(SEOUL_VIEW);
   const [locating, setLocating] = useState(false);
+  const popupRef = useRef<HTMLDivElement>(null);
   const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // 손으로 옮기거나 확대한 것은 view에 남지 않으므로, 값이 같아도 누를 때마다 지도에 직접 적용한다.
   useEffect(() => {
     if (!map) return;
     if (view.level) map.setLevel(view.level);
-    map.setCenter(new kakao.maps.LatLng(view.center.lat, view.center.lng));
+    const center = new kakao.maps.LatLng(view.center.lat, view.center.lng);
+    map.setCenter(center);
+    if (!view.withPopup || !popupRef.current) return;
+    // 지도가 낮으면 표시를 가운데보다 아래에 두어 안내 창의 제목과 닫기 버튼이 잘리지 않게 한다.
+    const projection = map.getProjection();
+    const { x, y } = projection.containerPointFromCoords(center);
+    const top = y - popupRef.current.offsetHeight * POPUP_ANCHOR - POPUP_MARGIN;
+    if (top < 0) map.setCenter(projection.coordsFromContainerPoint(new kakao.maps.Point(x, y + top)));
   }, [map, view]);
 
   const districtCourts = useMemo(() => {
@@ -152,7 +165,7 @@ export default function MapDiscoveryContent({ courts: savedCourts, updatedAt }: 
       hoverTimerRef.current = null;
     }
     setSelectedGroup(group);
-    setView({ center: { lat: group.lat, lng: group.lng } });
+    setView({ center: { lat: group.lat, lng: group.lng }, withPopup: true });
   }, []);
 
   const handleLocateMe = useCallback(() => {
@@ -262,18 +275,20 @@ export default function MapDiscoveryContent({ courts: savedCourts, updatedAt }: 
         </div>
       </div>
 
-      <div className="relative flex-1 min-h-0">
-        {/* Summary bar */}
-        <div
-          className={`absolute top-3 left-3 z-10 px-3 py-1.5 text-xs font-bold ${
-            themeClass(
-              'bg-white dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[2px_2px_0px_0px_#000] dark:shadow-[2px_2px_0px_0px_#f1f3f8] text-black dark:text-slate-100',
-              'bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-full shadow-sm text-gray-700 dark:text-slate-200'
-            )
-          }`}
-        >
-          전체 {districtCourts.length}개 · <span className={themeClass('text-[#16a34a] dark:text-[#4ade80]', 'text-green-700 dark:text-green-400')}>예약가능 {totalAvailable}개</span>
-        </div>
+      <div className="relative flex-1 min-h-0 [container-type:size]">
+        {/* Summary bar - 낮은 지도에서 안내 창 제목을 덮으므로 창이 열리면 숨긴다 */}
+        {!selectedGroup && (
+          <div
+            className={`absolute top-3 left-3 z-10 px-3 py-1.5 text-xs font-bold ${
+              themeClass(
+                'bg-white dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[2px_2px_0px_0px_#000] dark:shadow-[2px_2px_0px_0px_#f1f3f8] text-black dark:text-slate-100',
+                'bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-full shadow-sm text-gray-700 dark:text-slate-200'
+              )
+            }`}
+          >
+            전체 {districtCourts.length}개 · <span className={themeClass('text-[#16a34a] dark:text-[#4ade80]', 'text-green-700 dark:text-green-400')}>예약가능 {totalAvailable}개</span>
+          </div>
+        )}
 
         {/* Locate me button - 지도가 낮으면 축소 버튼과 겹치므로 그 왼쪽에 둔다 */}
         <button
@@ -345,20 +360,22 @@ export default function MapDiscoveryContent({ courts: savedCourts, updatedAt }: 
           {selectedGroup && (
             <CustomOverlayMap
               position={{ lat: selectedGroup.lat, lng: selectedGroup.lng }}
-              yAnchor={1.15}
+              yAnchor={POPUP_ANCHOR}
               zIndex={10}
               clickable
             >
+              {/* 좁은 지도에서는 오른쪽 확대·축소 버튼이 닫기 버튼을 덮지 않게 폭을 줄인다 */}
               <div
+                ref={popupRef}
                 style={{ width: 300, padding: 14, boxSizing: 'border-box', whiteSpace: 'normal' }}
-                className={
+                className={`flex flex-col max-h-[calc((100cqh-16px)/1.15)] max-w-[calc(100cqw-72px)] ${
                   isNeoBrutalism
                     ? 'bg-white border-2 border-black rounded-[5px] shadow-[3px_3px_0px_0px_#000]'
                     : 'bg-white border border-gray-200 rounded-xl shadow-lg'
-                }
+                }`}
               >
                 {/* Header */}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <span style={{ fontSize: 13, fontWeight: 700, color: isNeoBrutalism ? '#000' : '#111' }}>
                       {selectedGroup.placeName}
@@ -371,6 +388,7 @@ export default function MapDiscoveryContent({ courts: savedCourts, updatedAt }: 
                   </div>
                   <button
                     type="button"
+                    aria-label="닫기"
                     onClick={() => setSelectedGroup(null)}
                     style={{ flexShrink: 0, marginLeft: 8, fontSize: 12, padding: 2, cursor: 'pointer', background: 'none', border: 'none', color: '#aaa' }}
                   >
@@ -379,7 +397,7 @@ export default function MapDiscoveryContent({ courts: savedCourts, updatedAt }: 
                 </div>
 
                 {/* District badge */}
-                <div style={{ marginBottom: 8 }}>
+                <div style={{ flexShrink: 0, marginBottom: 8 }}>
                   <span
                     style={{
                       fontSize: 11,
@@ -406,7 +424,8 @@ export default function MapDiscoveryContent({ courts: savedCourts, updatedAt }: 
                     flexDirection: 'column',
                     gap: 5,
                     maxHeight: selectedGroup.courts.length > 6 ? 220 : undefined,
-                    overflowY: selectedGroup.courts.length > 6 ? 'auto' : undefined,
+                    overflowY: 'auto',
+                    minHeight: 0,
                   }}
                 >
                   {selectedGroup.courts.map(court => {

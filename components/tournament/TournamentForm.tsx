@@ -30,6 +30,9 @@ const SCORING_FORMAT_OPTIONS = [
 
 const PARTICIPANTS_OPTIONS = [4, 8, 16, 32];
 
+// 라디오는 화면에 보이지 않으므로 초점 테두리를 카드에 그린다.
+const CARD_FOCUS = 'has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2';
+
 interface TournamentFormState {
   title: string;
   description: string;
@@ -237,6 +240,7 @@ export default function TournamentForm({ initialData, drawn = false, hasEntries 
                 key={option.value}
                 className={cn(
                   'flex items-center gap-3 px-4 py-3 cursor-pointer transition-all',
+                  CARD_FOCUS,
                   state.match_type === option.value
                     ? themeClass(
                         'bg-[#22c55e]/10 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[2px_2px_0px_0px_#000] dark:shadow-[2px_2px_0px_0px_#f1f3f8]',
@@ -279,6 +283,7 @@ export default function TournamentForm({ initialData, drawn = false, hasEntries 
                 key={option.value}
                 className={cn(
                   'flex items-center gap-3 px-4 py-3 cursor-pointer transition-all',
+                  CARD_FOCUS,
                   state.scoring_format === option.value
                     ? themeClass(
                         'bg-[#22c55e]/10 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[2px_2px_0px_0px_#000] dark:shadow-[2px_2px_0px_0px_#f1f3f8]',
@@ -320,6 +325,7 @@ export default function TournamentForm({ initialData, drawn = false, hasEntries 
                 key={option}
                 className={cn(
                   'flex flex-col items-center gap-1 px-3 py-3 cursor-pointer transition-all text-center',
+                  CARD_FOCUS,
                   state.max_participants === option
                     ? themeClass(
                         'bg-[#22c55e]/10 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[2px_2px_0px_0px_#000] dark:shadow-[2px_2px_0px_0px_#f1f3f8]',
@@ -433,6 +439,7 @@ export default function TournamentForm({ initialData, drawn = false, hasEntries 
                 key={count}
                 className={cn(
                   'flex items-center justify-center px-3 py-2.5 cursor-pointer transition-all text-center',
+                  CARD_FOCUS,
                   state.court_count === count
                     ? themeClass(
                         'bg-[#22c55e]/10 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[2px_2px_0px_0px_#000] dark:shadow-[2px_2px_0px_0px_#f1f3f8]',

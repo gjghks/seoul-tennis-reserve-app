@@ -19,6 +19,7 @@ import {
 } from '@/lib/constants/transfers';
 import type { CourtTransfer, TransferStatus } from '@/lib/constants/transfers';
 import ProfileGate from '@/components/profile/ProfileGate';
+import TransferRuleNotice from '@/components/transfers/TransferRuleNotice';
 import Spinner from '@/components/ui/Spinner';
 import { formatKST, getKSTComponents } from '@/lib/date';
 
@@ -329,6 +330,8 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                 </div>
               </div>
             </div>
+
+            <TransferRuleNotice className="mb-8" />
 
             <div className="mb-8">
               <h3 className="text-sm font-bold text-gray-500 dark:text-slate-400 mb-3">상세 내용</h3>

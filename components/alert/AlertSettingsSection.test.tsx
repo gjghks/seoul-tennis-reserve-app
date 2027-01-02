@@ -1,13 +1,14 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 
-const m = vi.hoisted(() => ({ alerts: [] as unknown[], push: { isSubscribed: false, permission: 'granted', isLoading: false, subscribe: vi.fn(), unsubscribe: vi.fn(), sendTest: vi.fn() }, showToast: vi.fn() }));
+const m = vi.hoisted(() => ({ alerts: [] as unknown[], push: { isSubscribed: false, permission: 'granted', isLoading: false, subscribe: vi.fn(), unsubscribe: vi.fn(), sendTest: vi.fn() }, showToast: vi.fn(), pwa: { platform: 'desktop', isInstalled: false, requestInstall: vi.fn() } }));
 vi.mock('@/lib/hooks/useAlertSettings', () => ({ useAlertSettings: () => ({ alerts: m.alerts, isLoading: false, removeAlert: vi.fn() }) }));
 vi.mock('@/lib/hooks/usePushSubscription', () => ({ usePushSubscription: () => m.push }));
 vi.mock('@/contexts/TennisDataContext', () => ({ useTennisData: () => ({ courts: [] }) }));
 vi.mock('@/contexts/ThemeContext', () => ({ useTheme: () => ({ isNeoBrutalism: false }) }));
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: m.showToast }) }));
 vi.mock('@/lib/cn', () => ({ useThemeClass: () => (_: string, minimal: string) => minimal }));
+vi.mock('@/contexts/PWAInstallContext', () => ({ usePWAInstall: () => m.pwa }));
 
 import AlertSettingsSection from './AlertSettingsSection';
 
@@ -57,4 +58,18 @@ it.each([
   finish(result);
   await waitFor(() => expect(m.showToast).toHaveBeenCalledWith(expect.stringMatching(message), type));
   expect(button.disabled).toBe(false);
+});
+
+it('아이폰 브라우저에서는 켠 알림이 없어도 설치 방법을 안내한다', () => {
+  m.alerts = [];
+  Object.assign(m.push, { isSubscribed: false, permission: 'unsupported' });
+  m.pwa.platform = 'ios';
+  const { unmount } = render(<AlertSettingsSection />);
+  expect(screen.getByRole('status').textContent).toMatch(/홈 화면에 추가한 앱/);
+  fireEvent.click(screen.getByRole('button', { name: '설치 방법 보기' }));
+  expect(m.pwa.requestInstall).toHaveBeenCalledTimes(1);
+  unmount();
+  m.pwa.isInstalled = true;
+  render(<AlertSettingsSection />);
+  expect(screen.queryByRole('button', { name: '설치 방법 보기' })).toBeNull();
 });

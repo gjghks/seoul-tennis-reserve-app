@@ -32,6 +32,7 @@ export default function Header() {
   const themeClass = useThemeClass();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
 
   const isSecondaryActive = SECONDARY_NAV.some(({ href }) => pathname.startsWith(href));
 
@@ -43,7 +44,9 @@ export default function Header() {
       }
     };
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsDropdownOpen(false);
+      if (e.key !== 'Escape') return;
+      setIsDropdownOpen(false);
+      moreButtonRef.current?.focus();
     };
     document.addEventListener('mousedown', handleClickOutside);
     document.addEventListener('keydown', handleKey);
@@ -95,8 +98,15 @@ export default function Header() {
               </Link>
             ))}
 
-            <div ref={dropdownRef} className="relative hidden sm:block">
+            <div
+              ref={dropdownRef}
+              className="relative hidden sm:block"
+              onBlur={(e) => {
+                if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setIsDropdownOpen(false);
+              }}
+            >
               <button
+                ref={moreButtonRef}
                 type="button"
                 onClick={() => setIsDropdownOpen(prev => !prev)}
                 aria-expanded={isDropdownOpen}

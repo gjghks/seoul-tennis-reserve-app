@@ -11,6 +11,7 @@ vi.mock('@/contexts/ThemeContext', () => ({ useTheme: () => ({ isNeoBrutalism: f
 vi.mock('@/contexts/TennisDataContext', () => ({ useTennisData: () => ({ courts: [] }) }));
 vi.mock('@/lib/cn', () => ({ useThemeClass: () => (_: string, min: string) => min, cn: (...c: unknown[]) => c.filter(Boolean).join(' ') }));
 vi.mock('@/lib/hooks/usePushSubscription', () => ({ usePushSubscription: () => ({ isSubscribed: true, permission: 'granted', subscribe: vi.fn() }) }));
+vi.mock('@/contexts/PWAInstallContext', () => ({ usePWAInstall: () => ({ platform: 'desktop', isInstalled: false, requestInstall: vi.fn() }) }));
 vi.mock('@/components/auth/LoginPrompt', () => ({ default: ({ isOpen }: { isOpen: boolean }) => (isOpen ? <p>로그인 안내</p> : null) }));
 
 import AlertSettingsSection from './AlertSettingsSection';

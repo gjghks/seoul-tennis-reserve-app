@@ -224,11 +224,11 @@ export default function TransfersContent() {
                     </div>
                     <span className={cn('flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold rounded', themeClass('bg-black/10 text-black/50 dark:bg-white/10 dark:text-slate-300', 'bg-gray-200 dark:bg-slate-700 text-gray-500 dark:text-slate-400'))}>예시 {exampleOpen ? '▲' : '▼'}</span>
                   </div>
-                  <h3 className={cn('font-bold text-base mb-1 line-clamp-2', themeClass('text-black/50 dark:text-slate-400', 'text-gray-500 dark:text-slate-400'))}>올림픽공원 테니스장 주말 오전 코트</h3>
+                  <h3 className={cn('font-bold text-base mb-1 line-clamp-2', themeClass('text-black/50 dark:text-slate-400', 'text-gray-500 dark:text-slate-400'))}>주말 오전 테니스장 코트</h3>
                   <div className="text-sm text-gray-500 dark:text-slate-400 mb-3 space-y-1">
                     <div className="flex items-center gap-1.5">
                       <span className="opacity-50">🏟️</span>
-                      <span>올림픽공원 테니스장 A코트</span>
+                      <span>○○공원 테니스장 A코트</span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <span className="opacity-50">📅</span>
@@ -250,7 +250,7 @@ export default function TransfersContent() {
               )}>
                 <div className={cn('px-4 pb-4 pt-0 space-y-4', themeClass('border-t border-dashed border-black/20 dark:border-white/15', 'border-t border-dashed border-gray-200 dark:border-slate-700'))}>
                   <div className={cn('pt-3 text-sm leading-relaxed', themeClass('text-black/50 dark:text-slate-400', 'text-gray-500 dark:text-slate-400'))}>
-                    <p>급한 일정으로 코트를 양도합니다. 코트비 15,000원(2시간 기준)에 캔볼 1캔 포함 가격입니다. 올림픽공원 내 하드코트이며 조명 시설 완비되어 있습니다.</p>
+                    <p>급한 일정으로 코트를 양도합니다. 코트비 15,000원(2시간 기준)에 캔볼 1캔 포함 가격입니다. 하드코트이며 조명 시설 완비되어 있습니다.</p>
                   </div>
                   <div className={cn('p-3 rounded-lg', themeClass('bg-black/5 dark:bg-white/5', 'bg-gray-100 dark:bg-slate-700'))}>
                     <p className={cn('text-[10px] mb-2 text-center', themeClass('font-bold text-black/40 dark:text-slate-400', 'font-semibold text-gray-600 dark:text-slate-300'))}>양도 진행 과정</p>

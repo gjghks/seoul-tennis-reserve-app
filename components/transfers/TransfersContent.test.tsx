@@ -76,3 +76,10 @@ it('shows that a retry is running', async () => {
   fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
   await screen.findByRole('button', { name: '다시 시도 중' });
 });
+
+it('예시 카드는 양도를 금지할 수 있는 실제 코트를 예로 들지 않는다', async () => {
+  const { container } = show();
+  await screen.findByText('글0');
+  expect(screen.getByText('주말 오전 테니스장 코트')).toBeTruthy();
+  expect(container.textContent).not.toContain('올림픽공원');
+});

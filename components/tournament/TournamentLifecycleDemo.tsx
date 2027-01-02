@@ -615,8 +615,9 @@ function PhaseChampion({ compact, isNeo }: { compact: boolean; isNeo: boolean })
   const connectorColor = isNeo ? '#000' : '#9ca3af';
   const bracketNameYs = [50, 100, 170, 220];
 
+  // 왼쪽 이름이 그림 밖으로 잘리지 않게 전체를 오른쪽으로 옮긴다.
   return (
-    <g>
+    <g transform="translate(12 0)">
       {BRACKET_SKELETON.map((line) => (
         <line
           key={line.id}
