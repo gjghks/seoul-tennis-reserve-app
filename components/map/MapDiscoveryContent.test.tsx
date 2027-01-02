@@ -165,3 +165,13 @@ it('안내 창이 열려 있는 동안에는 그 위를 덮는 요약을 숨긴�
   press('닫기');
   expect(screen.getByText(/예약가능 2개/)).toBeInTheDocument();
 });
+
+it('창을 닫지 않고 다른 표시를 눌러도 이전 창을 다시 쓰지 않아 높이를 새로 잰다', () => {
+  render(page);
+  const overlay = () => screen.getByRole('button', { name: '닫기' }).closest('.flex-col')!.parentElement;
+  tapMarker(0);
+  const first = overlay();
+  tapMarker(1);
+  expect(overlay()).toHaveTextContent('관악구');
+  expect(overlay()).not.toBe(first);
+});

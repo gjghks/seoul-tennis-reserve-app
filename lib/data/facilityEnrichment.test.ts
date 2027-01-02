@@ -23,6 +23,14 @@ describe('findEnrichment — 2026-09-29 audit fixes', () => {
     expect(e?.normalizedName).toBe('한강공원잠원지구');
   });
 
+  // 미래한강본부 시설 안내(srchCd 9008·9009·9010)의 연면적/면수와 시설 안내
+  it('shows the official area and surface of the 잠원·이촌·망원 한강공원 courts', () => {
+    expect(findEnrichment('잠원 한강공원 테니스장 1번 코트 평일', '서초구', '잠원한강테니스장'))
+      .toMatchObject({ area: 4000, courtCount: 6, surfaceCategory: 'clay', surfaceDisplay: '클레이 6면 (예약 운영 1~3번 3면)' });
+    expect(findEnrichment('이촌 한강공원 테니스장', '용산구', '이촌 한강공원 테니스장')).toMatchObject({ area: 6954, courtCount: 8 });
+    expect(findEnrichment('망원한강테니스장', '마포구', '망원한강테니스장')).toMatchObject({ area: 4000, courtCount: 6 });
+  });
+
   it('resolves 응봉테니스장 variants to the 6-court 인조잔디 record, not 응봉공원(대현산배수지)', () => {
     for (const placenm of ['응봉테니스장', '응봉체육공원', '응봉야외체육시설']) {
       const e = findEnrichment(placenm, '성동구', placenm);

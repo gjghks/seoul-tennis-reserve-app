@@ -329,6 +329,22 @@ html, body {
   overflow: visible !important;
 }
 
+/* 라이브러리의 CSS는 스크립트가 실행된 뒤에야 붙으므로, 그 전에도 당기기 안내를 숨긴다.
+   당길 때 보이게 하는 라이브러리 규칙이 이기도록 !important는 쓰지 않는다. */
+.ptr__pull-down {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.ptr__pull-down > div,
+.ptr__fetch-more {
+  display: none;
+}
+
 /* Mobile touch optimization */
 @media (max-width: 767px) {
   * {
@@ -871,6 +887,10 @@ html, body {
 [data-theme="neo-brutalism"] .bracket-connector.winner {
   stroke: #ef4444;
   stroke-width: 3;
+}
+
+.dark[data-theme="neo-brutalism"] .bracket-connector:not(.winner) {
+  stroke: #f1f3f8;
 }
 
 /* ============================================

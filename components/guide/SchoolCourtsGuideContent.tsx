@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useThemeClass } from '@/lib/cn';
 
 const SCHOOL_COURTS = [
-  { district: '강남구', name: '봉은중학교', level: '중' },
   { district: '강북구', name: '번동중학교', level: '중' },
   { district: '강서구', name: '서울발산초등학교', level: '초' },
   { district: '강서구', name: '서울송정초등학교', level: '초' },
@@ -22,12 +21,11 @@ const SCHOOL_COURTS = [
   { district: '양천구', name: '서울금융고등학교', level: '고' },
   { district: '양천구', name: '양강중학교', level: '중' },
   { district: '용산구', name: '한강중학교', level: '중' },
-  { district: '종로구', name: '청운중학교', level: '중' },
 ];
 
 const INTRO_FEATURES = [
   { emoji: '🏫', title: '학교체육시설 개방', desc: '서울시교육청이 운영하는 학교시설 민간개방 프로그램입니다' },
-  { emoji: '🎾', title: '테니스장 19개교', desc: '서울 내 19개 초·중·고등학교가 테니스장을 일반에 개방합니다' },
+  { emoji: '🎾', title: `테니스장 ${SCHOOL_COURTS.length}개교`, desc: `서울 내 ${SCHOOL_COURTS.length}개 초·중·고등학교가 테니스장을 일반에 개방합니다` },
   { emoji: '💰', title: '저렴한 이용료', desc: '학교장이 결정하며, 공공 테니스장 대비 저렴한 경우가 많습니다' },
 ];
 
@@ -35,25 +33,25 @@ const RESERVATION_STEPS = [
   {
     step: 1,
     title: '예약시스템 접속',
-    desc: '서울시교육청 학교시설 예약시스템(crs.sen.go.kr)에 접속합니다',
+    desc: '서울시교육청 학교시설 예약시스템(crs.sen.go.kr)에 접속합니다. 회원가입은 필요 없습니다',
     icon: '🌐',
   },
   {
     step: 2,
-    title: '회원가입',
-    desc: '일반 시민도 회원가입이 가능합니다. 본인인증이 필요합니다',
-    icon: '👤',
+    title: '시설 검색',
+    desc: '시설물 종류에서 "테니스장"을 선택하고, 희망 지역을 지정하여 검색합니다',
+    icon: '🔍',
   },
   {
     step: 3,
-    title: '시설 검색',
-    desc: '시설물 종류에서 "테니스장"을 선택하고, 희망 지역과 날짜를 지정하여 검색합니다',
-    icon: '🔍',
+    title: '날짜 선택과 본인인증',
+    desc: '학교와 날짜를 선택한 뒤 실명인증 또는 아이핀으로 본인인증을 합니다',
+    icon: '👤',
   },
   {
     step: 4,
     title: '예약 신청',
-    desc: '원하는 학교와 시간대를 선택하여 예약을 신청합니다',
+    desc: '예약 정보를 입력하여 신청합니다. 신청한 뒤에는 직접 수정하거나 취소할 수 없으니 내용을 확인하세요',
     icon: '📝',
   },
   {
@@ -78,6 +76,10 @@ const TIPS = [
   {
     title: '예약 가능 기간',
     desc: '현재일로부터 7일 후 ~ 60일(2개월) 이내의 날짜를 예약할 수 있습니다.',
+  },
+  {
+    title: '신청 수정·취소',
+    desc: '예약시스템에는 신청자가 수정하거나 취소하는 기능이 없습니다. 학교에 연락해 승인 불가 처리를 요청하고, 내용을 바꾸려면 처리된 뒤 다시 신청하세요.',
   },
   {
     title: '사용료 감면',
@@ -175,7 +177,7 @@ export default function SchoolCourtsGuideContent() {
               <span className="text-2xl">📋</span> 테니스장 개방 학교 ({SCHOOL_COURTS.length}개교)
             </h2>
             <p className="text-sm mb-4">
-              2025년 9월 기준, 서울시교육청 민간개방 학교시설물 현황 데이터 기준입니다.
+              2026년 9월 기준, 서울시교육청 민간개방 학교시설물 현황에서 테니스장 개방 시간이 있는 학교입니다.
             </p>
             <div className={`overflow-x-auto ${themeClass(
               'border-2 border-black dark:border-[#f1f3f8] rounded-[6px]',

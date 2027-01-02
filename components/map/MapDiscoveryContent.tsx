@@ -358,7 +358,9 @@ export default function MapDiscoveryContent({ courts: savedCourts, updatedAt }: 
 
           {/* Selected group overlay */}
           {selectedGroup && (
+            // 카카오는 창을 처음 붙일 때만 높이를 재므로, 시설이나 코트 수가 바뀌면 새로 만든다.
             <CustomOverlayMap
+              key={`${selectedGroup.key}_${selectedGroup.courts.length}`}
               position={{ lat: selectedGroup.lat, lng: selectedGroup.lng }}
               yAnchor={POPUP_ANCHOR}
               zIndex={10}

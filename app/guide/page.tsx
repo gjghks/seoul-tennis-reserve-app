@@ -27,7 +27,7 @@ const GUIDES = [
     href: '/guide/school-courts',
     icon: '🏫',
     title: '학교 테니스장',
-    desc: '학교체육시설 개방 프로그램으로 이용 가능한 19개교 안내',
+    desc: '학교체육시설 개방 프로그램으로 이용할 수 있는 학교 테니스장 안내',
   },
   {
     href: '/guide/records',

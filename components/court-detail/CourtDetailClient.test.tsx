@@ -37,3 +37,14 @@ it('예약 가능한 날을 보여주면 오늘 자리만 확인된다고 하지
 it('예약 가능한 날을 모르면 오늘 자리만 확인된다고 알린다', () => {
   expect(text(null)).toContain('여기서는 오늘 자리만 확인됩니다.');
 });
+
+it.each([
+  ['이용일', '2', '이용 2일 전까지'],
+  ['이용일', '0', '예약처 확인'], // 공식 페이지도 날짜 수를 비워 둔다
+  ['이용기간시작일', '1', '예약처 확인'], // 이용하는 날이 아니라 몇 달짜리 이용기간이 기준이다
+  ['', '', '예약처 확인'], // 서울시 자료에 없는 코트
+])('취소 기한을 예약 기준으로 보이지 않게 적는다: %s %s', (REVSTDDAYNM, REVSTDDAY, shown) => {
+  render(<CourtDetailClient court={{ ...court, REVSTDDAYNM, REVSTDDAY }} district={{ slug: 'eunpyeong-gu', nameKo: '은평구' } as District} districtSlug="eunpyeong-gu" similarCourts={[]} />);
+  expect(document.body.textContent).toContain(`취소 기한${shown}`);
+  expect(document.body.textContent).not.toContain('예약기준');
+});

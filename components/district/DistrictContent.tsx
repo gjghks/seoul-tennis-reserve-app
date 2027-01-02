@@ -16,6 +16,7 @@ import { useThemeClass } from '@/lib/cn';
 import FacilityTags from '@/components/ui/FacilityTags';
 import { extractFacilityTags } from '@/lib/utils/facilityTags';
 import { convertToWeatherGrid } from '@/lib/utils/weatherGrid';
+import MapPlaceholder from '@/components/map/MapPlaceholder';
 import WeatherBadge from '@/components/weather/WeatherBadge';
 import { isCourtAvailable, isCourtAccepting, sortByAvailability, isExternalReservation, getStatusLabel, getGroupStatusLabel } from '@/lib/utils/courtStatus';
 import { findEnrichment, getEnrichmentCoordinates, getMapPOIName } from '@/lib/data/facilityEnrichment';
@@ -55,7 +56,11 @@ function getCourtCoords(court: SeoulService): { lat: number; lng: number } | nul
 
 const KakaoMapView = dynamic(
   () => import('@/components/map/KakaoMapView'),
-  { ssr: false }
+  {
+    ssr: false,
+    // 목록 보기를 골라 둔 사람에게는 저장된 HTML의 지도 자리를 처음부터 숨긴다(app/layout.tsx).
+    loading: () => <MapPlaceholder message="지도를 불러오는 중입니다." className="[[data-view-mode=list]_&]:hidden" />,
+  }
 );
 
 interface DistrictContentProps {
@@ -325,7 +330,7 @@ export default function DistrictContent({
               })}
             </div>
             {(lastUpdated || districtWeatherGrid) && (
-              <div className="flex items-center gap-x-1.5 gap-y-1 ml-auto flex-wrap justify-end">
+              <div className="flex min-h-8 items-center gap-x-1.5 gap-y-1 ml-auto flex-wrap justify-end">
                 {lastUpdated && (
                   <LastUpdated timestamp={lastUpdated} stale={stale} className="mt-0" tone={themeClass('text-black/60', undefined)} />
                 )}

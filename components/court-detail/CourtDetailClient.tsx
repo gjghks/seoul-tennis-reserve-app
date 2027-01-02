@@ -22,6 +22,7 @@ import FacilityTags from '@/components/ui/FacilityTags';
 import { extractFacilityTags } from '@/lib/utils/facilityTags';
 import { findEnrichment, getEnrichmentCoordinates } from '@/lib/data/facilityEnrichment';
 import { convertToWeatherGrid } from '@/lib/utils/weatherGrid';
+import { isOutdoorCourt } from '@/lib/utils/courtPlace';
 import WeatherInfoCard from '@/components/weather/WeatherInfoCard';
 import { useRecentCourts } from '@/lib/hooks/useRecentCourts';
 import SimilarCourts from '@/components/court-detail/SimilarCourts';
@@ -143,12 +144,6 @@ export default function CourtDetailClient({ court: savedCourt, district, distric
   const scrollToMap = () => {
     mapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
-
-  const isOutdoorCourt = useMemo(() => {
-    const source = `${court.SVCNM || ''} ${court.PLACENM || ''} ${court.DTLCONT || ''}`;
-    const includesIndoor = /(실내|indoor)/i.test(source);
-    return !includesIndoor;
-  }, [court.DTLCONT, court.PLACENM, court.SVCNM]);
 
   const formatDate = (dateStr: string) => {
     if (!dateStr) return '';
@@ -377,9 +372,10 @@ export default function CourtDetailClient({ court: savedCourt, district, distric
             }>
               📅
             </div>
-            <p className={themeClass('text-xs text-black/60 dark:text-slate-400 mb-1 font-bold uppercase', 'text-xs text-gray-500 dark:text-slate-400 mb-1')}>예약기준</p>
+            <p className={themeClass('text-xs text-black/60 dark:text-slate-400 mb-1 font-bold uppercase', 'text-xs text-gray-500 dark:text-slate-400 mb-1')}>취소 기한</p>
             <p className={themeClass('font-black text-black dark:text-slate-100 text-sm truncate', 'font-semibold text-gray-800 dark:text-slate-200 text-sm truncate')}>
-              {court.REVSTDDAY === '0' ? '이용 당일' : court.REVSTDDAY ? `이용 ${court.REVSTDDAY}일 전` : '예약처 확인'}
+              {/* 공식 예약 페이지의 '취소기간'. 0이면 공식 페이지도 날짜를 비워 두고, '이용기간시작일' 기준은 이용하는 날과 무관하다 */}
+              {court.REVSTDDAYNM === '이용일' && Number(court.REVSTDDAY) > 0 ? `이용 ${court.REVSTDDAY}일 전까지` : '예약처 확인'}
             </p>
           </div>
         </div>
@@ -451,7 +447,7 @@ export default function CourtDetailClient({ court: savedCourt, district, distric
             <WeatherInfoCard
               nx={weatherGrid.nx}
               ny={weatherGrid.ny}
-              isOutdoor={isOutdoorCourt}
+              isOutdoor={isOutdoorCourt(court)}
               isNeoBrutalism={isNeoBrutalism}
               district={court.AREANM}
               courtLat={courtCoords?.lat}

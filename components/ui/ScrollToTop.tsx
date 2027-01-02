@@ -34,7 +34,7 @@ export default function ScrollToTop() {
       aria-label="맨 위로 스크롤"
       className={`
         fixed right-4 sm:right-8 z-30
-        ${PAGES_WITH_NEW_BUTTON.includes(pathname) ? 'bottom-36 sm:bottom-24' : 'bottom-20 sm:bottom-8'}
+        ${PAGES_WITH_NEW_BUTTON.includes(pathname) ? 'bottom-36 sm:bottom-24' : 'bottom-24 sm:bottom-8'}
         w-10 h-10 flex items-center justify-center
         transition-all duration-300
         ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'}

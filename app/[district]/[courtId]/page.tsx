@@ -7,6 +7,7 @@ import type { Metadata } from 'next';
 import CourtDetailClient from '@/components/court-detail/CourtDetailClient';
 import CourtDetailFallback from '@/components/court-detail/CourtDetailFallback';
 import { pickSimilarCourts, type SimilarCourt } from '@/lib/utils/similarCourts';
+import { courtPlaceLabel } from '@/lib/utils/courtPlace';
 import { jsonLdHtml, OG_DEFAULTS } from '@/lib/seo';
 
 // generateStaticParams가 없어 이 페이지는 저장되지 않고 요청마다 새로 만들어진다(예약 상태가 늘 서버 데이터와 같다).
@@ -36,10 +37,11 @@ export async function generateMetadata({ params }: CourtDetailPageProps): Promis
 
   const { court, district } = result;
   const koreanDistrict = district.nameKo;
+  const place = courtPlaceLabel(court.PLACENM);
 
   return {
     title: `${court.SVCNM} | ${koreanDistrict}`,
-    description: `${koreanDistrict} ${court.PLACENM} 테니스장 예약 정보. 운영시간, 이용료, 예약 현황을 확인하고 바로 예약하세요.`,
+    description: `${koreanDistrict} ${place} 예약 정보. 운영시간, 이용료, 예약 현황을 확인하고 바로 예약하세요.`,
     keywords: [court.SVCNM, koreanDistrict, '테니스장', '예약', court.PLACENM],
     alternates: {
       canonical: `/${districtSlug}/${courtId}`,
@@ -47,7 +49,7 @@ export async function generateMetadata({ params }: CourtDetailPageProps): Promis
     openGraph: {
       ...OG_DEFAULTS,
       title: `${court.SVCNM} | 서울 테니스`,
-      description: `${koreanDistrict} ${court.PLACENM} 테니스장 예약 정보`,
+      description: `${koreanDistrict} ${place} 예약 정보`,
       url: `https://seoul-tennis.com/${districtSlug}/${courtId}`,
       ...(court.IMGURL && { images: [{ url: court.IMGURL }] }),
     },
@@ -107,7 +109,7 @@ function CourtJsonLd({ court, districtSlug }: { court: SeoulService; districtSlu
     "@context": "https://schema.org",
     "@type": "SportsActivityLocation",
     "name": court.SVCNM,
-    "description": `${court.AREANM} ${court.PLACENM} 테니스장`,
+    "description": `${court.AREANM} ${courtPlaceLabel(court.PLACENM)}`,
     "address": {
       "@type": "PostalAddress",
       "addressLocality": court.AREANM,

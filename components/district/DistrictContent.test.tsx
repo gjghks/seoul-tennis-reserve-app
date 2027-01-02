@@ -7,7 +7,7 @@ const live = vi.hoisted(() => ({ data: undefined as unknown, courts: [] as unkno
 vi.mock('@/contexts/TennisDataContext', () => ({ useTennisData: () => live }));
 vi.mock('@/contexts/ThemeContext', () => ({ useTheme: () => ({ isNeoBrutalism: false }) }));
 vi.mock('@/lib/cn', () => ({ useThemeClass: () => (_: string, minimal: string) => minimal, cn: (...c: unknown[]) => c.filter(Boolean).join(' ') }));
-vi.mock('next/dynamic', () => ({ default: () => () => null }));
+vi.mock('next/dynamic', () => ({ default: (_: unknown, options: { loading: React.ComponentType }) => options.loading }));
 vi.mock('react-simple-pull-to-refresh', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('@/lib/hooks/useReservationTip', () => ({ useReservationTip: () => ({ handleReservationClick: vi.fn() }) }));
 vi.mock('@/components/weather/WeatherBadge', () => ({ default: () => null }));
@@ -66,6 +66,13 @@ it('보여주는 목록이 지연된 자료일 때만 지연이라고 알린다'
 
 it('저장되는 HTML에는 지난 시간을 넣지 않는다', () => {
   expect(renderToString(page())).not.toContain('자료 확인');
+});
+
+it('지도가 오기 전에도 같은 높이의 자리를 두어 목록이 밀리지 않게 한다', () => {
+  const box = document.createElement('div');
+  box.innerHTML = renderToString(page());
+  expect(box.textContent).toContain('지도를 불러오는 중');
+  expect(box.querySelector('.h-\\[400px\\]')).not.toBeNull();
 });
 
 it('바닥 종류가 맞는 코트가 없으면 등록된 코트가 없다고 하지 않는다', () => {

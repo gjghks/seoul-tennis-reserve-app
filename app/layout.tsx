@@ -96,6 +96,12 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{ __html: APPEARANCE_INIT_SCRIPT }}
         />
+        {/* 구 페이지에서 목록 보기를 골라 둔 사람에게 지도 자리가 잠깐 보이지 않게 한다. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(localStorage.getItem("tennis-view-mode")==="list")document.documentElement.setAttribute("data-view-mode","list")}catch(e){}`,
+          }}
+        />
       </head>
       <body>
         <script
@@ -138,7 +144,8 @@ export default function RootLayout({
         <GoogleAnalytics />
         <Providers>
           <NavigationProgress />
-           <div className="min-h-screen flex flex-col pb-14 sm:pb-0">
+           {/* 아래 여백은 하단 메뉴 높이다. 코트 상세의 예약 버튼 줄은 더 높으므로 있을 때만 늘린다. */}
+           <div className="min-h-screen flex flex-col pb-14 has-[main_.fixed.bottom-0]:pb-[calc(5.5rem+1px)] sm:pb-0 sm:has-[main_.fixed.bottom-0]:pb-0">
              <Header />
              <PushResume />
              <main id="main-content" className="flex-1 flex flex-col">

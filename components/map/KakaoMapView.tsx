@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { SeoulService } from '@/lib/seoulApi';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useKakaoLoaderWithHttps } from '@/lib/hooks/useKakaoLoaderWithHttps';
+import MapPlaceholder from './MapPlaceholder';
 import { isCourtAccepting, getGroupStatusLabel, getStatusLabel } from '@/lib/utils/courtStatus';
 
 interface CourtGroup {
@@ -136,7 +137,7 @@ export default function KakaoMapView({ courts, district, focusPlaceName, onPlace
     router.push(`/${district}/${encodeURIComponent(svcId)}`);
   }, [router, district]);
 
-  if (error) return null;
+  if (error) return <MapPlaceholder message="지도를 불러올 수 없습니다." />;
 
   if (!process.env.NEXT_PUBLIC_KAKAO_MAP_KEY) {
     return (
@@ -202,7 +203,9 @@ export default function KakaoMapView({ courts, district, focusPlaceName, onPlace
          ))}
 
          {hoveredGroup && !selectedGroup && (
+           // 카카오는 창을 처음 붙일 때만 크기를 재므로 시설마다 새로 만든다.
            <CustomOverlayMap
+             key={hoveredGroup.key}
              position={{ lat: hoveredGroup.lat, lng: hoveredGroup.lng }}
              yAnchor={1.3}
              zIndex={5}
@@ -240,7 +243,9 @@ export default function KakaoMapView({ courts, district, focusPlaceName, onPlace
          )}
 
          {selectedGroup && (
+          // 같은 시설이라도 필터로 코트 수가 바뀌면 높이가 달라져 새로 만든다.
           <CustomOverlayMap
+            key={`${selectedGroup.key}_${selectedGroup.courts.length}`}
             position={{ lat: selectedGroup.lat, lng: selectedGroup.lng }}
             yAnchor={0.5}
             zIndex={10}
@@ -295,7 +300,7 @@ export default function KakaoMapView({ courts, district, focusPlaceName, onPlace
 
               <div
                 onWheel={(e) => e.stopPropagation()}
-                style={{ display: 'flex', flexDirection: 'column', gap: 5, maxHeight: selectedGroup.courts.length > 8 ? 300 : undefined, overflowY: selectedGroup.courts.length > 8 ? 'auto' : undefined }}
+                style={{ display: 'flex', flexDirection: 'column', gap: 5, maxHeight: 300, overflowY: 'auto' }}
               >
                 {selectedGroup.courts.map(court => {
                   const isAvailable = isCourtAccepting(court.SVCSTATNM);
