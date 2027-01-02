@@ -1,10 +1,10 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 
-const m = vi.hoisted(() => ({ alerts: [] as unknown[], push: { isSubscribed: false, permission: 'granted', isLoading: false, subscribe: vi.fn(), unsubscribe: vi.fn(), sendTest: vi.fn() }, showToast: vi.fn(), pwa: { platform: 'desktop', isInstalled: false, requestInstall: vi.fn() } }));
+const m = vi.hoisted(() => ({ alerts: [] as unknown[], courts: [] as unknown[], push: { isSubscribed: false, permission: 'granted', isLoading: false, subscribe: vi.fn(), unsubscribe: vi.fn(), sendTest: vi.fn() }, showToast: vi.fn(), pwa: { platform: 'desktop', isInstalled: false, requestInstall: vi.fn() } }));
 vi.mock('@/lib/hooks/useAlertSettings', () => ({ useAlertSettings: () => ({ alerts: m.alerts, isLoading: false, removeAlert: vi.fn() }) }));
 vi.mock('@/lib/hooks/usePushSubscription', () => ({ usePushSubscription: () => m.push }));
-vi.mock('@/contexts/TennisDataContext', () => ({ useTennisData: () => ({ courts: [] }) }));
+vi.mock('@/contexts/TennisDataContext', () => ({ useTennisData: () => ({ courts: m.courts }) }));
 vi.mock('@/contexts/ThemeContext', () => ({ useTheme: () => ({ isNeoBrutalism: false }) }));
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: m.showToast }) }));
 vi.mock('@/lib/cn', () => ({ useThemeClass: () => (_: string, minimal: string) => minimal }));
@@ -72,4 +72,20 @@ it('아이폰 브라우저에서는 켠 알림이 없어도 설치 방법을 안
   m.pwa.isInstalled = true;
   render(<AlertSettingsSection />);
   expect(screen.queryByRole('button', { name: '설치 방법 보기' })).toBeNull();
+});
+
+const saved = { ...alert, target_id: 'OLD', district_slug: 'jongno-gu', place_name: '삼청테니스장' };
+const open = (SVCNM: string) => ({ SVCID: 'NEW', SVCNM, AREANM: '종로구', PLACENM: '삼청테니스장', SVCSTATNM: '접수중', RCPTBGNDT: '2027-01-01 00:00:00' });
+it.each([
+  ['다음 회차', '테니스장1(평일)-2026년 삼청', '테니스장1(평일)-2027년 삼청', '테니스장1(평일)-2027년 삼청', false],
+  ['같은 시설의 다른 예약', '삼청테니스장 코트이용(야간)', '삼청테니스장 코트이용(평일)', '삼청테니스장 코트이용(야간)', true],
+])('알림에서 열리는 예약의 이름을 보여주고, 다른 예약이면 그렇다고 적는다: %s', (_, name, current, shown, other) => {
+  m.alerts = [{ ...saved, target_name: name }];
+  m.courts = [open(current)];
+  render(<AlertSettingsSection />);
+  const link = screen.getByRole('link');
+  expect(link.getAttribute('href')).toBe('/jongno-gu/NEW');
+  expect(link.textContent).toContain(shown);
+  expect(link.textContent?.includes('같은 시설의 다른 예약')).toBe(other);
+  expect(screen.getByRole('button', { name: `${shown} 알림 삭제` })).toBeTruthy();
 });

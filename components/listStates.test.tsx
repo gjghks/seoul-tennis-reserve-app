@@ -46,8 +46,14 @@ const serve = (key: string, id: string, count: (offset: number) => number) =>
 const show = (List: React.ComponentType, path: string) =>
   render(<SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0, shouldRetryOnError: false }}><Refresh path={path} /><List /></SWRConfig>);
 
-beforeEach(() => vi.stubGlobal('fetch', fetchMock.mockReset()));
-afterEach(() => vi.unstubAllGlobals());
+beforeEach(() => {
+  vi.stubGlobal('fetch', fetchMock.mockReset());
+  Element.prototype.scrollIntoView = vi.fn();
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  window.history.replaceState(null, '', '/');
+});
 
 it.each(LISTS)('%s: 새로고침에 실패해도 보이던 목록을 남기고 알린다', async (_, List, path, key, id) => {
   serve(key, id, () => 1);

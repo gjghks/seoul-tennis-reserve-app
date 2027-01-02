@@ -32,3 +32,23 @@ it.each(['나', 'TB'])('%s 칸에 06처럼 앞에 0이 남지 않고, 두 자리
   const [set] = saved.mock.lastCall![0].sets;
   expect(label === '나' ? set.my : set.tb.my).toBe(10);
 });
+
+it('점수 칸에서 Enter를 누르면 저장하지 않고 다음 칸으로 간다', () => {
+  render(<Form />);
+  const labels = ['나', '상대', 'TB', '상대 타이브레이크'];
+  labels.forEach((label, i) => {
+    const field = screen.getByLabelText(label);
+    field.focus();
+    expect(fireEvent.keyDown(field, { key: 'Enter' })).toBe(false);
+    expect(document.activeElement).toBe(screen.getByLabelText(labels[i + 1] ?? label));
+  });
+  expect(fireEvent.keyDown(screen.getByRole('button', { name: '세트 추가' }), { key: 'Enter' })).toBe(true);
+});
+
+it.each(['나', '상대', 'TB', '상대 타이브레이크'])('%s 칸에서 마우스 휠을 굴려도 점수가 바뀌지 않게 칸을 벗어난다', (label) => {
+  render(<Form />);
+  const field = screen.getByLabelText(label);
+  field.focus();
+  fireEvent.wheel(field);
+  expect(document.activeElement).not.toBe(field);
+});

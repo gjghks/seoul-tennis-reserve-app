@@ -25,6 +25,7 @@ interface RecordImageUploaderProps {
   labelClass: string;
   userId?: string;
   initialImages?: string[];
+  disabled?: boolean;
   onErrorChange: (message: string | null) => void;
   onUploadProgressChange: (progress: string | null) => void;
 }
@@ -34,7 +35,7 @@ export interface RecordImageUploaderHandle {
 }
 
 const RecordImageUploader = forwardRef<RecordImageUploaderHandle, RecordImageUploaderProps>(
-  ({ labelClass, userId, initialImages = [], onErrorChange, onUploadProgressChange }, ref) => {
+  ({ labelClass, userId, initialImages = [], disabled = false, onErrorChange, onUploadProgressChange }, ref) => {
     const themeClass = useThemeClass();
     const fileInputRef = useRef<HTMLInputElement>(null);
     // 저장에 실패해 다시 보낼 때 이미 올린 사진을 또 올리지 않게 한다.
@@ -82,9 +83,9 @@ const RecordImageUploader = forwardRef<RecordImageUploaderHandle, RecordImageUpl
       (event: React.DragEvent<HTMLElement>) => {
         event.preventDefault();
         event.stopPropagation();
-        handleFileSelect(event.dataTransfer.files);
+        if (!disabled) handleFileSelect(event.dataTransfer.files);
       },
-      [handleFileSelect]
+      [handleFileSelect, disabled]
     );
 
     const handleDragOver = useCallback((event: React.DragEvent<HTMLElement>) => {
@@ -163,6 +164,7 @@ const RecordImageUploader = forwardRef<RecordImageUploaderHandle, RecordImageUpl
           onDragOver={handleDragOver}
           className={cn(
             'relative block border-2 border-dashed p-6 text-center transition-colors cursor-pointer',
+            'has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2',
             themeClass(
               'border-black/30 hover:border-black/60 bg-gray-50 dark:bg-slate-800 rounded-[5px]',
               'border-gray-200 dark:border-slate-700 hover:border-gray-400 dark:hover:border-slate-500 bg-gray-50 dark:bg-slate-800 rounded-lg'

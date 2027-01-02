@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useThemeClass } from '@/lib/cn';
+import { loginUrl } from '@/lib/utils/loginUrl';
 
 interface LoginPromptProps {
   isOpen: boolean;
@@ -19,7 +20,6 @@ export default function LoginPrompt({ isOpen, onClose, message }: LoginPromptPro
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
   const pathname = usePathname();
-  const loginUrl = `/login?redirect=${encodeURIComponent(pathname)}`;
   const titleId = useId();
 
   // Sync dialog open/close with isOpen prop + manage focus
@@ -101,7 +101,7 @@ export default function LoginPrompt({ isOpen, onClose, message }: LoginPromptPro
 
         <div className="flex gap-3">
           <Link
-            href={loginUrl}
+            href={loginUrl(pathname + window.location.search)}
             className={themeClass('flex-1 py-3 bg-[#22c55e] text-black font-black text-center border-2 border-black rounded-[5px] shadow-[3px_3px_0px_0px_#000] hover:translate-x-[3px] hover:translate-y-[3px] hover:shadow-none transition-all uppercase', 'flex-1 py-3 rounded-lg bg-green-600 text-white font-medium text-center hover:bg-green-700 transition-colors')}
           >
             로그인하기

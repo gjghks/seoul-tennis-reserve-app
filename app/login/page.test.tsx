@@ -96,3 +96,17 @@ describe('앱 안의 브라우저', () => {
     expect(screen.queryByRole('button', COPY)).toBeNull();
   });
 });
+
+// 뒤로 가기로 저장된 화면이 그대로 살아나면 React 상태도 남는다.
+it('로그인 화면으로 되돌아오면 버튼을 다시 누를 수 있다', async () => {
+  state.query = '';
+  render(<LoginPage />);
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: /카카오로 계속하기/ })); });
+  expect(screen.getByRole('button', { name: /로그인 중/ })).toBeDisabled();
+  const back = (persisted: boolean) => act(() => { window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted })); });
+  back(false);
+  expect(screen.getByRole('button', { name: /로그인 중/ })).toBeDisabled();
+  back(true);
+  expect(screen.getByRole('button', { name: /카카오로 계속하기/ })).toBeEnabled();
+  expect(screen.getByRole('button', { name: /Google로 계속하기/ })).toBeEnabled();
+});

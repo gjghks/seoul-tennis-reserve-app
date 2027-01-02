@@ -127,3 +127,25 @@ it.each(['seller', 'buyer'])('%s에게 양도를 금지하는 코트가 많다�
   render(<TransferDetail id="t" />);
   expect(screen.getByRole('note')).toHaveTextContent('예약 양도를 금지');
 });
+
+it.each([
+  ['reserved', '다른 분과 거래 중인 글입니다.', true],
+  ['completed', '거래가 완료된 글입니다.', false],
+  ['cancelled', '취소된 글입니다.', false],
+  ['expired', '기간이 만료된 글입니다.', false],
+] as const)('기다리던 구매자에게 %s 글의 결과를 알린다', (s, notice, stillWaiting) => {
+  userId = 'buyer';
+  status = s;
+  mine = { id: 'b', status: 'pending', message: null };
+  render(<TransferDetail id="t" />);
+  expect(screen.getByText(notice)).toBeInTheDocument();
+  expect(screen.queryByText('승인 대기') !== null).toBe(stillWaiting);
+});
+
+it('거래가 진행 중이면 기다리는 구매자에게 승인 대기만 보여준다', () => {
+  userId = 'buyer';
+  mine = { id: 'b', status: 'pending', message: null };
+  render(<TransferDetail id="t" />);
+  expect(screen.getByText('승인 대기')).toBeInTheDocument();
+  expect(screen.queryByText(/글입니다/)).toBeNull();
+});

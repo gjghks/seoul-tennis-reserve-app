@@ -26,7 +26,8 @@ function AlertTypeLabel({ type }: { type: AlertSetting['alert_type'] }) {
   return <span>코트 오픈</span>;
 }
 
-function getAlertHref(alert: AlertSetting, courts: SeoulService[]): string | null {
+/** 알림을 누르면 열리는 화면과 보여줄 이름. 저장한 예약이 없어져 같은 시설의 다른 예약을 열면 isOther. */
+function resolveAlert(alert: AlertSetting, courts: SeoulService[]): { href: string | null; name: string; isOther: boolean } {
   if (alert.alert_type === 'favorite_available' && alert.district_slug) {
     const current = resolveSavedCourt({
       svcId: alert.target_id,
@@ -34,12 +35,13 @@ function getAlertHref(alert: AlertSetting, courts: SeoulService[]): string | nul
       district: SLUG_TO_KOREAN[alert.district_slug],
       place: alert.place_name,
     }, courts);
-    return `/${alert.district_slug}/${encodeURIComponent(current?.court.SVCID ?? alert.target_id)}`;
+    return {
+      href: `/${alert.district_slug}/${encodeURIComponent(current?.court.SVCID ?? alert.target_id)}`,
+      name: current?.match === 'court' ? current.court.SVCNM : alert.target_name,
+      isOther: current?.match === 'facility',
+    };
   }
-  if (alert.alert_type === 'district_available') {
-    return `/${alert.target_id}`;
-  }
-  return null;
+  return { href: alert.alert_type === 'district_available' ? `/${alert.target_id}` : null, name: alert.target_name, isOther: false };
 }
 
 export default function AlertSettingsSection() {
@@ -77,9 +79,9 @@ export default function AlertSettingsSection() {
     }
   };
 
-  const handleRemoveAlert = async (alert: AlertSetting) => {
+  const handleRemoveAlert = async (alert: AlertSetting, name: string) => {
     const success = await removeAlert(alert.id).catch(() => false);
-    if (success) showToast(`${alert.target_name} 알림이 삭제되었습니다`, 'info');
+    if (success) showToast(`${name} 알림이 삭제되었습니다`, 'info');
     else showToast('알림을 삭제하지 못했습니다. 잠시 후 다시 시도해주세요', 'error');
   };
 
@@ -245,7 +247,7 @@ export default function AlertSettingsSection() {
       ) : (
         <div className="space-y-3">
           {alerts.map((alert) => {
-            const href = getAlertHref(alert, courts);
+            const { href, name, isOther } = resolveAlert(alert, courts);
             const cardClass = `flex items-center justify-between p-4 ${
               isNeoBrutalism
                 ? 'bg-white dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] shadow-[3px_3px_0px_0px_#000] dark:shadow-[3px_3px_0px_0px_#f1f3f8]'
@@ -256,7 +258,7 @@ export default function AlertSettingsSection() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1">
                     <p className={`truncate ${themeClass('font-bold text-black dark:text-slate-100', 'font-medium text-gray-900 dark:text-slate-100')}`}>
-                      {alert.target_name}
+                      {name}
                     </p>
                     {href && (
                       <svg className={`w-4 h-4 shrink-0 ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-300 dark:text-slate-500')}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -268,6 +270,7 @@ export default function AlertSettingsSection() {
                     <AlertTypeLabel type={alert.alert_type} />
                     {' · '}
                     {alert.enabled ? '활성' : '비활성'}
+                    {isOther && ' · 같은 시설의 다른 예약'}
                   </p>
                 </div>
                 <button
@@ -275,10 +278,10 @@ export default function AlertSettingsSection() {
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    handleRemoveAlert(alert);
+                    handleRemoveAlert(alert, name);
                   }}
                   className={`shrink-0 p-2 transition-colors ${themeClass('text-black/60 dark:text-slate-400 hover:text-red-600', 'text-gray-400 dark:text-slate-500 hover:text-red-500')}`}
-                  aria-label={`${alert.target_name} 알림 삭제`}
+                  aria-label={`${name} 알림 삭제`}
                 >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />

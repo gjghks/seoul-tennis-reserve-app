@@ -13,6 +13,7 @@ import Skeleton from '@/components/ui/Skeleton';
 import LoadError from '@/components/ui/LoadError';
 import ListLoadError from '@/components/ui/ListLoadError';
 import { useReturnToFirstPage } from '@/lib/hooks/useReturnToFirstPage';
+import { useTurnPage } from '@/lib/hooks/useTurnPage';
 import { LadderMatchType, LEADERBOARD_PAGE_SIZE, LeaderboardPlayer } from '@/lib/constants/ladder';
 import ProfileGate from '@/components/profile/ProfileGate';
 
@@ -40,6 +41,8 @@ export default function LadderContent() {
     matchType,
     enabled: !!user && !!profile?.ladder_opt_in,
   });
+
+  const { listRef, turnPage } = useTurnPage({ offset, setOffset, isLoading: leaderboardLoading });
 
   const totalPages = Math.ceil(total / LEADERBOARD_PAGE_SIZE) || 1;
   const currentPage = Math.floor(offset / LEADERBOARD_PAGE_SIZE) + 1;
@@ -230,7 +233,7 @@ export default function LadderContent() {
           </div>
         </div>
 
-        <div>
+        <div ref={listRef} className="scroll-mt-20">
           {error && !leaderboardLoading && (
             <ListLoadError what="랭킹" hasList={players.length > 0} isRetrying={leaderboardValidating} onRetry={() => { void mutateLeaderboard(); }} onFirstPage={offset > 0 ? () => setOffset(0) : undefined} />
           )}
@@ -275,7 +278,7 @@ export default function LadderContent() {
                 <div className="flex justify-center items-center gap-4 py-8">
                   <button
                     type="button"
-                    onClick={() => setOffset(Math.max(0, offset - LEADERBOARD_PAGE_SIZE))}
+                    onClick={() => turnPage(Math.max(0, offset - LEADERBOARD_PAGE_SIZE))}
                     disabled={currentPage === 1}
                     className={cn(
                       'px-3 py-2 text-sm transition-all',
@@ -292,7 +295,7 @@ export default function LadderContent() {
                   </span>
                   <button
                     type="button"
-                    onClick={() => setOffset(offset + LEADERBOARD_PAGE_SIZE)}
+                    onClick={() => turnPage(offset + LEADERBOARD_PAGE_SIZE)}
                     disabled={currentPage >= totalPages}
                     className={cn(
                       'px-3 py-2 text-sm transition-all',

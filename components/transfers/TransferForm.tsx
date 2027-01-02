@@ -135,7 +135,8 @@ export default function TransferForm() {
         <TransferRuleNotice className="mb-6" />
 
         <ProfileGate feature="transfers">
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit}>
+          <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
           <div className="space-y-4">
             <div>
               <label htmlFor="title" className="block text-sm font-bold text-gray-700 dark:text-slate-200 mb-1">
@@ -218,6 +219,7 @@ export default function TransferForm() {
                   id="play_date"
                   name="play_date"
                   type="date"
+                  max="9999-12-31"
                   required
                   value={formData.play_date}
                   onChange={handleChange}
@@ -284,6 +286,7 @@ export default function TransferForm() {
                     aria-describedby={originalMissing ? 'price-error' : undefined}
                     name="original_price"
                     type="number"
+                    onWheel={(event) => event.currentTarget.blur()}
                     min="0"
                     required
                     placeholder="0"
@@ -327,6 +330,7 @@ export default function TransferForm() {
                     aria-describedby={shownPriceError && !originalMissing ? 'price-error' : undefined}
                     name="asking_price"
                     type="number"
+                    onWheel={(event) => event.currentTarget.blur()}
                     min="0"
                     required
                     disabled={formData.is_free}
@@ -434,9 +438,9 @@ export default function TransferForm() {
           <div className="flex gap-3">
             <button
               type="button"
-              onClick={() => router.back()}
+              onClick={() => router.push('/transfers')}
               className={cn(
-                'flex-1 py-3.5 rounded-lg font-bold transition-all',
+                'flex-1 py-3.5 rounded-lg font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed',
                 themeClass(
                   'bg-white dark:bg-slate-800 text-black dark:text-slate-100 border-2 border-black dark:border-[#f1f3f8] hover:-translate-y-[2px] shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8]',
                   'bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 border border-gray-300 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-700 shadow-sm'
@@ -460,6 +464,7 @@ export default function TransferForm() {
               {isSubmitting ? '등록 중...' : '양도글 등록'}
             </button>
           </div>
+          </fieldset>
         </form>
         </ProfileGate>
       </div>

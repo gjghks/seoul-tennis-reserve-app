@@ -74,7 +74,7 @@ export default function RecordsPage() {
                 승률 데이터 분석
               </h3>
               <p className={themeClass('text-black/70 dark:text-slate-300 font-medium', 'text-gray-500 dark:text-slate-400')}>
-                전체 승률, 월별 추이, 코트별 성적을 자동으로 분석해드립니다. 나의 강점과 약점을 파악해보세요.
+                전체 승률, 월별 추이, 상대별 전적을 자동으로 분석해드립니다. 나의 강점과 약점을 파악해보세요.
               </p>
             </div>
 
@@ -107,10 +107,10 @@ export default function RecordsPage() {
                 🏟️
               </div>
               <h3 className={`text-xl mb-2 ${themeClass('font-black text-black dark:text-slate-100', 'font-bold text-gray-900 dark:text-slate-100')}`}>
-                코트별 기록
+                자주 간 코트
               </h3>
               <p className={themeClass('text-black/70 dark:text-slate-300 font-medium', 'text-gray-500 dark:text-slate-400')}>
-                어떤 코트에서 승률이 가장 높을까요? 클레이, 하드, 잔디 등 코트 재질별 성적도 확인하세요.
+                가장 자주 찾은 코트와 방문 횟수를 확인하세요.
               </p>
             </div>
           </div>

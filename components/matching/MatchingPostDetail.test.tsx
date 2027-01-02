@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import type { ApplicationStatus, MatchPost } from '@/lib/constants/matching';
 
@@ -111,4 +111,41 @@ it('경기 완료도 되돌릴 수 없다고 알리고 확인한 뒤에만 보�
   expect(fetchMock).toHaveBeenCalledTimes(1);
   await screen.findByRole('button', { name: '경기 완료' });
   vi.unstubAllGlobals();
+});
+
+const waiting = { id: 'a', post_id: 'p', applicant_id: 'x', applicant_name: '신청자', message: null, status: 'pending' as const, created_at: '', updated_at: '' };
+
+it('인원이 차면 이유를 알리고 수락을 누를 수 없게 보인다', () => {
+  show(null, { author_id: 'me', accepted_count: 2, applications: [waiting] });
+  expect(screen.getByText('모집 인원이 찼습니다.')).toBeTruthy();
+  const accept = screen.getByRole('button', { name: '수락' });
+  expect(accept).toBeDisabled();
+  expect(accept.className).toContain('disabled:opacity-50');
+});
+
+it.each(['cancelled', 'completed'] as const)('%s 글에는 수락 단추를 보이지 않는다', (status) => {
+  show(null, { author_id: 'me', status, accepted_count: 2, applications: [waiting] });
+  expect(screen.queryByRole('button', { name: '수락' })).toBeNull();
+  expect(screen.getByRole('button', { name: '거절' })).toBeEnabled();
+  expect(screen.queryByText('모집 인원이 찼습니다.')).toBeNull();
+});
+
+it('신청을 보내는 동안에는 메시지를 고칠 수 없다', async () => {
+  let answer = (_: Response) => {};
+  vi.stubGlobal('fetch', vi.fn(() => new Promise((resolve) => { answer = resolve; })));
+  show(null);
+  const box = screen.getByRole('textbox');
+  fireEvent.change(box, { target: { value: '안녕하세요' } });
+  fireEvent.click(screen.getByRole('button', { name: '신청하기' }));
+  expect(box).toBeDisabled();
+  answer(Response.json({}));
+  await waitFor(() => expect(box).toBeEnabled());
+  vi.unstubAllGlobals();
+});
+
+it.each([['09:00', false], ['21:00', true]])('오늘 20:00에 보는 오늘 %s 경기', (play_time_start, open) => {
+  vi.useFakeTimers({ now: new Date('2027-01-02T11:00:00Z'), toFake: ['Date'] });
+  show(null, { play_date: '2027-01-02', play_time_start });
+  expect(!!screen.queryByRole('button', { name: '신청하기' })).toBe(open);
+  vi.useRealTimers();
 });

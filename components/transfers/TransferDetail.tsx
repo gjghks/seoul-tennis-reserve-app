@@ -90,6 +90,8 @@ export default function TransferDetail({ id }: TransferDetailProps) {
   const isAvailable = transfer.status === 'available';
   const isReserved = transfer.status === 'reserved';
   const isOpen = isAvailable || isReserved;
+  // 예약중이면 수락된 분이 철회할 수 있어 아직 기다리는 중이다.
+  const waitingOver = myInterest?.status === 'pending' && !isOpen;
 
   // 관심 표시를 받지 못했을 때 '없음'으로 보이지 않게 그 자리에 대신 보여준다.
   const interestPlaceholder = interestError && !hasInterest
@@ -374,6 +376,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                           </label>
                           <textarea
                             id="message"
+                            disabled={isSubmitting}
                             maxLength={200}
                             rows={3}
                             className={cn(
@@ -396,7 +399,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                           onClick={handleExpressInterest}
                           disabled={isSubmitting}
                           className={cn(
-                            'w-full py-4 rounded-lg font-bold text-lg transition-all',
+                            'w-full py-4 rounded-lg font-bold text-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed',
                             themeClass(
                               'bg-yellow-400 text-black border-[3px] border-black hover:-translate-y-[2px] shadow-[4px_4px_0px_0px_#000]',
                               'bg-yellow-400 text-gray-900 border border-yellow-500 hover:bg-yellow-500 shadow-md'
@@ -422,15 +425,20 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                     <div className="min-w-0">
                       <div className="font-bold flex items-center gap-2 mb-1">
                         내 관심 표시 
-                        <span className={cn(
-                          'text-xs px-2 py-0.5 rounded-full',
-                          myInterest.status === 'pending' && 'bg-gray-200 dark:bg-slate-600 text-gray-700 dark:text-slate-200',
-                          myInterest.status === 'accepted' && 'bg-green-200 dark:bg-green-900/60 text-green-800 dark:text-green-200',
-                          myInterest.status === 'rejected' && 'bg-red-200 dark:bg-red-900/60 text-red-800 dark:text-red-200'
-                        )}>
-                          {INTEREST_STATUS_LABELS[myInterest.status]}
-                        </span>
+                        {!waitingOver && (
+                          <span className={cn(
+                            'text-xs px-2 py-0.5 rounded-full',
+                            myInterest.status === 'pending' && 'bg-gray-200 dark:bg-slate-600 text-gray-700 dark:text-slate-200',
+                            myInterest.status === 'accepted' && 'bg-green-200 dark:bg-green-900/60 text-green-800 dark:text-green-200',
+                            myInterest.status === 'rejected' && 'bg-red-200 dark:bg-red-900/60 text-red-800 dark:text-red-200'
+                          )}>
+                            {INTEREST_STATUS_LABELS[myInterest.status]}
+                          </span>
+                        )}
                       </div>
+                      {myInterest.status === 'pending' && CLOSED_NOTICE[transfer.status] && (
+                        <p className="mb-1 text-sm font-bold">{CLOSED_NOTICE[transfer.status]}</p>
+                      )}
                       <p className="text-sm text-gray-600 dark:text-slate-300">{myInterest.message || '메시지 없음'}</p>
                     </div>
                     
@@ -439,7 +447,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                       onClick={handleWithdrawInterest}
                       disabled={isSubmitting}
                       className={cn(
-                        'shrink-0 px-3 py-1.5 text-sm font-bold rounded',
+                        'shrink-0 px-3 py-1.5 text-sm font-bold rounded disabled:opacity-50 disabled:cursor-not-allowed',
                         themeClass('border-2 border-black dark:border-slate-500 dark:text-slate-100 hover:bg-gray-200 dark:hover:bg-slate-600', 'border border-gray-300 dark:border-slate-600 text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-700')
                       )}
                     >
@@ -502,7 +510,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                                 onClick={() => handleAcceptInterest(interest.id)}
                                 disabled={isSubmitting}
                                 className={cn(
-                                  'px-4 py-1.5 text-sm font-bold rounded transition-colors',
+                                  'px-4 py-1.5 text-sm font-bold rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
                                   themeClass('bg-green-400 text-black border-2 border-black hover:-translate-y-0.5 shadow-[2px_2px_0px_0px_#000]', 'bg-green-600 text-white hover:bg-green-700')
                                 )}
                               >
@@ -514,7 +522,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                               onClick={() => handleRejectInterest(interest.id, interest.status === 'accepted')}
                               disabled={isSubmitting}
                               className={cn(
-                                'px-4 py-1.5 text-sm font-bold rounded transition-colors',
+                                'px-4 py-1.5 text-sm font-bold rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
                                 themeClass('bg-red-400 text-black border-2 border-black hover:-translate-y-0.5 shadow-[2px_2px_0px_0px_#000]', 'bg-white dark:bg-slate-800 border border-red-500 dark:border-red-700 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40')
                               )}
                             >
@@ -565,7 +573,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                       onClick={() => handleStatusChange('completed')}
                       disabled={isSubmitting}
                       className={cn(
-                        'w-full md:w-auto px-6 py-3 rounded-lg font-bold transition-all',
+                        'w-full md:w-auto px-6 py-3 rounded-lg font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed',
                         themeClass(
                           'bg-black text-white border-2 border-black dark:border-[#f1f3f8] hover:-translate-y-[2px] shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8]',
                           'bg-gray-900 text-white hover:bg-gray-800 shadow-md hover:shadow-lg'
@@ -581,7 +589,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                       onClick={() => handleStatusChange('cancelled')}
                       disabled={isSubmitting}
                       className={cn(
-                        'w-full md:w-auto px-6 py-3 rounded-lg font-bold transition-all',
+                        'w-full md:w-auto px-6 py-3 rounded-lg font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed',
                         themeClass(
                           'bg-white text-red-600 border-2 border-red-600 hover:-translate-y-[2px] shadow-[4px_4px_0px_0px_#dc2626]',
                           'bg-white text-red-600 border border-red-200 hover:bg-red-50 shadow-sm'
@@ -595,7 +603,7 @@ export default function TransferDetail({ id }: TransferDetailProps) {
                     type="button"
                     onClick={handleDelete}
                     disabled={isSubmitting}
-                    className="px-4 py-3 text-sm font-bold text-red-600 dark:text-red-400 underline"
+                    className="px-4 py-3 text-sm font-bold text-red-600 dark:text-red-400 underline disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     삭제하기
                   </button>

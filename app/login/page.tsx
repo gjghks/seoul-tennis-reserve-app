@@ -53,6 +53,15 @@ function LoginContent() {
     }
   }, [user, router, redirectTo]);
 
+  // 로그인 회사의 화면에서 뒤로 오면 브라우저가 떠날 때의 화면을 그대로 되살려 버튼이 잠긴 채 남는다.
+  useEffect(() => {
+    const unlock = (event: PageTransitionEvent) => {
+      if (event.persisted) setLoadingProvider(null);
+    };
+    window.addEventListener('pageshow', unlock);
+    return () => window.removeEventListener('pageshow', unlock);
+  }, []);
+
   const handleOAuthLogin = async (displayProvider: LoginProvider, supabaseProvider: SupabaseProvider, scopes?: string) => {
     setLoadingProvider(displayProvider);
     setError(null);

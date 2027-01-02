@@ -103,3 +103,12 @@ it('앞서 보낸 기록이 이미 저장된 뒤에 고친 내용은 반영되�
   expect(showToast.mock.calls).toEqual([[EDITS_LOST_MESSAGE, 'info']]);
   expect(onSuccess).toHaveBeenCalledWith(record);
 });
+
+it('기권을 고른 경기는 점수를 고쳐도 기권으로 남고, 나머지는 점수로 결과를 정한다', () => {
+  const { result } = renderHook(() => useRecordForm({ ...baseArgs, mode: 'edit', initialData: { ...record, result: 'retired' } }));
+  act(() => result.current.setScore({ sets: [{ my: 4, opp: 2 }] }));
+  expect(result.current.state).toMatchObject({ result: 'retired', isAutoInferred: false, score: { sets: [{ my: 4, opp: 2 }] } });
+  act(() => result.current.setResult('loss'));
+  act(() => result.current.setScore({ sets: [{ my: 6, opp: 2 }] }));
+  expect(result.current.state).toMatchObject({ result: 'win', isAutoInferred: true });
+});

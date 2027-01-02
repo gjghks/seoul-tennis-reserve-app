@@ -5,6 +5,7 @@ import { useThemeClass, cn } from '@/lib/cn';
 import { useUserProfile } from '@/lib/hooks/useUserProfile';
 import { useTennisProfile } from '@/lib/hooks/useTennisProfile';
 import { useToast } from '@/contexts/ToastContext';
+import LoginLostNotice from '@/components/auth/LoginLostNotice';
 import LoadError from '@/components/ui/LoadError';
 import Spinner from '@/components/ui/Spinner';
 import ProfileAvatar from '@/components/profile/ProfileAvatar';
@@ -31,7 +32,11 @@ interface OptionValue<T extends string | number> {
   label: string;
 }
 
-export default function UnifiedProfileSection() {
+interface UnifiedProfileSectionProps {
+  onEditingChange?: (editing: boolean) => void;
+}
+
+export default function UnifiedProfileSection({ onEditingChange }: UnifiedProfileSectionProps) {
   const themeClass = useThemeClass();
   const { profile: userProfile, isLoaded: isUserLoaded, isValidating: isUserValidating, error: userError, mutate: mutateUser, updateProfile: updateUserProfile } = useUserProfile();
   const { profile: tennisProfile, isLoaded: isTennisLoaded, isValidating: isTennisValidating, error: tennisError, mutate: mutateTennis, updateProfile: updateTennisProfile } = useTennisProfile();
@@ -59,6 +64,8 @@ export default function UnifiedProfileSection() {
   });
   const [isSaving, setIsSaving] = useState(false);
   const [nicknameError, setNicknameError] = useState<string | null>(null);
+
+  useEffect(() => { onEditingChange?.(isEditing); }, [isEditing, onEditingChange]);
 
   useEffect(() => {
     // 고치는 중에는 입력하던 값을 덮어쓰지 않는다.
@@ -132,7 +139,8 @@ export default function UnifiedProfileSection() {
   };
 
   // 받지 못한 프로필을 빈 값으로 보고 저장하면 저장된 내용이 지워진다.
-  if (!isUserLoaded || !isTennisLoaded) {
+  // 고치는 중에 로그인이 풀리면 받아 둔 프로필도 지워지지만, 쓰던 내용은 남긴다.
+  if (!isEditing && (!isUserLoaded || !isTennisLoaded)) {
     if (userError || tennisError) {
       return (
         <div className="mb-8">
@@ -193,6 +201,8 @@ export default function UnifiedProfileSection() {
         )}
       </div>
 
+      {isEditing && <LoginLostNotice />}
+
       <div className={themeClass(
         'bg-white dark:bg-slate-800 border-2 border-black dark:border-slate-700 rounded-[5px] shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8] p-5 relative overflow-hidden',
         'bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg shadow-sm p-5'
@@ -224,8 +234,8 @@ export default function UnifiedProfileSection() {
                   )}
                 </div>
                 <p className={themeClass(
-                  'text-black/80 dark:text-slate-200 font-medium mb-4',
-                  'text-gray-600 dark:text-slate-300 mb-4'
+                  'text-black/80 dark:text-slate-200 font-medium mb-4 [overflow-wrap:anywhere]',
+                  'text-gray-600 dark:text-slate-300 mb-4 [overflow-wrap:anywhere]'
                 )}>
                   {userProfile?.bio || '한줄 소개가 없습니다'}
                 </p>
@@ -305,7 +315,7 @@ export default function UnifiedProfileSection() {
             </div>
           )
         ) : (
-          <div className="space-y-8 relative z-10">
+          <fieldset disabled={isSaving} className="min-w-0 space-y-8 relative z-10">
             <div className="space-y-4">
               <h3 className={themeClass('font-black text-lg border-b-2 border-black dark:border-slate-700 pb-2 dark:text-slate-100', 'font-bold text-lg border-b border-gray-200 dark:border-slate-700 pb-2 text-gray-900 dark:text-slate-100')}>
                 기본 정보
@@ -533,7 +543,7 @@ export default function UnifiedProfileSection() {
                 취소
               </button>
             </div>
-          </div>
+          </fieldset>
         )}
       </div>
     </section>

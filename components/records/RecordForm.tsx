@@ -68,7 +68,8 @@ export default function RecordForm({
 
   return (
     <form onSubmit={handleSubmit} className="max-w-md mx-auto pb-20">
-      <div className="space-y-6">
+      {/* 저장은 누른 순간의 내용으로 하므로, 끝날 때까지 바꾸지 못하게 한다. */}
+      <fieldset disabled={form.isSubmitting} className="min-w-0 border-0 p-0 m-0 space-y-6">
         <div>
           <label htmlFor="played_at" className={labelClass}>
             날짜/시간 <span className="text-red-500">*</span>
@@ -76,6 +77,7 @@ export default function RecordForm({
           <input
             type="datetime-local"
             id="played_at"
+            max="9999-12-31T23:59"
             value={form.state.playedAt}
             onChange={(event) => form.setPlayedAt(event.target.value)}
             required
@@ -167,6 +169,7 @@ export default function RecordForm({
           labelClass={labelClass}
           userId={user?.id}
           initialImages={initialData?.images}
+          disabled={form.isSubmitting}
           onErrorChange={form.handleErrorChange}
           onUploadProgressChange={form.handleUploadProgressChange}
         />
@@ -241,7 +244,7 @@ export default function RecordForm({
             )}
           </button>
         </div>
-      </div>
+      </fieldset>
     </form>
   );
 }

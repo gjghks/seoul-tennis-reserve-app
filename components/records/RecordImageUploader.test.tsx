@@ -34,3 +34,17 @@ it('저장을 다시 눌러도 이미 올린 사진은 다시 올리지 않고 �
   expect(again).toEqual(first);
   expect(upload).toHaveBeenCalledTimes(3);
 });
+
+it('저장하는 동안 끌어다 놓은 사진은 받지 않고, 키보드 초점은 상자에 보인다', () => {
+  const onErrorChange = vi.fn();
+  const view = (disabled: boolean) => <RecordImageUploader labelClass="" userId="me" disabled={disabled} onErrorChange={onErrorChange} onUploadProgressChange={vi.fn()} />;
+  const { rerender } = render(view(true));
+  const box = screen.getByLabelText('경기 사진 파일 선택').closest('label')!;
+  const drop = () => fireEvent.drop(box, { dataTransfer: { files: [new File(['x'], 'note.pdf', { type: 'application/pdf' })] } });
+  expect(drop()).toBe(false); // 브라우저가 파일을 열지 않게 막는다
+  expect(onErrorChange).not.toHaveBeenCalled();
+  rerender(view(false));
+  drop();
+  expect(onErrorChange).toHaveBeenCalledWith(expect.stringContaining('note.pdf'));
+  expect(box.className).toContain('has-[:focus-visible]:outline-2');
+});

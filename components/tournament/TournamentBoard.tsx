@@ -12,11 +12,12 @@ import {
 } from '@/lib/constants/tournament';
 import { entryName, entryUnit } from '@/lib/tournament/entries';
 import { championId } from '@/lib/tournament/rounds';
+import { retryImport } from '@/lib/utils/retryImport';
 import MatchList from './MatchList';
 import TournamentStatusBadge from './TournamentStatusBadge';
 import { useTournamentStyles } from './useTournamentStyles';
 
-const BracketView = dynamic(() => import('./BracketView'), { ssr: false });
+const BracketView = dynamic(() => retryImport(() => import('./BracketView')), { ssr: false });
 
 interface TournamentBoardProps extends SharedTournament {
   onScore?: (match: BracketMatch) => void;

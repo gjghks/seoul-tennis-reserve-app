@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useCallback } from 'react';
 import Link from 'next/link';
 import PullToRefresh from 'react-simple-pull-to-refresh';
 import { useThemeClass, cn } from '@/lib/cn';
@@ -11,17 +11,22 @@ import RecordStats from '@/components/records/RecordStats';
 import EmptyRecords from '@/components/records/EmptyRecords';
 import Skeleton from '@/components/ui/Skeleton';
 import ListLoadError from '@/components/ui/ListLoadError';
+import { useListAddress } from '@/lib/hooks/useListAddress';
 import { useReturnToFirstPage } from '@/lib/hooks/useReturnToFirstPage';
+import { useTurnPage } from '@/lib/hooks/useTurnPage';
 
 const PAGE_SIZE = 20;
+const NO_FILTERS = {};
 
 export default function RecordsContent() {
   const themeClass = useThemeClass();
   const { isNeoBrutalism } = useTheme();
-  const [offset, setOffset] = useState(0);
+  const { offset, setOffset, followAddress } = useListAddress(NO_FILTERS, PAGE_SIZE);
   const { records, total, isLoading, isValidating, error, mutate } = useGameRecords({ limit: PAGE_SIZE, offset });
 
   useReturnToFirstPage({ offset, setOffset, isEmpty: !isLoading && !isValidating && !error && records.length === 0, mutate });
+
+  const { listRef, turnPage } = useTurnPage({ offset, setOffset, isLoading });
 
   const totalPages = Math.ceil(total / PAGE_SIZE);
   const currentPage = Math.floor(offset / PAGE_SIZE) + 1;
@@ -51,6 +56,7 @@ export default function RecordsContent() {
       refreshingContent={RefreshIndicator}
     >
     <div className={cn('min-h-screen scrollbar-hide', themeClass('bg-nb-bg', 'bg-gray-50 dark:bg-slate-900'))}>
+      {followAddress}
       <div className="container mx-auto px-4 py-6">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
@@ -95,6 +101,7 @@ export default function RecordsContent() {
             <RecordStats />
           </div>
 
+          <div ref={listRef} className="scroll-mt-20">
           {error && !isLoading && (
             <ListLoadError what="경기 기록" hasList={records.length > 0} isRetrying={isValidating} onRetry={handleRefresh} onFirstPage={offset > 0 ? () => setOffset(0) : undefined} />
           )}
@@ -116,7 +123,7 @@ export default function RecordsContent() {
                 <div className="flex items-center justify-center gap-2 mt-8">
                   <button
                     type="button"
-                    onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
+                    onClick={() => turnPage(Math.max(0, offset - PAGE_SIZE))}
                     disabled={currentPage <= 1}
                     className={cn(
                       'px-3 py-2 text-sm transition-all',
@@ -133,7 +140,7 @@ export default function RecordsContent() {
                   </span>
                   <button
                     type="button"
-                    onClick={() => setOffset(offset + PAGE_SIZE)}
+                    onClick={() => turnPage(offset + PAGE_SIZE)}
                     disabled={currentPage >= totalPages}
                     className={cn(
                       'px-3 py-2 text-sm transition-all',
@@ -149,6 +156,7 @@ export default function RecordsContent() {
               )}
             </>
           )}
+          </div>
         </div>
       </div>
 

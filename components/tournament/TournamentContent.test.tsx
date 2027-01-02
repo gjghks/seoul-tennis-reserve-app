@@ -42,13 +42,51 @@ it('처음부터 받지 못하면 없다고 하지 않고 다시 시도하게 �
   await screen.findByText('봄 대회');
 });
 
-it('더 보기에 실패하면 처음 목록으로 돌아갈 수 있다', async () => {
+it('더 보기를 불러오는 동안과 실패했을 때도 보이던 대회를 남긴다', async () => {
   fetchMock.mockImplementation(ok);
   show();
   await screen.findByText('봄 대회');
-  fetchMock.mockImplementation(fail);
+  let finish = (_: Response) => {};
+  fetchMock.mockImplementation(() => new Promise<Response>((resolve) => { finish = resolve; }));
   click('더 보기');
-  await screen.findByRole('alert');
-  click('첫 페이지로');
+  expect(screen.getByText('봄 대회')).toBeTruthy();
+  const calls = fetchMock.mock.calls.length;
+  click('불러오는 중...');
+  expect(fetchMock.mock.calls.length).toBe(calls);
+  finish(await fail());
+  const alert = await screen.findByRole('alert');
+  expect(alert.textContent).toBe('대회를 더 불러오지 못했습니다.');
+  // 누른 버튼 옆, 목록 아래에 알린다.
+  expect(screen.getByText('봄 대회').compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.queryByRole('button', { name: '더 보기' })).toBeNull();
+  fetchMock.mockImplementation(async () => Response.json({ data: [{ id: '봄 대회' }, { id: '가을 대회' }], total: 2 }));
+  click('다시 시도');
+  await screen.findByText('가을 대회');
+  expect(String(fetchMock.mock.lastCall![0])).toContain('limit=24');
+});
+
+it('더 본 목록의 새로고침이 실패하면 새로고침 실패로 알린다', async () => {
+  fetchMock.mockImplementation(async (url: string) => {
+    const limit = Number(new URL(url, 'http://localhost').searchParams.get('limit'));
+    return Response.json({ data: Array.from({ length: limit }, (_, i) => ({ id: `대회 ${i + 1}` })), total: 40 });
+  });
+  show();
+  await screen.findByText('대회 12');
+  click('더 보기');
+  await screen.findByText('대회 24');
+  fetchMock.mockImplementation(fail);
+  click('새로고침');
+  expect((await screen.findByRole('alert')).textContent).toContain('새로고침하지 못했습니다');
+  expect(screen.getByRole('button', { name: '더 보기' })).toBeTruthy();
+});
+
+it('상태를 바꾸면 다른 상태의 대회를 남겨 두지 않는다', async () => {
+  fetchMock.mockImplementation(ok);
+  show();
   await screen.findByText('봄 대회');
+  click('더 보기');
+  await screen.findByRole('button', { name: '더 보기' });
+  fetchMock.mockImplementation(() => new Promise(() => {}));
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'completed' } });
+  expect(screen.queryByText('봄 대회')).toBeNull();
 });

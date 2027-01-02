@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { SWRConfig } from 'swr';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BracketMatch, Tournament, TournamentParticipant } from '@/lib/constants/tournament';
 import MatchList from './MatchList';
@@ -28,6 +29,7 @@ beforeEach(() => {
   fetchMock.mockReset().mockImplementation(async () => reply(200, {}));
   vi.stubGlobal('fetch', fetchMock);
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new Event('close')); };
 });
 
 describe('MatchList', () => {
@@ -70,6 +72,27 @@ describe('ScoreDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: '저장' }));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
     expect(sent()).toMatchObject({ winner_id: 'p1', score: [{ p1: 3, p2: 6 }], seen: { winner: null, p1: 'p0', p2: 'p1' }, confirm: false });
+  });
+  // 브라우저는 close()로 닫은 창만 열었던 버튼에 초점을 돌려준다.
+  it('closes through the dialog itself, so the browser can give focus back', async () => {
+    const close = vi.spyOn(HTMLDialogElement.prototype, 'close');
+    const { onClose } = open();
+    fireEvent.click(screen.getByRole('button', { name: '닫기' }));
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    document.querySelector('dialog')!.showModal();
+    type('가 1세트 점수', 6);
+    fireEvent.click(screen.getByRole('button', { name: '저장' }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(2));
+    expect(close).toHaveBeenCalledTimes(2);
+  });
+  it('lets go of the score field when the wheel turns, so the page scrolls and the score stays', () => {
+    open();
+    const field = screen.getByLabelText('나 1세트 점수');
+    field.focus();
+    expect(field).toHaveFocus();
+    fireEvent.wheel(field, { deltaY: 100 });
+    expect(field).not.toHaveFocus();
   });
   it('leaves out an unplayed third set', async () => {
     open(match({}), { ...tournament, scoring_format: 'best_of_3' });
@@ -136,5 +159,59 @@ describe('ParticipantEditor', () => {
     const items = screen.getAllByRole('listitem');
     expect(items).toHaveLength(2);
     expect(within(items[1]).getByText('나')).toBeTruthy();
+  });
+});
+
+describe('TournamentDetail', () => {
+  const detail = (extra = {}) => ({ tournament: { ...tournament, status: 'draft', title: 't' }, participants: people, matches: [], share_token: null, ...extra });
+  const show = () => render(
+    <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0, shouldRetryOnError: false }}><TournamentDetail id="t" /></SWRConfig>);
+  const draws = () => fetchMock.mock.calls.filter((call) => String(call[0]).endsWith('/draw'));
+
+  it('does not draw while a typed name has not been added', async () => {
+    fetchMock.mockImplementation(async () => reply(200, detail()));
+    show();
+    const box = await screen.findByRole('textbox');
+    fireEvent.change(box, { target: { value: '라' } });
+    fireEvent.click(screen.getByRole('button', { name: '무작위 추첨' }));
+    expect(showToast).toHaveBeenCalledWith(expect.stringContaining('아직 추가하지 않은 이름'), 'error');
+    expect(draws()).toHaveLength(0);
+    fireEvent.change(box, { target: { value: ' ' } });
+    fireEvent.click(screen.getByRole('button', { name: '무작위 추첨' }));
+    await waitFor(() => expect(draws()).toHaveLength(1));
+  });
+  it('also stops a redraw from the open editor, but not from the closed one', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    fetchMock.mockImplementation(async () => reply(200, detail({ matches: [match({})] })));
+    const { unmount } = show();
+    fireEvent.click(await screen.findByRole('button', { name: '참가자 바꾸기' }));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '라' } });
+    fireEvent.click(screen.getByRole('button', { name: '무작위 다시 추첨' }));
+    expect(draws()).toHaveLength(0);
+    unmount();
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: '무작위 다시 추첨' }));
+    await waitFor(() => expect(draws()).toHaveLength(1));
+  });
+  it('offers a retry after a server failure', async () => {
+    fetchMock.mockImplementation(async () => reply(500, { error: '서버 오류가 발생했습니다.' }));
+    show();
+    expect((await screen.findByRole('alert')).textContent).toBe('서버 오류가 발생했습니다.');
+    expect(screen.getByRole('link', { name: '목록으로 돌아가기' })).toBeTruthy();
+    fetchMock.mockImplementation(async () => reply(200, detail()));
+    fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+    await screen.findByRole('textbox');
+  });
+  it('offers the login page when the login has ended, and the share link advice only to others', async () => {
+    fetchMock.mockImplementation(async () => reply(401, { error: '로그인이 필요합니다.' }));
+    const { unmount } = show();
+    expect((await screen.findByRole('link', { name: '로그인하기' })).getAttribute('href')).toBe('/login?redirect=%2Ftournaments%2Ft');
+    expect(screen.queryByRole('button', { name: '다시 시도' })).toBeNull();
+    expect(screen.queryByText(/공유 링크를 받아주세요/)).toBeNull();
+    unmount();
+    fetchMock.mockImplementation(async () => reply(404, { error: '대회를 찾을 수 없습니다.' }));
+    show();
+    await screen.findByText(/공유 링크를 받아주세요/);
+    expect(screen.queryByRole('button', { name: '다시 시도' })).toBeNull();
   });
 });

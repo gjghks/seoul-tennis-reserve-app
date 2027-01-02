@@ -11,8 +11,7 @@ interface MatchingPostResponse {
 export function useMatchingPost(id: string | null) {
   const { data, error, isValidating, mutate } = useSWR<MatchingPostResponse>(
     id ? `/api/matching/${id}` : null,
-    fetchJson,
-    { revalidateOnFocus: false, dedupingInterval: 10000 }
+    fetchJson
   );
 
   return {

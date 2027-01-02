@@ -9,6 +9,7 @@ import { useMatchingPosts } from '@/lib/hooks/useMatchingPosts';
 import MatchingPostCard from '@/components/matching/MatchingPostCard';
 import Skeleton from '@/components/ui/Skeleton';
 import ListLoadError from '@/components/ui/ListLoadError';
+import { useListAddress } from '@/lib/hooks/useListAddress';
 import { useMyMode } from '@/lib/hooks/useMyMode';
 import { useReturnToFirstPage } from '@/lib/hooks/useReturnToFirstPage';
 import { DISTRICTS } from '@/lib/constants/districts';
@@ -17,17 +18,22 @@ import { VALID_POST_STATUSES, MATCH_POST_STATUS_LABELS, MatchPostStatus } from '
 import ProfileGate from '@/components/profile/ProfileGate';
 
 const PAGE_SIZE = 20;
+const CHOICES = {
+  district: ['', ...DISTRICTS.map((d) => d.nameKo)],
+  type: ['', ...MATCH_TYPE_OPTIONS.map((o) => o.value)],
+  status: ['open', 'all', ...VALID_POST_STATUSES],
+};
+// 쪽은 주소를 따르므로, 뒤로 와서 내 글 여부가 정해질 때 첫 쪽으로 돌리지 않는다.
+const keepPage = () => {};
 
 export default function MatchingContent() {
   const themeClass = useThemeClass();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   
-  const [offset, setOffset] = useState(0);
-  const [district, setDistrict] = useState<string>('');
-  const [matchType, setMatchType] = useState<string>('');
-  const [status, setStatus] = useState<string>('open');
-  const toFirstPage = useCallback(() => setOffset(0), []);
-  const [myMode, setMyMode, followAddress] = useMyMode(toFirstPage);
+  const { filters: { district, type: matchType, status }, offset, setFilter, setOffset, followAddress: followList } = useListAddress(CHOICES, PAGE_SIZE);
+  const [myMode, setMyMode, followAddress] = useMyMode(keepPage);
+  const showMine = (mine: boolean) => { setMyMode(mine); setOffset(0); };
+  const turnPage = (next: number) => { setOffset(next); window.scrollTo(0, 0); };
   const [exampleOpen, setExampleOpen] = useState(false);
 
   const { posts, total, isLoading, isValidating, error, mutate } = useMatchingPosts({
@@ -39,7 +45,7 @@ export default function MatchingContent() {
     status: myMode ? undefined : (status as MatchPostStatus | 'all'),
   });
 
-  useReturnToFirstPage({ offset, setOffset, isEmpty: !isLoading && !isValidating && !error && posts.length === 0, mutate });
+  useReturnToFirstPage({ offset, setOffset, isEmpty: !authLoading && !isLoading && !isValidating && !error && posts.length === 0, mutate });
 
   const totalPages = Math.ceil(total / PAGE_SIZE);
   const currentPage = Math.floor(offset / PAGE_SIZE) + 1;
@@ -80,6 +86,7 @@ export default function MatchingContent() {
       </div>
 
     {followAddress}
+    {followList}
     <ProfileGate feature="matching">
       <>
       <PullToRefresh
@@ -97,7 +104,7 @@ export default function MatchingContent() {
           <div className="flex gap-2 mb-4">
             <button
               type="button"
-              onClick={() => { setMyMode(false); }}
+              onClick={() => { showMine(false); }}
               className={cn(
                 'px-4 py-2 rounded-full text-sm font-bold transition-colors',
                 !myMode
@@ -109,7 +116,7 @@ export default function MatchingContent() {
             </button>
             <button
               type="button"
-              onClick={() => { setMyMode(true); }}
+              onClick={() => { showMine(true); }}
               className={cn(
                 'px-4 py-2 rounded-full text-sm font-bold transition-colors',
                 myMode
@@ -132,7 +139,7 @@ export default function MatchingContent() {
         )}>
           <select
             value={district}
-            onChange={(e) => { setDistrict(e.target.value); setOffset(0); }}
+            onChange={(e) => setFilter('district', e.target.value)}
             className={cn(
               'px-3 py-2 outline-none cursor-pointer flex-1 min-w-[120px]',
               themeClass(
@@ -149,7 +156,7 @@ export default function MatchingContent() {
 
           <select
             value={matchType}
-            onChange={(e) => { setMatchType(e.target.value); setOffset(0); }}
+            onChange={(e) => setFilter('type', e.target.value)}
             className={cn(
               'px-3 py-2 outline-none cursor-pointer flex-1 min-w-[120px]',
               themeClass(
@@ -166,7 +173,7 @@ export default function MatchingContent() {
 
           <select
             value={status}
-            onChange={(e) => { setStatus(e.target.value); setOffset(0); }}
+            onChange={(e) => setFilter('status', e.target.value)}
             className={cn(
               'px-3 py-2 outline-none cursor-pointer flex-1 min-w-[120px]',
               themeClass(
@@ -328,7 +335,7 @@ export default function MatchingContent() {
               <div className="flex justify-center items-center gap-4 py-8">
                 <button
                   type="button"
-                  onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
+                  onClick={() => turnPage(Math.max(0, offset - PAGE_SIZE))}
                   disabled={currentPage === 1}
                   className={cn(
                     'px-3 py-2 text-sm transition-all',
@@ -345,7 +352,7 @@ export default function MatchingContent() {
                 </span>
                 <button
                   type="button"
-                  onClick={() => setOffset(offset + PAGE_SIZE)}
+                  onClick={() => turnPage(offset + PAGE_SIZE)}
                   disabled={currentPage >= totalPages}
                   className={cn(
                     'px-3 py-2 text-sm transition-all',

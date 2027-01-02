@@ -9,6 +9,7 @@ import { supabase } from '@/lib/supabase';
 import LoginPrompt from '@/components/auth/LoginPrompt';
 import { compressImage, generateImagePath, getPublicUrl, MAX_PHOTO_MB, pickImages } from '@/lib/imageUtils';
 import { useThemeClass } from '@/lib/cn';
+import { sendJson } from '@/lib/utils/sendJson';
 import Spinner from '@/components/ui/Spinner';
 import type { Review } from './ReviewList';
 
@@ -114,8 +115,8 @@ export default function ReviewForm({
   const handleDrop = useCallback((e: React.DragEvent<HTMLElement>) => {
     e.preventDefault();
     e.stopPropagation();
-    handleFileSelect(e.dataTransfer.files);
-  }, [handleFileSelect]);
+    if (!isSubmitting) handleFileSelect(e.dataTransfer.files);
+  }, [handleFileSelect, isSubmitting]);
 
   const handleDragOver = useCallback((e: React.DragEvent<HTMLElement>) => {
     e.preventDefault();
@@ -196,8 +197,6 @@ export default function ReviewForm({
     try {
       const imageUrls = await uploadImages();
 
-      const { data: { session } } = await supabase.auth.getSession();
-
       const requestBody = editingReview
         ? {
           id: editingReview.id,
@@ -215,20 +214,7 @@ export default function ReviewForm({
           images: imageUrls,
         };
 
-      const res = await fetch('/api/reviews', {
-        method: editingReview ? 'PUT' : 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session?.access_token}`,
-        },
-        body: JSON.stringify(requestBody),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.error || `후기 ${editingReview ? '수정' : '작성'}에 실패했습니다.`);
-      }
+      await sendJson('/api/reviews', editingReview ? 'PUT' : 'POST', requestBody, `후기 ${editingReview ? '수정' : '작성'}에 실패했습니다.`);
 
       if (!editingReview) {
         setContent('');
@@ -292,6 +278,8 @@ export default function ReviewForm({
 
   return (
     <form onSubmit={handleSubmit} className={`p-4 ${themeClass('bg-white dark:bg-slate-800 border-2 border-black dark:border-slate-700 rounded-[5px] shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8]', 'bg-white dark:bg-slate-800 rounded-xl border border-gray-100 dark:border-slate-700 shadow-sm')} `}>
+      {/* 저장은 누른 순간의 내용으로 하므로, 끝날 때까지 바꾸거나 취소하지 못하게 한다. */}
+      <fieldset disabled={isSubmitting} className="min-w-0 border-0 p-0 m-0">
       <fieldset className="mb-4 border-none p-0 m-0">
         <legend className={`mb-2 ${themeClass('font-bold text-black dark:text-slate-100', 'font-medium text-gray-700 dark:text-slate-200')} `}>
           평점 <span className="text-red-500">*</span>
@@ -340,7 +328,7 @@ export default function ReviewForm({
         <label
           onDrop={handleDrop}
           onDragOver={handleDragOver}
-          className={`relative block border-2 border-dashed rounded-lg p-4 text-center transition-colors ${themeClass('border-black/30 dark:border-slate-600 hover:border-black/60 dark:hover:border-slate-500 bg-gray-50 dark:bg-slate-900', 'border-gray-200 dark:border-slate-700 hover:border-gray-400 dark:hover:border-slate-500 bg-gray-50 dark:bg-slate-900')} ${images.length >= MAX_IMAGES ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+          className={`relative block border-2 border-dashed rounded-lg p-4 text-center transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 ${themeClass('border-black/30 dark:border-slate-600 hover:border-black/60 dark:hover:border-slate-500 bg-gray-50 dark:bg-slate-900', 'border-gray-200 dark:border-slate-700 hover:border-gray-400 dark:hover:border-slate-500 bg-gray-50 dark:bg-slate-900')} ${images.length >= MAX_IMAGES ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
           aria-label={`리뷰 사진 추가 (최대 3장, 각 ${MAX_PHOTO_MB}MB 이하)`}
         >
           <input
@@ -453,6 +441,7 @@ export default function ReviewForm({
           ) : (editingReview ? '후기 수정' : '후기 등록')}
         </button>
       </div>
+      </fieldset>
     </form>
   );
 }

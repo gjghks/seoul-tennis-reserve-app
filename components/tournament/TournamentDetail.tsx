@@ -15,6 +15,7 @@ import { tournamentRequest } from '@/lib/tournament/request';
 import ParticipantEditor from './ParticipantEditor';
 import ScoreDialog from './ScoreDialog';
 import TournamentBoard from './TournamentBoard';
+import TournamentLoadError from './TournamentLoadError';
 import { useTournamentStyles } from './useTournamentStyles';
 
 /** 주최자 화면. 다른 사람은 공유 링크로만 볼 수 있다. */
@@ -28,7 +29,7 @@ export default function TournamentDetail({ id }: { id: string }) {
   const [entryText, setEntryText] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const { data, error, mutate } = useSWR<OwnedTournament>(user ? `/${id}` : null, (path: string) => tournamentRequest<OwnedTournament>(path));
+  const { data, error, isValidating, mutate } = useSWR<OwnedTournament>(user ? `/${id}` : null, (path: string) => tournamentRequest<OwnedTournament>(path));
 
   const page = cn('min-h-screen py-6', s.t('bg-nb-bg', 'bg-gray-50 dark:bg-slate-900'));
 
@@ -42,10 +43,10 @@ export default function TournamentDetail({ id }: { id: string }) {
   }
   if (error && !data) {
     return (
-      <div className={cn(page, 'px-4 text-center')}>
-        <p className={cn('mt-16 mb-4', s.text)}>{error.message}</p>
-        <p className={cn('mb-4 text-sm', s.muted)}>참가자라면 주최자에게 공유 링크를 받아주세요.</p>
-        <Link href="/tournaments" className={cn('inline-block', s.plain)}>목록으로 돌아가기</Link>
+      <div className={cn(page, 'px-4')}>
+        <div className="mx-auto mt-10 max-w-2xl">
+          <TournamentLoadError error={error} path={`/tournaments/${id}`} isRetrying={isValidating} onRetry={() => { void mutate(); }} />
+        </div>
       </div>
     );
   }
@@ -75,6 +76,10 @@ export default function TournamentDetail({ id }: { id: string }) {
   };
 
   const draw = async (draw_type: 'random' | 'seeded') => {
+    if ((!hasDraw || editing) && entryText.trim()) {
+      showToast('아직 추가하지 않은 이름이 있습니다. 추가를 누르거나 지운 뒤 추첨해주세요.', 'error');
+      return;
+    }
     if (hasDraw && !window.confirm('지금 대진표를 지우고 다시 추첨할까요?')) return;
     await run(() => tournamentRequest(`/${id}/draw`, 'POST', { draw_type, version: tournament.updated_at }), '추첨했습니다.');
     setEditing(false);

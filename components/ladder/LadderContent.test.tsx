@@ -4,6 +4,7 @@ import LadderContent from './LadderContent';
 
 let profile: { ladder_opt_in: boolean } | null;
 let players: { user_id: string }[] = [];
+let total = 0;
 const mutateProfile = vi.fn();
 vi.mock('react-simple-pull-to-refresh', () => ({ default: ({ children }: { children: React.ReactNode }) => children }));
 vi.mock('@/components/profile/ProfileGate', () => ({ default: ({ children }: { children: React.ReactNode }) => children }));
@@ -12,7 +13,7 @@ vi.mock('@/lib/cn', () => ({
   useThemeClass: () => (_neo: string, minimal: string) => minimal,
   cn: (...v: unknown[]) => v.filter(Boolean).join(' '),
 }));
-vi.mock('@/lib/hooks/useLeaderboard', () => ({ useLeaderboard: () => ({ players, total: players.length, isLoading: false, mutate: vi.fn() }) }));
+vi.mock('@/lib/hooks/useLeaderboard', () => ({ useLeaderboard: () => ({ players, total, isLoading: false, mutate: vi.fn() }) }));
 vi.mock('@/lib/hooks/useEloHistory', () => ({ useEloHistory: () => ({ history: [], mutate: vi.fn() }) }));
 vi.mock('@/lib/hooks/useLadderProfile', () => ({ useLadderProfile: () => ({ profile, isLoading: false, mutate: mutateProfile }) }));
 vi.mock('@/components/ladder/RankCard', () => ({ default: ({ player, isCurrentUser }: { player: { user_id: string }; isCurrentUser?: boolean }) => <p>{`${player.user_id}:${Boolean(isCurrentUser)}`}</p> }));
@@ -54,4 +55,16 @@ it('회원의 지역을 받지 않으므로 지역 필터를 보여주지 않는
   render(<LadderContent />);
   expect(screen.queryByText('모든 지역')).toBeNull();
   expect(screen.queryByRole('combobox')).toBeNull();
+});
+
+it('쪽을 넘기면 순위표의 처음을 보여준다', () => {
+  total = 120;
+  players = [{ user_id: 'other' }];
+  const scroll = vi.fn();
+  Element.prototype.scrollIntoView = scroll;
+  render(<LadderContent />);
+  expect(scroll).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: '다음' }));
+  expect(scroll).toHaveBeenCalledTimes(1);
+  expect(scroll.mock.contexts[0]).toContainElement(screen.getByText('other:false'));
 });

@@ -120,6 +120,8 @@ function recordFormReducer(state: RecordFormState, action: RecordFormAction): Re
         district: action.payload.district,
       };
     case 'setScore': {
+      // 기권은 점수로 알 수 없어 회원이 직접 고른 결과다.
+      if (state.result === 'retired') return { ...state, score: action.payload };
       const inferred = inferResult(action.payload);
       if (inferred) {
         return {

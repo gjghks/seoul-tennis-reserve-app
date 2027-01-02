@@ -16,7 +16,10 @@ const show = () => render(<SWRConfig value={{ provider: () => new Map(), dedupin
 const page = (offset: number) => ({ ok: true, json: async () => ({ transfers: [{ id: `글${offset}` }], total: 45 }) });
 
 beforeEach(() => vi.stubGlobal('fetch', fetchMock.mockReset().mockImplementation(async (url: string) => page(Number(new URL(url, 'http://x').searchParams.get('offset'))))));
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  window.history.replaceState(null, '', '/');
+});
 
 it('reaches posts beyond the first 20 and starts over when the filter changes', async () => {
   show();
@@ -55,6 +58,7 @@ it('still pages forward after a post was changed and the cached lists were clear
   await screen.findByText('글20');
   rerender(<App list={false} />); // 상세 화면에서 글을 바꾸면 목록 캐시를 비운다
   await act(clear);
+  window.history.replaceState(null, '', '/'); // 메뉴로 다시 열면 첫 쪽부터 보인다
   rerender(<App list />);
   await screen.findByText('글0');
   fireEvent.click(screen.getByRole('button', { name: '다음' }));
@@ -83,4 +87,18 @@ it('예시 카드는 양도를 금지할 수 있는 실제 코트를 예로 들�
   await screen.findByText('글0');
   expect(screen.getByText('주말 오전 테니스장 코트')).toBeTruthy();
   expect(container.textContent).not.toContain('올림픽공원');
+});
+
+it('글을 보고 뒤로 오면 고른 지역·상태·쪽이 그대로 보인다', async () => {
+  const { unmount } = show();
+  await screen.findByText('글0');
+  fireEvent.click(screen.getByRole('button', { name: '양천구' }));
+  fireEvent.click(screen.getByRole('button', { name: '양도 완료' }));
+  fireEvent.click(await screen.findByRole('button', { name: '다음' }));
+  await screen.findByText('글20');
+  unmount();
+  show();
+  await screen.findByText('글20');
+  const query = new URL(fetchMock.mock.calls.at(-1)![0], 'http://x').searchParams;
+  expect([query.get('district'), query.get('status'), query.get('offset')]).toEqual(['양천구', 'completed', '20']);
 });

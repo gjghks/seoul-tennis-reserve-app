@@ -101,7 +101,8 @@ export default function MatchingPostForm() {
   const labelClass = cn('block mb-2 text-sm', themeClass('font-black text-black dark:text-slate-100', 'font-bold text-gray-700 dark:text-slate-200'));
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit}>
+      <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
       <div className={cn(
         'p-6 space-y-6',
         themeClass(
@@ -132,6 +133,7 @@ export default function MatchingPostForm() {
               value={playDate}
               onChange={(e) => setPlayDate(e.target.value)}
               min={getKSTDateString()}
+              max="9999-12-31"
               className={inputClass}
               required
             />
@@ -302,9 +304,9 @@ export default function MatchingPostForm() {
       <div className="flex gap-4">
         <button
           type="button"
-          onClick={() => router.back()}
+          onClick={() => router.push('/matching')}
           className={cn(
-            'flex-1 py-4 text-center transition-all',
+            'flex-1 py-4 text-center transition-all disabled:opacity-50 disabled:cursor-not-allowed',
             themeClass(
               'bg-white dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] font-black text-black dark:text-slate-100 shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_#000] dark:hover:shadow-[2px_2px_0px_0px_#f1f3f8] uppercase',
               'bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl font-bold text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 shadow-sm'
@@ -327,6 +329,7 @@ export default function MatchingPostForm() {
           {isSubmitting ? '등록 중...' : '모집글 등록하기'}
         </button>
       </div>
+      </fieldset>
     </form>
   );
 }

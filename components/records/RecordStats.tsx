@@ -3,7 +3,7 @@
 import { useThemeClass, cn } from '@/lib/cn';
 import { useRecordStats } from '@/lib/hooks/useRecordStats';
 import { MATCH_TYPE_LABELS, MatchResult } from '@/lib/constants/tennis';
-import { calculateWinRate } from '@/lib/utils/tennis';
+import { calculateWinRate, formatCost } from '@/lib/utils/tennis';
 import { useInView } from '@/lib/hooks/useInView';
 import { useCountUp } from '@/lib/hooks/useCountUp';
 import LoadError from '@/components/ui/LoadError';
@@ -90,7 +90,7 @@ export default function RecordStats() {
           { label: '전체 경기', value: `${animTotal}전`, className: undefined },
           { label: '승률', value: `${animWinRate}%`, className: winRateColor },
           { label: '승/패', value: `${stats.wins}승 ${stats.losses}패 ${stats.draws}무`, className: 'text-sm' },
-          { label: '평균 비용', value: stats.avg_cost ? `${stats.avg_cost.toLocaleString('ko-KR')}원` : '-', className: undefined },
+          { label: '평균 비용', value: formatCost(stats.avg_cost), className: undefined },
         ].map((item, i) => (
           <div
             key={item.label}
@@ -140,7 +140,7 @@ export default function RecordStats() {
                   <div
                     className="h-full bg-green-500"
                     style={{
-                      width: matchTypeInView ? `${(data.total / stats.total_matches) * 100}%` : '0%',
+                      width: matchTypeInView ? `${typeWinRate}%` : '0%',
                       transition: `width 0.7s cubic-bezier(0.22, 1, 0.36, 1) ${i * 100}ms`,
                     }}
                   />

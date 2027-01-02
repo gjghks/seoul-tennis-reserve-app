@@ -40,9 +40,9 @@ export default function EloChart({ history, enabled = true }: EloChartProps) {
     requestAnimationFrame(() => setMounted(true));
   }, []);
 
-  const { plotPoints, areaPath, linePath, isRising } = useMemo(() => {
+  const { plotPoints, areaPath, linePath, change } = useMemo(() => {
     if (!history || history.length === 0) {
-      return { plotPoints: [], areaPath: '', linePath: '', isRising: true };
+      return { plotPoints: [], areaPath: '', linePath: '', change: 0 };
     }
 
     const reversedHistory = [...history].reverse();
@@ -64,13 +64,11 @@ export default function EloChart({ history, enabled = true }: EloChartProps) {
       ? `${lPath} L ${last.x} ${MINI_PLOT_BOTTOM} L ${first.x} ${MINI_PLOT_BOTTOM} Z`
       : '';
 
-    const rising = points.length > 1 ? last.elo >= first.elo : true;
-
     return { 
       plotPoints: points, 
       areaPath: aPath, 
       linePath: lPath, 
-      isRising: rising,
+      change: last.elo - first.elo,
     };
   }, [history]);
 
@@ -78,10 +76,16 @@ export default function EloChart({ history, enabled = true }: EloChartProps) {
     return null;
   }
 
-  const lineColor = isRising 
+  const isFlat = plotPoints.length > 1 && change === 0;
+  const isRising = change >= 0;
+  const lineColor = isFlat
+    ? '#9ca3af'
+    : isRising
     ? themeClass('#22c55e', '#22c55e') 
     : themeClass('#ef4444', '#ef4444');
-  const areaColor = isRising
+  const areaColor = isFlat
+    ? '#9ca3af'
+    : isRising
     ? themeClass('#a3e635', '#22c55e')
     : themeClass('#fca5a5', '#ef4444');
 
@@ -95,8 +99,8 @@ export default function EloChart({ history, enabled = true }: EloChartProps) {
       <div className="mb-2 flex items-center justify-between">
         <h4 className="text-xs font-bold text-gray-500 dark:text-slate-400">ELO 추이</h4>
         {plotPoints.length > 1 && (
-          <span className={cn('text-[10px] font-bold', isRising ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400')}>
-            {isRising ? '상승 중 ↑' : '하락 중 ↓'}
+          <span className={cn('text-[10px] font-bold', isFlat ? 'text-gray-600 dark:text-slate-400' : isRising ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400')}>
+            {isFlat ? '유지 중 →' : isRising ? '상승 중 ↑' : '하락 중 ↓'}
           </span>
         )}
       </div>

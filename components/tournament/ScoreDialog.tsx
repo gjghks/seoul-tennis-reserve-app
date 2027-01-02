@@ -33,6 +33,9 @@ export default function ScoreDialog({ tournament, match, participants, onClose, 
     dialogRef.current?.showModal();
   }, []);
 
+  // 창을 바로 없애면 열었던 버튼으로 초점이 돌아가지 않는다. 닫히면 dialog의 onClose가 불린다.
+  const close = () => dialogRef.current?.close();
+
   const nameOf = (id: string | null) => {
     const found = participants.find((p) => p.id === id);
     return found ? entryName(found) : '미정';
@@ -63,7 +66,7 @@ export default function ScoreDialog({ tournament, match, participants, onClose, 
       });
       showToast(side ? '결과를 저장했습니다.' : '결과를 지웠습니다.', 'success');
       onSaved();
-      onClose();
+      close();
     } catch (error) {
       setSaving(false);
       if (error instanceof RequestError && error.code === 'downstream') {
@@ -75,7 +78,7 @@ export default function ScoreDialog({ tournament, match, participants, onClose, 
       if (error instanceof RequestError && error.status === 409) {
         showToast(message, 'error');
         onSaved();
-        onClose();
+        close();
       }
     }
   };
@@ -112,6 +115,8 @@ export default function ScoreDialog({ tournament, match, participants, onClose, 
                       onClick={() => change(index, side, set[side] - 1)}>−</button>
                     <input type="number" inputMode="numeric" min={0} max={99} value={String(set[side])}
                       aria-label={`${names[side]} ${index + 1}세트 점수`}
+                      // 휠을 굴리면 입력한 점수가 바뀌는 것을 막는다.
+                      onWheel={(event) => event.currentTarget.blur()}
                       onFocus={(event) => event.target.select()}
                       onChange={(event) => change(index, side, Math.floor(Number(event.target.value)))}
                       className={cn('w-14 text-center', SCORE_FIELD_CLASS, s.input)} />
@@ -137,7 +142,7 @@ export default function ScoreDialog({ tournament, match, participants, onClose, 
       {problem && <p role="alert" className={cn('mt-4', s.notice)}>{problem}</p>}
 
       <div className="mt-4 flex gap-2">
-        <button type="button" onClick={onClose} disabled={saving} className={cn('flex-1', s.plain)}>닫기</button>
+        <button type="button" onClick={close} disabled={saving} className={cn('flex-1', s.plain)}>닫기</button>
         <button type="button" onClick={submit} disabled={saving} className={cn('flex-[2]', s.primary)}>
           {saving ? '저장 중...' : '저장'}
         </button>

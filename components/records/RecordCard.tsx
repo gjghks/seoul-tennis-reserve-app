@@ -73,13 +73,17 @@ export default function RecordCard({ record }: RecordCardProps) {
 
           {/* Court & Date */}
           <div className={themeClass(
-            'text-sm font-bold text-gray-600 dark:text-slate-400 mb-3 truncate',
-            'text-sm text-gray-600 dark:text-slate-400 mb-3 truncate'
+            'flex text-sm font-bold text-gray-600 dark:text-slate-400 mb-3',
+            'flex text-sm text-gray-600 dark:text-slate-400 mb-3'
           )}>
-            {record.court_name}
-            {record.district && ` · ${record.district}`}
-            <span className="mx-2 text-gray-300 dark:text-slate-600">|</span>
-            {formatPlayedAt(record.played_at)}
+            <span className="min-w-0 truncate">
+              {record.court_name}
+              {record.district && ` · ${record.district}`}
+            </span>
+            <span className="shrink-0 whitespace-nowrap">
+              <span className="mx-2 text-gray-300 dark:text-slate-600">|</span>
+              {formatPlayedAt(record.played_at)}
+            </span>
           </div>
 
           {/* Info Row */}
@@ -88,28 +92,28 @@ export default function RecordCard({ record }: RecordCardProps) {
             'flex items-center gap-3 text-xs text-gray-500 dark:text-slate-400 border-t border-gray-100 dark:border-slate-800 pt-2'
           )}>
             {record.opponent_name && (
-              <span className="flex items-center gap-1">
-                <span className="opacity-70">VS</span>
-                {record.opponent_name}
+              <span className="min-w-0 flex items-center gap-1">
+                <span className="shrink-0 opacity-70">VS</span>
+                <span className="min-w-0 truncate">{record.opponent_name}</span>
               </span>
             )}
             
             {record.duration_minutes && (
               <>
-                <span className="w-1 h-1 bg-gray-300 dark:bg-slate-600 rounded-full" />
-                <span>{formatDuration(record.duration_minutes)}</span>
+                <span className="shrink-0 w-1 h-1 bg-gray-300 dark:bg-slate-600 rounded-full" />
+                <span className="shrink-0">{formatDuration(record.duration_minutes)}</span>
               </>
             )}
 
             {record.cost !== null && record.cost > 0 && (
               <>
-                <span className="w-1 h-1 bg-gray-300 dark:bg-slate-600 rounded-full" />
-                <span>{formatCost(record.cost)}</span>
+                <span className="shrink-0 w-1 h-1 bg-gray-300 dark:bg-slate-600 rounded-full" />
+                <span className="shrink-0">{formatCost(record.cost)}</span>
               </>
             )}
 
             {record.images && record.images.length > 0 && (
-              <div className="ml-auto flex items-center gap-1 text-gray-500 dark:text-slate-400">
+              <div className="ml-auto shrink-0 flex items-center gap-1 text-gray-500 dark:text-slate-400">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <title>Image Icon</title>
                   <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />

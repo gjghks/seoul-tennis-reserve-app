@@ -104,7 +104,7 @@ export default function ReviewSection({ courtId, courtName, district, placeName 
       </div>
 
       <div className="p-5 space-y-6">
-        <RatingDistribution reviews={reviews} />
+        {(reviews.length > 0 || (!loading && !fetchError)) && <RatingDistribution reviews={reviews} />}
 
         <ReviewForm
           courtId={courtId}

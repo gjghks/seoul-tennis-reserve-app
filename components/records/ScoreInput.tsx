@@ -57,8 +57,16 @@ export default function ScoreInput({ score, onChange }: ScoreInputProps) {
     }
   }, [score, onChange]);
 
+  // 숫자를 적고 Enter를 누르면 상대 점수가 0인 채로 저장되므로, 저장하지 않고 다음 칸으로 간다.
+  const handleEnter = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'Enter' || !(e.target instanceof HTMLInputElement) || e.target.type !== 'number') return;
+    e.preventDefault();
+    const fields = Array.from(e.currentTarget.querySelectorAll<HTMLInputElement>('input[type="number"]'));
+    fields[fields.indexOf(e.target) + 1]?.focus();
+  };
+
   return (
-    <div className="w-full space-y-4">
+    <div className="w-full space-y-4" onKeyDown={handleEnter}>
       {score.sets.map((set, setIndex) => {
         const myId = `${id}-${setIndex}-my`;
         const oppId = `${id}-${setIndex}-opp`;
@@ -108,6 +116,7 @@ export default function ScoreInput({ score, onChange }: ScoreInputProps) {
                 <input
                   id={myId}
                   type="number"
+                  onWheel={(event) => event.currentTarget.blur()}
                   inputMode="numeric"
                   min={0}
                   value={String(set.my)}
@@ -129,6 +138,7 @@ export default function ScoreInput({ score, onChange }: ScoreInputProps) {
                 <input
                   id={oppId}
                   type="number"
+                  onWheel={(event) => event.currentTarget.blur()}
                   inputMode="numeric"
                   min={0}
                   value={String(set.opp)}
@@ -175,6 +185,7 @@ export default function ScoreInput({ score, onChange }: ScoreInputProps) {
                   <input
                     id={`${tbId}-my`}
                     type="number"
+                    onWheel={(event) => event.currentTarget.blur()}
                     inputMode="numeric"
                     min={0}
                     value={String(set.tb.my)}
@@ -195,6 +206,7 @@ export default function ScoreInput({ score, onChange }: ScoreInputProps) {
                   <input
                     id={`${tbId}-opp`}
                     type="number"
+                    onWheel={(event) => event.currentTarget.blur()}
                     inputMode="numeric"
                     min={0}
                     value={String(set.tb.opp)}

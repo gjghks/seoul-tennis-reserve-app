@@ -95,7 +95,7 @@ export default function NewRecordPage() {
         <RecordForm 
           mode="create" 
           onSuccess={(record) => router.push(`/records/${record.id}`)} 
-          onCancel={() => router.back()} 
+          onCancel={() => router.push('/records')} 
         />
       </div>
     </div>

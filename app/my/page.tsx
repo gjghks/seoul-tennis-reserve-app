@@ -12,17 +12,18 @@ import { useRecentCourts } from '@/lib/hooks/useRecentCourts';
 import { useMatchingPosts } from '@/lib/hooks/useMatchingPosts';
 import { useTransfers } from '@/lib/hooks/useTransfers';
 import dynamic from 'next/dynamic';
+import { retryImport } from '@/lib/utils/retryImport';
 
 const AlertSettingsSection = dynamic(
-  () => import('@/components/alert/AlertSettingsSection'),
+  () => retryImport(() => import('@/components/alert/AlertSettingsSection')),
   { ssr: false, loading: () => <div className="h-48 skeleton !rounded-xl mb-8" /> }
 );
 const UnifiedProfileSection = dynamic(
-  () => import('@/components/profile/UnifiedProfileSection'),
+  () => retryImport(() => import('@/components/profile/UnifiedProfileSection')),
   { ssr: false, loading: () => <div className="h-80 skeleton !rounded-xl mb-8" /> }
 );
 const AccountDeleteSection = dynamic(
-  () => import('@/components/profile/AccountDeleteSection'),
+  () => retryImport(() => import('@/components/profile/AccountDeleteSection')),
   { ssr: false }
 );
 import { useTennisData } from '@/contexts/TennisDataContext';
@@ -30,12 +31,20 @@ import { toSavedCourt, useFavorites, type Favorite } from '@/hooks/useFavorites'
 import { resolveSavedCourt } from '@/lib/utils/savedCourt';
 import { ProviderBadge } from '@/components/auth/ProviderBadge';
 
+// 개수를 모를 때 hook이 주는 0을 '0건'으로 보여주지 않는다.
+function countLabel({ total, isLoading, error }: { total: number; isLoading: boolean; error?: unknown }): string {
+  if (isLoading) return '불러오는 중';
+  return error && total === 0 ? '불러오지 못함' : `전체 ${total}건`;
+}
+
 export default function MyPage() {
   const { user, loading: authLoading } = useAuth();
   const { isNeoBrutalism } = useTheme();
   const themeClass = useThemeClass();
   const { showToast } = useToast();
   const { recentCourts, clearRecentCourts, isHydrated } = useRecentCourts();
+  // 프로필을 고치는 중에는 로그인이 풀려도 쓰던 내용을 남긴다.
+  const [editingProfile, setEditingProfile] = useState(false);
   const [showAllRecent, setShowAllRecent] = useState(false);
   const RECENT_INITIAL_COUNT = 5;
   const visibleRecentCourts = useMemo(
@@ -46,8 +55,8 @@ export default function MyPage() {
   const { courts } = useTennisData();
   const { favorites, loading, error: fetchError, refetch, removeLocal } = useFavorites();
   const loadFailed = !!fetchError;
-  const { total: myMatchingTotal } = useMatchingPosts({ my: user ? true : undefined, limit: 1 });
-  const { total: myTransfersTotal } = useTransfers({ my: user ? true : undefined, limit: 1 });
+  const myMatching = useMatchingPosts({ my: user ? true : undefined, limit: 1 });
+  const myTransfers = useTransfers({ my: user ? true : undefined, limit: 1 });
 
   useEffect(() => {
     if (loadFailed) showToast('즐겨찾기를 불러오는데 실패했습니다.', 'error');
@@ -55,7 +64,7 @@ export default function MyPage() {
 
   // 여러 회차에서 저장한 같은 코트는 한 줄로 보여주고, 삭제할 때 함께 지운다.
   const favoriteCourts = useMemo(() => {
-    const rows = new Map<string, { fav: Favorite; ids: string[]; courtId: string; title: string }>();
+    const rows = new Map<string, { fav: Favorite; ids: string[]; courtId: string; title: string; isOther: boolean }>();
     for (const fav of favorites) {
       const current = resolveSavedCourt(toSavedCourt(fav), courts);
       const isSame = current?.match === 'court';
@@ -69,6 +78,7 @@ export default function MyPage() {
           ids: [fav.id],
           courtId: current?.court.SVCID ?? fav.svc_id,
           title: isSame ? current.court.SVCNM : fav.svc_name,
+          isOther: current?.match === 'facility',
         });
       }
     }
@@ -209,11 +219,15 @@ export default function MyPage() {
         </div>
       )}
 
+      {(user || editingProfile) && (
+        <div className="max-w-2xl">
+          <UnifiedProfileSection onEditingChange={setEditingProfile} />
+        </div>
+      )}
+
       {user && (
         <div className="max-w-2xl">
-        <UnifiedProfileSection />
-
-        {(myMatchingTotal > 0 || myTransfersTotal > 0) && (
+        {(myMatching.total > 0 || myTransfers.total > 0 || myMatching.error || myTransfers.error) && (
           <div className="mb-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Link
               href="/matching?my=1"
@@ -236,7 +250,7 @@ export default function MyPage() {
                   내 매칭
                 </div>
                 <div className={cn('text-xs', themeClass('text-black/60 dark:text-slate-400 font-bold', 'text-gray-500 dark:text-slate-400'))}>
-                  전체 {myMatchingTotal}건
+                  {countLabel(myMatching)}
                 </div>
               </div>
               <svg className={cn('w-4 h-4 shrink-0', themeClass('text-black dark:text-slate-100', 'text-gray-400 dark:text-slate-500'))} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -265,7 +279,7 @@ export default function MyPage() {
                   내 양도
                 </div>
                 <div className={cn('text-xs', themeClass('text-black/60 dark:text-slate-400 font-bold', 'text-gray-500 dark:text-slate-400'))}>
-                  전체 {myTransfersTotal}건
+                  {countLabel(myTransfers)}
                 </div>
               </div>
               <svg className={cn('w-4 h-4 shrink-0', themeClass('text-black dark:text-slate-100', 'text-gray-400 dark:text-slate-500'))} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -371,7 +385,7 @@ export default function MyPage() {
           </div>
         ) : (
           <div className="space-y-3">
-            {favoriteCourts.map(({ fav, ids, courtId, title }) => {
+            {favoriteCourts.map(({ fav, ids, courtId, title, isOther }) => {
               const districtSlug = KOREAN_TO_SLUG[fav.district] || fav.district;
               return (
                 <div
@@ -391,6 +405,9 @@ export default function MyPage() {
                     <p className={`text-sm truncate ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')} `}>
                       {fav.district} {fav.place_name && `· ${fav.place_name}`}
                     </p>
+                    {isOther && (
+                      <p className={`text-sm ${themeClass('text-black/60 dark:text-slate-400', 'text-gray-500 dark:text-slate-400')}`}>같은 시설의 다른 예약</p>
+                    )}
                   </Link>
                   <button
                     type="button"

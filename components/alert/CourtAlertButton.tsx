@@ -76,7 +76,10 @@ export default function CourtAlertButton({ court, districtSlug, className = '' }
       if (!alertOn && !isSubscribed) {
         const subscribed = await subscribePush();
         if (!subscribed) {
-          showToast('알림 권한을 허용해주세요', 'error');
+          // permission은 권한을 묻기 전의 값이라 지금 값을 읽는다.
+          showToast(Notification.permission === 'granted'
+            ? '알림 설정에 실패했습니다. 잠시 후 다시 시도해주세요'
+            : '알림 권한을 허용해주세요', 'error');
           return;
         }
       }

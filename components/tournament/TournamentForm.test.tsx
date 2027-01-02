@@ -49,3 +49,25 @@ it('앞서 만든 대회가 이미 저장된 뒤에 고친 내용은 반영되�
   await waitFor(() => expect(showToast).toHaveBeenLastCalledWith(EDITS_LOST_MESSAGE, 'info'));
   expect(push).toHaveBeenLastCalledWith('/tournaments/t2');
 });
+
+it('저장하는 동안에는 고치거나 취소할 수 없고, 실패하면 다시 고칠 수 있다', async () => {
+  let fail = (_: Error) => {};
+  fetchMock.mockImplementation(() => new Promise((_, reject) => { fail = reject; }));
+  render(<TournamentForm />);
+  const title = screen.getByLabelText(/대회명/);
+  const cancel = screen.getByRole('button', { name: '취소' });
+  fireEvent.change(title, { target: { value: '봄 대회' } });
+  fireEvent.submit(document.querySelector('form')!);
+  await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+  expect(title).toBeDisabled();
+  expect(cancel).toBeDisabled();
+  fail(new TypeError('Failed to fetch'));
+  await waitFor(() => expect(title).toBeEnabled());
+  fireEvent.click(cancel);
+  expect(push).toHaveBeenLastCalledWith('/tournaments');
+});
+
+it('날짜를 숫자로 이어 적어도 연도가 네 자리를 넘지 않는다', () => {
+  render(<TournamentForm />);
+  expect(screen.getByLabelText(/경기 날짜/)).toHaveAttribute('max', '9999-12-31');
+});

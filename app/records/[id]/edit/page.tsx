@@ -9,6 +9,7 @@ import useSWR from 'swr';
 import { fetchJson, isNotFound } from '@/lib/fetchJson';
 import type { GameRecord } from '@/lib/constants/tennis';
 import LoginPrompt from '@/components/auth/LoginPrompt';
+import LoginLostNotice from '@/components/auth/LoginLostNotice';
 import DetailLoadError from '@/components/ui/DetailLoadError';
 import Spinner from '@/components/ui/Spinner';
 import Link from 'next/link';
@@ -26,7 +27,14 @@ export default function EditRecordPage() {
     fetchJson
   );
 
-  if (authLoading) {
+  // 로그인이 풀리면 받아 둔 기록도 지워지므로, 연 기록을 따로 들고 있어 쓰던 내용이 사라지지 않게 한다.
+  const [kept, setKept] = useState<GameRecord | null>(null);
+  const isDeleted = !!user && isNotFound(error);
+  const loaded = !authLoading && user && !isDeleted ? data?.record : undefined;
+  if (loaded && kept?.id !== id) setKept(loaded);
+  const record = isDeleted ? undefined : kept?.id === id ? kept : loaded;
+
+  if (!record && authLoading) {
     return (
       <div className={`flex items-center justify-center min-h-screen ${themeClass('bg-nb-bg', '')}`}>
         <Spinner />
@@ -34,7 +42,7 @@ export default function EditRecordPage() {
     );
   }
 
-  if (!user) {
+  if (!record && !user) {
     return (
       <div className={`container mx-auto px-4 py-8 min-h-screen ${themeClass('bg-nb-bg', '')}`}>
         <div className={themeClass(
@@ -75,7 +83,7 @@ export default function EditRecordPage() {
     );
   }
 
-  if (!data && !error) {
+  if (!record && !data && !error) {
     return (
       <div className={`flex items-center justify-center min-h-screen ${themeClass('bg-nb-bg', '')}`}>
         <Spinner />
@@ -83,7 +91,7 @@ export default function EditRecordPage() {
     );
   }
 
-  if (!data?.record || isNotFound(error)) {
+  if (!record) {
     return (
       <div className={`min-h-screen ${themeClass('bg-nb-bg', '')}`}>
         <DetailLoadError what="기록을" error={error} isRetrying={isValidating} onRetry={() => { void mutate(); }} listHref="/records" />
@@ -115,11 +123,13 @@ export default function EditRecordPage() {
           </h1>
         </div>
 
+        <LoginLostNotice />
         <RecordForm 
+          key={id}
           mode="edit" 
-          initialData={data.record}
+          initialData={record}
           onSuccess={() => router.push(`/records/${id}`)} 
-          onCancel={() => router.back()} 
+          onCancel={() => router.push(`/records/${id}`)} 
         />
       </div>
     </div>

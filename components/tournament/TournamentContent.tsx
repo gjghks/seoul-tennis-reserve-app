@@ -39,12 +39,15 @@ export default function TournamentContent() {
   const { data, isValidating, error, mutate } = useSWR<TournamentListResponse>(
     `?limit=${page * PAGE_SIZE}${status ? `&status=${status}` : ''}`,
     (query: string) => tournamentRequest<TournamentListResponse>(query),
-    { revalidateOnFocus: false }
+    // 더 보기를 누르면 새 목록이 올 때까지 보던 카드를 남겨 화면이 맨 위로 튀지 않게 한다.
+    { revalidateOnFocus: false, keepPreviousData: page > 1 }
   );
 
   const isLoading = !data && !error;
   const tournaments = data?.data ?? [];
   const hasMore = tournaments.length < (data?.total ?? 0);
+  // 남겨 둔 앞쪽 목록만 있으면 새로고침이 아니라 더 보기가 실패한 것이다.
+  const moreFailed = !!error && hasMore && page > 1 && tournaments.length <= (page - 1) * PAGE_SIZE;
 
   const onStatusChange = (next: string) => {
     setStatus(next);
@@ -168,8 +171,8 @@ export default function TournamentContent() {
         </div>
       </div>
 
-      {error && !isLoading && (
-        <ListLoadError what="대회" hasList={tournaments.length > 0} isRetrying={isValidating} onRetry={() => { void mutate(); }} onFirstPage={page > 1 ? () => setPage(1) : undefined} />
+      {error && !isLoading && !moreFailed && (
+        <ListLoadError what="대회" hasList={tournaments.length > 0} isRetrying={isValidating} onRetry={() => { void mutate(); }} />
       )}
 
       {isLoading ? (
@@ -195,19 +198,29 @@ export default function TournamentContent() {
           </div>
 
           {hasMore && (
-            <div className="py-8 flex justify-center">
+            <div className="py-8 flex flex-col items-center gap-3">
+              {moreFailed && (
+                <p role="alert" className={cn('text-sm', themeClass('font-bold text-black dark:text-slate-100', 'text-gray-700 dark:text-slate-200'))}>
+                  대회를 더 불러오지 못했습니다.
+                </p>
+              )}
               <button
                 type="button"
-                onClick={() => setPage((prev) => prev + 1)}
+                onClick={() => {
+                  if (isValidating) return;
+                  if (moreFailed) void mutate();
+                  else setPage((prev) => prev + 1);
+                }}
+                aria-disabled={isValidating}
                 className={cn(
-                  'px-5 py-3 text-sm transition-all',
+                  'px-5 py-3 text-sm transition-all aria-disabled:opacity-50',
                   themeClass(
                     'bg-white dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] font-bold dark:text-slate-100 shadow-[3px_3px_0px_0px_#000] dark:shadow-[3px_3px_0px_0px_#f1f3f8] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0px_0px_#000] dark:hover:shadow-[2px_2px_0px_0px_#f1f3f8]',
                     'bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded-lg font-medium text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700'
                   )
                 )}
               >
-                더 보기
+                {isValidating ? '불러오는 중...' : moreFailed ? '다시 시도' : '더 보기'}
               </button>
             </div>
           )}

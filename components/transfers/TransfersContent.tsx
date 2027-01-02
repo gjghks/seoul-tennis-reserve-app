@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import PullToRefresh from 'react-simple-pull-to-refresh';
 import { useThemeClass, cn } from '@/lib/cn';
@@ -11,29 +11,32 @@ import { TRANSFER_PAGE_SIZE, type TransferStatus } from '@/lib/constants/transfe
 import TransferCard from './TransferCard';
 import Skeleton from '@/components/ui/Skeleton';
 import ListLoadError from '@/components/ui/ListLoadError';
+import { useListAddress } from '@/lib/hooks/useListAddress';
 import { useMyMode } from '@/lib/hooks/useMyMode';
 import { useReturnToFirstPage } from '@/lib/hooks/useReturnToFirstPage';
 import ProfileGate from '@/components/profile/ProfileGate';
 
+const CHOICES = { district: ['', ...DISTRICTS.map((d) => d.nameKo)], status: ['available', 'completed', 'expired'] };
+// 쪽은 주소를 따르므로, 뒤로 와서 내 글 여부가 정해질 때 첫 쪽으로 돌리지 않는다.
+const keepPage = () => {};
+
 export default function TransfersContent() {
   const themeClass = useThemeClass();
-  const { user } = useAuth();
-  const [district, setDistrict] = useState<string>('');
-  const [status, setStatus] = useState<TransferStatus>('available');
-  const [offset, setOffset] = useState(0);
-  const toFirstPage = useCallback(() => setOffset(0), []);
-  const [myMode, setMyMode, followAddress] = useMyMode(toFirstPage);
+  const { user, loading: authLoading } = useAuth();
+  const { filters: { district, status }, offset, setFilter, setOffset, followAddress: followList } = useListAddress(CHOICES, TRANSFER_PAGE_SIZE);
+  const [myMode, setMyMode, followAddress] = useMyMode(keepPage);
+  const showMine = (mine: boolean) => { setMyMode(mine); setOffset(0); };
   const [exampleOpen, setExampleOpen] = useState(false);
 
   const { transfers, total, isLoading, isValidating, error, mutate } = useTransfers({
     limit: TRANSFER_PAGE_SIZE,
     offset,
     district: myMode ? undefined : district,
-    status: myMode ? undefined : status,
+    status: myMode ? undefined : (status as TransferStatus),
     my: myMode || undefined,
   });
 
-  useReturnToFirstPage({ offset, setOffset, isEmpty: !isLoading && !isValidating && !error && transfers.length === 0, mutate });
+  useReturnToFirstPage({ offset, setOffset, isEmpty: !authLoading && !isLoading && !isValidating && !error && transfers.length === 0, mutate });
 
   const currentPage = offset / TRANSFER_PAGE_SIZE + 1;
   const totalPages = Math.ceil(total / TRANSFER_PAGE_SIZE);
@@ -73,6 +76,7 @@ export default function TransfersContent() {
       </div>
 
     {followAddress}
+    {followList}
     <ProfileGate feature="transfers">
     <div className="relative min-h-[calc(100vh-200px)]">
       <div>
@@ -82,7 +86,7 @@ export default function TransfersContent() {
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => { setMyMode(false); }}
+                onClick={() => { showMine(false); }}
                 className={cn(
                   'px-4 py-2 rounded-full text-sm font-bold transition-colors',
                   !myMode
@@ -94,7 +98,7 @@ export default function TransfersContent() {
               </button>
               <button
                 type="button"
-                onClick={() => { setMyMode(true); }}
+                onClick={() => { showMine(true); }}
                 className={cn(
                   'px-4 py-2 rounded-full text-sm font-bold transition-colors',
                   myMode
@@ -111,7 +115,7 @@ export default function TransfersContent() {
           <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
             <button
               type="button"
-              onClick={() => { setDistrict(''); setOffset(0); }}
+              onClick={() => setFilter('district', '')}
               className={cn(
                 'whitespace-nowrap px-4 py-2 rounded-full text-sm font-bold transition-colors',
                 district === ''
@@ -128,7 +132,7 @@ export default function TransfersContent() {
               <button
                 key={d.slug}
                 type="button"
-                onClick={() => { setDistrict(d.nameKo); setOffset(0); }}
+                onClick={() => setFilter('district', d.nameKo)}
                 className={cn(
                   'whitespace-nowrap px-4 py-2 rounded-full text-sm font-bold transition-colors',
                   district === d.nameKo
@@ -147,7 +151,7 @@ export default function TransfersContent() {
           <div className="flex gap-2">
             <button
               type="button"
-              onClick={() => { setStatus('available'); setOffset(0); }}
+              onClick={() => setFilter('status', 'available')}
               className={cn(
                 'px-4 py-2 rounded-lg text-sm font-bold flex-1 transition-colors',
                 status === 'available'
@@ -165,7 +169,7 @@ export default function TransfersContent() {
             </button>
             <button
               type="button"
-              onClick={() => { setStatus('completed'); setOffset(0); }}
+              onClick={() => setFilter('status', 'completed')}
               className={cn(
                 'px-4 py-2 rounded-lg text-sm font-bold flex-1 transition-colors',
                 status === 'completed'
@@ -183,7 +187,7 @@ export default function TransfersContent() {
             </button>
             <button
               type="button"
-              onClick={() => { setStatus('expired'); setOffset(0); }}
+              onClick={() => setFilter('status', 'expired')}
               className={cn(
                 'px-4 py-2 rounded-lg text-sm font-bold flex-1 transition-colors',
                 status === 'expired'

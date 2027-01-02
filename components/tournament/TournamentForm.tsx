@@ -2,7 +2,6 @@
 
 import { useState, useCallback, useReducer } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import { useThemeClass, cn } from '@/lib/cn';
 import { useToast } from '@/contexts/ToastContext';
@@ -190,7 +189,9 @@ export default function TournamentForm({ initialData, drawn = false, hasEntries 
   );
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit}>
+      {/* 저장은 누른 순간의 내용으로 하므로, 끝날 때까지 바꾸지 못하게 한다. */}
+      <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
       <div
         className={cn(
           'p-6 space-y-6',
@@ -379,6 +380,7 @@ export default function TournamentForm({ initialData, drawn = false, hasEntries 
             <input
               id="play_date"
               type="date"
+              max="9999-12-31"
               value={state.play_date}
               onChange={(event) => setField('play_date', event.target.value)}
               className={inputClass}
@@ -474,10 +476,11 @@ export default function TournamentForm({ initialData, drawn = false, hasEntries 
       </div>
 
       <div className="flex gap-3">
-        <Link
-          href={initialData ? `/tournaments/${initialData.id}` : '/tournaments'}
+        <button
+          type="button"
+          onClick={() => router.push(initialData ? `/tournaments/${initialData.id}` : '/tournaments')}
           className={cn(
-            'flex-1 py-4 text-center transition-all',
+            'flex-1 py-4 text-center transition-all disabled:opacity-50 disabled:cursor-not-allowed',
             themeClass(
               'bg-white dark:bg-slate-900 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] font-black text-black dark:text-slate-100 shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_#000] dark:hover:shadow-[2px_2px_0px_0px_#f1f3f8] uppercase',
               'bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl font-bold text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-800 shadow-sm'
@@ -485,7 +488,7 @@ export default function TournamentForm({ initialData, drawn = false, hasEntries 
           )}
         >
           취소
-        </Link>
+        </button>
         <button
           type="submit"
           disabled={isSubmitting}
@@ -509,6 +512,7 @@ export default function TournamentForm({ initialData, drawn = false, hasEntries 
           )}
         </button>
       </div>
+      </fieldset>
     </form>
   );
 }

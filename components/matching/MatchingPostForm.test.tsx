@@ -4,7 +4,7 @@ import { EDITS_LOST_MESSAGE } from '@/lib/hooks/useCreateRequest';
 import MatchingPostForm from './MatchingPostForm';
 
 const { showToast, push } = vi.hoisted(() => ({ showToast: vi.fn(), push: vi.fn() }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push, back: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }) }));
 vi.mock('@/lib/hooks/useRefreshLists', () => ({ useRefreshLists: () => vi.fn() }));
 vi.mock('@/lib/cn', () => ({
@@ -78,5 +78,32 @@ it('앞서 보낸 글이 이미 저장된 뒤에 고친 내용은 반영되지 �
   fireEvent.submit(form);
   await waitFor(() => expect(showToast).toHaveBeenLastCalledWith(EDITS_LOST_MESSAGE, 'info'));
   expect(push).toHaveBeenLastCalledWith('/matching/p');
+  vi.unstubAllGlobals();
+});
+
+it('날짜를 숫자로 이어 적어도 연도가 네 자리를 넘지 않는다', () => {
+  render(<MatchingPostForm />);
+  expect(screen.getByLabelText(/날짜/)).toHaveAttribute('max', '9999-12-31');
+});
+
+it('취소하면 매칭 목록으로 간다', () => {
+  render(<MatchingPostForm />);
+  fireEvent.click(screen.getByRole('button', { name: '취소' }));
+  expect(push).toHaveBeenLastCalledWith('/matching');
+});
+
+it('등록하는 동안에는 고치거나 취소할 수 없고, 실패하면 다시 고칠 수 있다', async () => {
+  let fail = (_: Error) => {};
+  vi.stubGlobal('fetch', vi.fn(() => new Promise((_, reject) => { fail = reject; })));
+  const { container } = render(<MatchingPostForm />);
+  const title = screen.getByLabelText(/제목/);
+  fireEvent.change(title, { target: { value: '같이 쳐요' } });
+  fireEvent.change(container.querySelector('#courtName')!, { target: { value: '코트' } });
+  fireEvent.change(container.querySelector('#contactType')!, { target: { value: 'kakao' } });
+  fireEvent.change(screen.getByPlaceholderText('카카오톡 ID'), { target: { value: 'my-id' } });
+  fireEvent.submit(container.querySelector('form')!);
+  expect(title).toBeDisabled();
+  expect(screen.getByRole('button', { name: '취소' })).toBeDisabled();
+  await waitFor(() => { fail(new TypeError('Failed to fetch')); expect(title).toBeEnabled(); });
   vi.unstubAllGlobals();
 });

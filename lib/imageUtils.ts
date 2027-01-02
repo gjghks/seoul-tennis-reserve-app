@@ -99,7 +99,7 @@ export async function compressImage(file: File): Promise<CompressedImage> {
 
     img.onerror = () => {
       URL.revokeObjectURL(source);
-      reject(new Error('이미지 로드 실패'));
+      reject(new Error(`이 브라우저에서 열 수 없는 사진입니다: ${file.name}\n사진을 빼거나 JPG로 바꿔주세요.`));
     };
     img.src = source;
   });

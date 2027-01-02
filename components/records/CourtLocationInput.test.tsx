@@ -41,3 +41,24 @@ it('목록을 받지 못했으면 결과가 없다고 하지 않는다', async (
   expect(document.body.textContent).toContain('코트 목록을 불러오지 못했습니다');
   expect(document.body.textContent).not.toContain('결과가 없습니다');
 });
+
+it('Esc를 누르거나 초점이 밖으로 나가면 목록을 닫는다', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(list))));
+  show();
+  await flush(10);
+  const input = screen.getByRole('textbox');
+  const result = () => screen.queryByText('성동구')?.closest('button') ?? null;
+  await search('응봉');
+  // 사파리는 결과를 누를 때 어디로 초점이 가는지 알려 주지 않는다.
+  fireEvent.blur(input, { relatedTarget: null });
+  fireEvent.blur(input, { relatedTarget: result() });
+  expect(result()).toBeTruthy();
+  fireEvent.blur(result()!, { relatedTarget: screen.getByRole('button', { name: '직접 입력' }) });
+  expect(result()).toBeNull();
+
+  await search('응봉공원');
+  result()!.focus();
+  fireEvent.keyDown(result()!, { key: 'Escape' });
+  expect(result()).toBeNull();
+  expect(document.activeElement).toBe(input);
+});

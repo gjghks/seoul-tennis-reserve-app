@@ -121,3 +121,36 @@ it('앞서 보낸 글이 이미 저장된 뒤에 고친 내용은 반영되지 �
   expect(toast).toHaveBeenLastCalledWith(EDITS_LOST_MESSAGE, 'info');
   vi.unstubAllGlobals();
 });
+
+it('날짜를 숫자로 이어 적어도 연도가 네 자리를 넘지 않는다', () => {
+  render(<TransferForm />);
+  expect(screen.getByLabelText(/날짜/)).toHaveAttribute('max', '9999-12-31');
+});
+
+it('취소하면 양도 목록으로 간다', () => {
+  render(<TransferForm />);
+  push.mockClear();
+  fireEvent.click(screen.getByRole('button', { name: '취소' }));
+  expect(push).toHaveBeenCalledWith('/transfers');
+});
+
+it('등록하는 동안에는 고치거나 취소할 수 없고, 실패하면 다시 고칠 수 있다', async () => {
+  let fail = (_: Error) => {};
+  vi.stubGlobal('fetch', vi.fn(() => new Promise((_, reject) => { fail = reject; })));
+  vi.stubGlobal('alert', vi.fn());
+  const { container } = render(<TransferForm />);
+  const title = screen.getByLabelText(/제목/);
+  fireEvent.submit(container.querySelector('form')!);
+  expect(title).toBeDisabled();
+  expect(screen.getByRole('button', { name: '취소' })).toBeDisabled();
+  await waitFor(() => { fail(new TypeError('Failed to fetch')); expect(title).toBeEnabled(); });
+  vi.unstubAllGlobals();
+});
+
+it.each([/원가/, /양도가/])('%s 칸에서 마우스 휠을 굴려도 가격이 바뀌지 않게 칸을 벗어난다', (label) => {
+  render(<TransferForm />);
+  const field = screen.getByLabelText(label);
+  field.focus();
+  fireEvent.wheel(field);
+  expect(document.activeElement).not.toBe(field);
+});

@@ -79,3 +79,17 @@ it.each([
   expect(requestInstall).toHaveBeenCalledTimes(guided ? 1 : 0);
   expect(sent()).toEqual([]);
 });
+
+it.each([
+  ['granted', '알림 설정에 실패했습니다. 잠시 후 다시 시도해주세요'],
+  ['default', '알림 권한을 허용해주세요'],
+])('이 기기를 등록하지 못하면 이유에 맞게 알린다: 권한 %s', async (permission, message) => {
+  vi.stubGlobal('Notification', { permission });
+  push = { isSubscribed: false, permission: 'default', subscribe };
+  subscribe.mockResolvedValueOnce(false);
+  alerts = [];
+  render(<CourtAlertButton court={court} districtSlug="seongbuk-gu" />);
+  fireEvent.click(screen.getByRole('button', { name: '접수 시작 알림 받기' }));
+  await waitFor(() => expect(showToast).toHaveBeenCalledWith(message, 'error'));
+  expect(sent()).toEqual([]);
+});

@@ -21,6 +21,7 @@ import { MATCH_TYPE_LABELS } from '@/lib/constants/tennis';
 import { CONTACT_TYPE_LABELS } from '@/lib/constants/transfers';
 import { isNotFound } from '@/lib/fetchJson';
 import { getKSTComponents, getKSTDateString } from '@/lib/date';
+import { hasStarted } from '@/lib/playTime';
 import { sendJson } from '@/lib/utils/sendJson';
 import { ntrpRange } from './ntrpRange';
 
@@ -60,7 +61,8 @@ export default function MatchingPostDetail({ id }: { id: string }) {
 
   const isAuthor = user?.id === post.author_id;
   const isFull = post.accepted_count >= post.max_participants;
-  const isPast = post.play_date < getKSTDateString();
+  const canAccept = post.status === 'open' || post.status === 'closed';
+  const isPast = post.play_date < getKSTDateString() || hasStarted(post.play_date, post.play_time_start);
 
   const myStatus = post.my_application_status;
   const endedText = post.status === 'cancelled' ? '작성자가 모집을 취소했습니다.'
@@ -161,6 +163,7 @@ export default function MatchingPostDetail({ id }: { id: string }) {
       <h3 className={cn('text-lg mb-4', themeClass('font-black text-black dark:text-slate-100', 'font-bold text-gray-900 dark:text-slate-100'))}>매칭 신청하기</h3>
       <textarea
         id="applyMessage"
+        disabled={isApplying}
         value={applyMessage}
         onChange={(e) => setApplyMessage(e.target.value)}
         placeholder="작성자에게 남길 메시지를 적어주세요. (선택)"
@@ -178,7 +181,7 @@ export default function MatchingPostDetail({ id }: { id: string }) {
         onClick={handleApply}
         disabled={isApplying}
         className={cn(
-          'w-full py-4 text-center transition-all',
+          'w-full py-4 text-center transition-all disabled:opacity-50 disabled:cursor-not-allowed',
           themeClass(
             'bg-[#22c55e] border-2 border-black rounded-[5px] font-black text-black shadow-[4px_4px_0px_0px_#000]',
             'bg-green-600 rounded-xl font-bold text-white hover:bg-green-700 shadow-md'
@@ -339,19 +342,19 @@ export default function MatchingPostDetail({ id }: { id: string }) {
           )}>
             <div className="w-full mb-2"><h3 className={cn('text-lg', themeClass('font-black text-black dark:text-slate-100', 'font-bold text-gray-900 dark:text-slate-100'))}>관리</h3></div>
             {post.status === 'open' && (
-              <button type="button" onClick={() => handleUpdateStatus('closed')} disabled={isUpdatingStatus} className={cn('px-4 py-2 text-sm', themeClass('bg-[#ffc400] text-black font-black border-2 border-black rounded-[5px]', 'bg-yellow-100 text-yellow-800 font-bold rounded-lg'))}>모집 마감</button>
+              <button type="button" onClick={() => handleUpdateStatus('closed')} disabled={isUpdatingStatus} className={cn('px-4 py-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed', themeClass('bg-[#ffc400] text-black font-black border-2 border-black rounded-[5px]', 'bg-yellow-100 text-yellow-800 font-bold rounded-lg'))}>모집 마감</button>
             )}
             {post.status === 'closed' && !isFull && !isPast && (
-              <button type="button" onClick={() => handleUpdateStatus('open')} disabled={isUpdatingStatus} className={cn('px-4 py-2 text-sm', themeClass('bg-[#22c55e] text-black font-black border-2 border-black rounded-[5px]', 'bg-green-100 text-green-800 font-bold rounded-lg'))}>모집 재개</button>
+              <button type="button" onClick={() => handleUpdateStatus('open')} disabled={isUpdatingStatus} className={cn('px-4 py-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed', themeClass('bg-[#22c55e] text-black font-black border-2 border-black rounded-[5px]', 'bg-green-100 text-green-800 font-bold rounded-lg'))}>모집 재개</button>
             )}
             {(post.status === 'open' || post.status === 'closed') && (
               <>
-                <button type="button" onClick={() => handleUpdateStatus('completed')} disabled={isUpdatingStatus} className={cn('px-4 py-2 text-sm', themeClass('bg-gray-300 text-black font-black border-2 border-black dark:border-[#f1f3f8] rounded-[5px]', 'bg-gray-200 text-gray-800 font-bold rounded-lg'))}>경기 완료</button>
-                <button type="button" onClick={() => handleUpdateStatus('cancelled')} disabled={isUpdatingStatus} className={cn('px-4 py-2 text-sm', themeClass('bg-[#ff90e8] text-black font-black border-2 border-black rounded-[5px]', 'bg-red-100 text-red-800 font-bold rounded-lg'))}>경기 취소</button>
+                <button type="button" onClick={() => handleUpdateStatus('completed')} disabled={isUpdatingStatus} className={cn('px-4 py-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed', themeClass('bg-gray-300 text-black font-black border-2 border-black dark:border-[#f1f3f8] rounded-[5px]', 'bg-gray-200 text-gray-800 font-bold rounded-lg'))}>경기 완료</button>
+                <button type="button" onClick={() => handleUpdateStatus('cancelled')} disabled={isUpdatingStatus} className={cn('px-4 py-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed', themeClass('bg-[#ff90e8] text-black font-black border-2 border-black rounded-[5px]', 'bg-red-100 text-red-800 font-bold rounded-lg'))}>경기 취소</button>
               </>
             )}
             <div className="w-full mt-2 pt-4 border-t border-gray-200 dark:border-slate-700">
-              <button type="button" onClick={handleDeletePost} disabled={isDeleting} className="text-red-500 font-bold text-sm underline">삭제하기</button>
+              <button type="button" onClick={handleDeletePost} disabled={isDeleting} className="text-red-500 font-bold text-sm underline disabled:opacity-50 disabled:cursor-not-allowed">삭제하기</button>
             </div>
           </div>
         )}
@@ -367,6 +370,9 @@ export default function MatchingPostDetail({ id }: { id: string }) {
             <h3 className={cn('text-lg mb-4', themeClass('font-black text-black dark:text-slate-100', 'font-bold text-gray-900 dark:text-slate-100'))}>
               신청자 목록 ({post.applications.length})
             </h3>
+            {isFull && canAccept && (
+              <p className={cn('mb-4 text-sm', themeClass('text-black/60 font-bold dark:text-slate-400', 'text-gray-500 dark:text-slate-400'))}>모집 인원이 찼습니다.</p>
+            )}
             {post.applications.length === 0 ? (
               <p className={themeClass('text-black/60 font-bold dark:text-slate-400', 'text-gray-500 dark:text-slate-400')}>아직 신청자가 없습니다.</p>
             ) : (
@@ -391,19 +397,21 @@ export default function MatchingPostDetail({ id }: { id: string }) {
                     )}
                     {app.status === 'pending' && (
                       <div className="flex gap-2 mt-3">
-                        <button
-                          type="button"
-                          onClick={() => handleApplicationStatus(app.id, 'accepted')}
-                          disabled={isDeciding || isFull || !(post.status === 'open' || post.status === 'closed')}
-                          className={cn('flex-1 py-2 text-sm', themeClass('bg-[#22c55e] text-black font-black border-2 border-black rounded-[5px]', 'bg-green-600 text-white font-bold rounded-lg'))}
-                        >
-                          수락
-                        </button>
+                        {canAccept && (
+                          <button
+                            type="button"
+                            onClick={() => handleApplicationStatus(app.id, 'accepted')}
+                            disabled={isDeciding || isFull}
+                            className={cn('flex-1 py-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed', themeClass('bg-[#22c55e] text-black font-black border-2 border-black rounded-[5px]', 'bg-green-600 text-white font-bold rounded-lg'))}
+                          >
+                            수락
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => handleApplicationStatus(app.id, 'rejected')}
                           disabled={isDeciding}
-                          className={cn('flex-1 py-2 text-sm', themeClass('bg-white dark:bg-slate-800 dark:text-slate-100 font-black border-2 border-black dark:border-[#f1f3f8] rounded-[5px]', 'bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-600 text-gray-700 dark:text-slate-200 font-bold rounded-lg'))}
+                          className={cn('flex-1 py-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed', themeClass('bg-white dark:bg-slate-800 dark:text-slate-100 font-black border-2 border-black dark:border-[#f1f3f8] rounded-[5px]', 'bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-600 text-gray-700 dark:text-slate-200 font-bold rounded-lg'))}
                         >
                           거절
                         </button>
@@ -435,7 +443,7 @@ export default function MatchingPostDetail({ id }: { id: string }) {
                   onClick={handleCancelApplication}
                   disabled={isApplying}
                   className={cn(
-                    'w-full py-4 text-center transition-all',
+                    'w-full py-4 text-center transition-all disabled:opacity-50 disabled:cursor-not-allowed',
                     themeClass(
                       'bg-white dark:bg-slate-800 border-2 border-black dark:border-[#f1f3f8] rounded-[5px] font-black text-black dark:text-slate-100 shadow-[4px_4px_0px_0px_#000] dark:shadow-[4px_4px_0px_0px_#f1f3f8]',
                       'bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl font-bold text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 shadow-sm'

@@ -43,6 +43,6 @@ it.each(['load', 'error'])('lets go of the original photo after %s', async (even
   vi.spyOn(document, 'createElement').mockReturnValueOnce(canvas as unknown as HTMLCanvasElement);
   const result = compressImage(file('a.jpg', 18));
   if (event === 'load') expect(await result).toMatchObject({ width: 1200, height: 900 });
-  else await expect(result).rejects.toThrow('이미지 로드 실패');
+  else await expect(result).rejects.toThrow('이 브라우저에서 열 수 없는 사진입니다: a.jpg');
   expect(revoke).toHaveBeenCalledExactlyOnceWith('blob:1');
 });

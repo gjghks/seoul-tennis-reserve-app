@@ -173,7 +173,19 @@ export default function CourtLocationInput({ locationType, courtId, courtName, d
       </div>
 
       {locationType === 'seoul_court' ? (
-        <div className="relative" ref={dropdownRef}>
+        <div
+          className="relative"
+          ref={dropdownRef}
+          onBlur={(e) => {
+            // 사파리는 결과를 누를 때 relatedTarget이 null이라, 그때 닫으면 고를 수 없다.
+            if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setShowDropdown(false);
+          }}
+          onKeyDown={(e) => {
+            if (e.key !== 'Escape' || !showDropdown) return;
+            e.currentTarget.querySelector('input')?.focus();
+            setShowDropdown(false);
+          }}
+        >
           {courtId ? (
             <div className={themeClass(
               'flex items-center justify-between border-2 border-black dark:border-[#f1f3f8] rounded-[5px] p-2.5 bg-[#a3e635]/20',
