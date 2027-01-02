@@ -11,5 +11,5 @@ export function courtPlaceLabel(placeName: string): string {
 /** 실내외를 함께 운영하는 곳은 날씨 영향을 받으므로 실외로 본다. */
 export function isOutdoorCourt({ SVCNM, PLACENM, DTLCONT }: Pick<SeoulService, 'SVCNM' | 'PLACENM' | 'DTLCONT'>): boolean {
   if (/실내|indoor/i.test(`${SVCNM || ''} ${PLACENM || ''}`)) return false;
-  return !/실내|indoor/i.test(DTLCONT || '') || /실외|outdoor/i.test(DTLCONT || '');
+  return !/실내|indoor/i.test(DTLCONT || '') || /실외|야외|outdoor/i.test(DTLCONT || '');
 }

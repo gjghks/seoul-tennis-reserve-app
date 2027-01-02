@@ -39,7 +39,7 @@ const TAG_DEFINITIONS: Array<{
   { key: 'parking', label: '주차', icon: '🅿️', color: 'bg-blue-200', keywords: ['주차장', '주차'] },
   { key: 'shower', label: '샤워실', icon: '🚿', color: 'bg-cyan-200', keywords: ['샤워실', '샤워', '탈의'] },
   { key: 'surface-clay', label: '클레이', icon: '🎾', color: 'bg-orange-200', keywords: ['클레이'] },
-  { key: 'surface-hard', label: '하드코트', icon: '🎾', color: 'bg-zinc-200', keywords: ['하드코트', '하드'] },
+  { key: 'surface-hard', label: '하드코트', icon: '🎾', color: 'bg-zinc-200', keywords: ['하드코트', '하드', '케미칼'] },
   { key: 'surface-turf', label: '인조잔디', icon: '🎾', color: 'bg-lime-200', keywords: ['인조잔디', '잔디코트'] },
 ];
 
@@ -70,8 +70,8 @@ function toMinutes(time: string): number | null {
 }
 
 function extractReservationTag(text: string): FacilityTag | null {
-  // '매월 2회 오픈'이나 '월 3회 이상 시 이용 정지'는 한 사람의 예약 한도가 아니다.
-  const limit = [...text.matchAll(/(매\s*|\d\s*)?(?:월|한\s*달)\s*(\d{1,2})\s*회(?!\s*(?:오픈|이상))/g)].find((match) => {
+  // '매월 2회 오픈'이나 '월 3회 이상 시 이용 정지', '월 2회 취소 시 이용 제한'은 한 사람의 예약 한도가 아니다.
+  const limit = [...text.matchAll(/(매\s*|\d\s*)?(?:월|한\s*달)\s*(\d{1,2})\s*회(?!\s*(?:오픈|이상|취소))/g)].find((match) => {
     const nearby = text.slice(Math.max(0, match.index - 30), match.index + match[0].length + 15);
     return !match[1] && /예약|이용|사용/.test(nearby);
   });
@@ -113,6 +113,15 @@ export function extractFacilityTags(court: SeoulService): FacilityTag[] {
     pushTag({ key: 'court-count', label: `${enrichment.courtCount}면`, icon: '🏟️', color: 'bg-violet-200' });
   }
 
+  const svcName = normalizeText(court.SVCNM || '');
+  const hasOutdoorInName = /야외|아웃도어/.test(svcName);
+  const hasIndoorInName = /실내|인도어/.test(svcName);
+
+  const detailText = normalizeText(stripHtml(court.DTLCONT || ''));
+  const isMentioned = (definition: (typeof TAG_DEFINITIONS)[number]) =>
+    !(definition.key === 'parking' && /별도\s*주차장\s*없/.test(detailText)) &&
+    definition.keywords.some(keyword => detailText.includes(keyword) && !isNegated(detailText, keyword));
+
   let surfaceHandled = false;
   if (enrichment) {
     const cat = enrichment.surfaceCategory as SurfaceCategory;
@@ -121,24 +130,38 @@ export function extractFacilityTags(court: SeoulService): FacilityTag[] {
       pushTag({ ...mapped, icon: '🎾' });
       surfaceHandled = true;
     } else if (cat === 'mixed' && enrichment.surfaces.length > 0) {
-      const first = enrichment.surfaces[0].type;
-      const matchedDef = TAG_DEFINITIONS.find(d =>
-        d.key.startsWith('surface-') && d.keywords.some(kw => first.includes(kw))
-      );
-      if (matchedDef) {
-        pushTag({ key: matchedDef.key, label: first, icon: '🎾', color: matchedDef.color });
+      // '야외 인조잔디 1면, 실내 하드 3면'처럼 나뉘어 있으면 이 코트에 맞는 바닥만 쓴다.
+      const side = hasIndoorInName ? '실내' : hasOutdoorInName ? '야외' : null;
+      const ownSurface = side && enrichment.surfaceDisplay.split(', ').find(part => part.startsWith(side));
+      const matchedDefs = enrichment.surfaces
+        .filter(({ type }) => !ownSurface || ownSurface.includes(type))
+        .flatMap(({ type }) => TAG_DEFINITIONS.find(d =>
+          d.key.startsWith('surface-') && d.keywords.some(kw => type.includes(kw))
+        ) ?? []);
+      // 삼청처럼 안내문에 예약하는 코트의 바닥만 적힌 곳은 그 바닥만 쓴다.
+      const mentionedDefs = matchedDefs.filter(isMentioned);
+      const shownDefs = mentionedDefs.length > 0 ? mentionedDefs : matchedDefs;
+      if (shownDefs.length > 0) {
+        const { key, icon, color } = shownDefs[0];
+        pushTag({ key, label: shownDefs.map(d => d.label).join('·'), icon, color });
         surfaceHandled = true;
       }
     }
   }
 
-  const detailText = normalizeText(stripHtml(court.DTLCONT || ''));
   const nonSurfaceDefinitions = surfaceHandled
     ? TAG_DEFINITIONS.filter(d => !d.key.startsWith('surface-'))
     : TAG_DEFINITIONS;
 
+  // 둘을 따로 넣으면 TAG_LIMIT에 걸려 '실내'만 남을 수 있다.
+  const hasBothSides = !hasIndoorInName && !hasOutdoorInName &&
+    TAG_DEFINITIONS.filter(d => d.key === 'indoor' || d.key === 'outdoor').every(isMentioned);
+
   for (const definition of nonSurfaceDefinitions) {
-    if (definition.keywords.some(keyword => detailText.includes(keyword) && !isNegated(detailText, keyword))) {
+    if (hasBothSides && definition.key === 'outdoor') continue;
+    if (hasBothSides && definition.key === 'indoor') {
+      pushTag({ key: 'indoor-outdoor', label: '실내·실외', icon: definition.icon, color: definition.color });
+    } else if (isMentioned(definition)) {
       pushTag({
         key: definition.key,
         label: definition.label,
@@ -158,9 +181,6 @@ export function extractFacilityTags(court: SeoulService): FacilityTag[] {
     pushTag({ key: 'night-available', label: '야간 이용 가능', icon: '🌙', color: 'bg-indigo-200' });
   }
 
-  const svcName = normalizeText(court.SVCNM || '');
-  const hasOutdoorInName = /야외|아웃도어/.test(svcName);
-  const hasIndoorInName = /실내|인도어/.test(svcName);
   if (hasOutdoorInName && seen.has('indoor')) {
     const idx = tags.findIndex(t => t.key === 'indoor');
     if (idx !== -1) { tags.splice(idx, 1); seen.delete('indoor'); }

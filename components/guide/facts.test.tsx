@@ -5,6 +5,8 @@ vi.mock('@/lib/cn', () => ({ useThemeClass: () => (_: string, minimal: string) =
 vi.mock('@/contexts/ThemeContext', () => ({ useTheme: () => ({ isNeoBrutalism: false }) }));
 vi.mock('@/lib/hooks/useInView', () => ({ useInView: () => ({ ref: () => {}, inView: true }) }));
 
+import AboutPage from '@/app/about/page';
+import SitemapPage from '@/app/sitemap-page/page';
 import LadderGuideContent from './LadderGuideContent';
 import RecordsGuideContent from './RecordsGuideContent';
 import ReservationGuideContent from './ReservationGuideContent';
@@ -49,4 +51,22 @@ it('양도 가이드는 양도를 금지하는 코트가 많다고 알리고, �
   render(<TransfersGuideContent />);
   expect(screen.getByRole('note')).toHaveTextContent('예약 양도를 금지');
   expect(text()).not.toMatch(/응봉|시민의숲|보라매/);
+});
+
+// 근거: 남부·동부도로사업소(1시간), 서남·탄천물재생센터와 마루공원(조명은 온라인 결제만)의 공식 안내문(2027-01-02 확인)
+it('예약 가이드는 코트마다 다른 결제 기한과 조명료를 하나로 단정하지 않는다', () => {
+  render(<ReservationGuideContent />);
+  expect(text()).not.toMatch(/2시간 이내|\+30%/);
+  expect(text()).toContain('보통 예약 후 2시간이지만 1시간인 곳도 있습니다');
+  expect(text()).toContain('조명료와 결제 방법은 코트마다 다릅니다');
+});
+
+it('소개와 사이트맵은 없는 기능을 약속하지 않는다', () => {
+  const { unmount } = render(<AboutPage />);
+  expect(text()).toContain('구별 시설 수·예약 가능·경쟁률을 한눈에 비교');
+  expect(text()).toContain('코트 상세 화면에서 알림을 켠 코트');
+  expect(text()).not.toMatch(/예약률·평점|즐겨찾기한 코트의 예약|코트별 전적|세트 스코어/);
+  unmount();
+  render(<SitemapPage />);
+  expect(text()).toContain('자치구별 시설 수·예약 가능·경쟁률 비교');
 });

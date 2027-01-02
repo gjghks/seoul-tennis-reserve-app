@@ -474,7 +474,7 @@ const FACILITY_DATA: FacilityEnrichment[] = [
     ],
     "surfaceCategory": "artificial_grass",
     "surfaceDisplay": "인조잔디",
-    "area": 5103,
+    "area": 0,
     "siteArea": 1506,
     "builtYear": 2018,
     "owner": "중랑구",
@@ -1238,8 +1238,8 @@ const FACILITY_DATA: FacilityEnrichment[] = [
         "count": 4
       }
     ],
-    "surfaceCategory": "artificial_grass",
-    "surfaceDisplay": "인조잔디 10면, 케미칼 4면",
+    "surfaceCategory": "mixed",
+    "surfaceDisplay": "인조잔디 10면 (실외 7·실내 3), 케미칼(하드) 4면",
     "area": 12700,
     "siteArea": 12700,
     "builtYear": 2010,
@@ -1831,8 +1831,8 @@ const FACILITY_DATA: FacilityEnrichment[] = [
     "website": "www.ijongno.co.kr",
     "indoorOutdoor": null,
     "lighting": {
-      "count": 9,
-      "lux": 500
+      "count": 0,
+      "lux": null
     },
     "spectatorSeats": null,
     "renovation": null
@@ -2226,6 +2226,86 @@ const FACILITY_DATA: FacilityEnrichment[] = [
     "website": "hangang.seoul.go.kr",
     "indoorOutdoor": "outdoor",
     "lighting": null,
+    "spectatorSeats": null,
+    "renovation": null
+  },
+  {
+    "facilityName": "용산어린이정원 테니스장",
+    "normalizedName": "용산어린이정원",
+    "district": "용산구",
+    "address": "용산동5가 2-1",
+    "courtCount": 6,
+    "surfaces": [
+      {
+        "type": "하드코트",
+        "count": 4
+      },
+      {
+        "type": "인조잔디",
+        "count": 2
+      }
+    ],
+    "surfaceCategory": "mixed",
+    "surfaceDisplay": "하드코트 4면, 인조잔디 2면",
+    "area": 0,
+    "siteArea": 0,
+    "builtYear": null,
+    "owner": null,
+    "manager": null,
+    "contact": "070-8833-5808",
+    "website": "yongsanparkstory.kr",
+    "indoorOutdoor": "outdoor",
+    "lighting": null,
+    "spectatorSeats": null,
+    "renovation": null
+  },
+  {
+    "facilityName": "안양천 테니스장 (오금교 밑)",
+    "normalizedName": "안양천",
+    "district": "양천구",
+    "address": "신정동 871-6",
+    "courtCount": 3,
+    "surfaces": [
+      {
+        "type": "하드코트",
+        "count": 3
+      }
+    ],
+    "surfaceCategory": "hard",
+    "surfaceDisplay": "하드코트 3면",
+    "area": 0,
+    "siteArea": 0,
+    "builtYear": null,
+    "owner": "양천구",
+    "manager": "양천구청",
+    "contact": "양천구청 체육과 (02-2620-3419)",
+    "website": "www.yangcheon.go.kr",
+    "indoorOutdoor": "outdoor",
+    "lighting": null,
+    "spectatorSeats": null,
+    "renovation": null
+  },
+  {
+    "facilityName": "가산유수지 체육공원 테니스장",
+    "normalizedName": "가산유수지체육공원",
+    "district": "금천구",
+    "address": null,
+    "courtCount": 1,
+    "surfaces": [],
+    "surfaceCategory": "unknown",
+    "surfaceDisplay": "",
+    "area": 0,
+    "siteArea": 0,
+    "builtYear": null,
+    "owner": "금천구",
+    "manager": "금천구청",
+    "contact": "금천구청 치수과 (02-2627-2038)",
+    "website": "www.geumcheon.go.kr",
+    "indoorOutdoor": "outdoor",
+    "lighting": {
+      "count": 0,
+      "lux": null
+    },
     "spectatorSeats": null,
     "renovation": null
   }

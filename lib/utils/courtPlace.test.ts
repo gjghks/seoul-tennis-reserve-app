@@ -31,6 +31,9 @@ describe('isOutdoorCourt', () => {
 
   it('이름이나 안내문에 실내만 있으면 실내 코트로 본다', () => {
     expect(isOutdoorCourt({ SVCNM: '1월계남테니스실내A코트(평일주간)', PLACENM: '계남근린공원', DTLCONT: '실외 코트 별도' })).toBe(false);
+    const gyenam = '코트사용 안내 구분 야외 실내A 실내B 실내C 코트종류 인조잔디 하드 하드 하드';
+    expect(isOutdoorCourt({ SVCNM: '1월계남테니스야외코트(평일주간)', PLACENM: '계남근린공원', DTLCONT: gyenam })).toBe(true);
+    expect(isOutdoorCourt({ SVCNM: '1월계남테니스실내A코트(평일주간)', PLACENM: '계남근린공원', DTLCONT: gyenam })).toBe(false);
     expect(isOutdoorCourt({ SVCNM: '가 코트', PLACENM: '가', DTLCONT: '실내 하드코트 2면' })).toBe(false);
   });
 });

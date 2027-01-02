@@ -125,7 +125,21 @@ it('구별 비교도 가이드와 같은 최신 숫자와 시각을 쓰고, 당�
   setLive([court('A', '접수중'), court('B', '예약마감'), court('G', '예약마감', '강남구')], NEWER);
   render(<CompareContent savedStats={saved} />);
   expect(text()).toContain('1월 1일 00:20 기준');
-  expect(text()).toContain('1예약 가능');
+  expect(text()).toContain('1곳예약 가능');
   await act(() => pull.refresh());
   expect(live.mutate).toHaveBeenCalledTimes(1);
+});
+
+it('가이드는 모든 구에 맞지 않는 예약일, 예약 방법, 무료 이용 대상을 단정하지 않는다', () => {
+  const stats = computeAllDistrictStats([
+    { ...court('INDEP_1', '외부예약', '강북구'), PAYATNM: '무료' }, court('A', '예약마감'),
+  ], SAVED_AT);
+  const view = render(<GuideContent district="gangbuk-gu" savedStats={stats} />);
+  expect(text()).toContain('시설마다 예약 방법(온라인·전화)이 다릅니다');
+  expect(text()).toContain('해당 구나 동 주민만 예약할 수 있는 곳도 있으니');
+  expect(text()).not.toMatch(/시설관리공단 예약 시스템|비용 부담 없이/);
+  view.unmount();
+  render(<GuideContent district="jung-gu" savedStats={stats} />);
+  expect(text()).toContain('예약 오픈일은 코트마다 다르니');
+  expect(text()).not.toMatch(/매월 1일|전월 말/);
 });

@@ -105,6 +105,15 @@ describe('computeDistrictStats — aggregation basics', () => {
     expect(stats.courtNames).toEqual(['코트A', '코트B']);
     expect(stats.placeNames).toEqual(['공원1', '공원2']);
   });
+
+  it('lists merged courts once under the facility name, as many as it counts', () => {
+    const stats = computeDistrictStats([
+      svc({ SVCID: 'S1', AREANM: '광진구', PLACENM: '테니스장 A코트' }),
+      svc({ SVCID: 'S2', AREANM: '광진구', PLACENM: '테니스장 B코트' }),
+      svc({ SVCID: 'S3', AREANM: '광진구', PLACENM: '' }),
+    ]);
+    expect(stats.placeNames).toEqual(['서울어린이대공원 테니스장']);
+  });
 });
 
 describe('computeDistrictStats — facility dedup (PLACENM)', () => {

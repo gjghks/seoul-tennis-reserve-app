@@ -105,6 +105,15 @@ describe('curated court facts', () => {
     ['INDEP_SP001', '19번 코트는 2026년 11월 1일부터 보수 완료 시까지 중단', null],
     ['INDEP_SP003', '주말·공휴일 5,200원', null],
     ['INDEP_DB002', '예약자 본인 참석 필수', null],
+    ...['INDEP_YD001', 'INDEP_YD002'].flatMap((id): [string, string, string | null][] => [
+      [id, '당일 사용분 환불 불가', null],
+      [id, '이용 시간이 지난 뒤 환불 신청하면 전액 환불, 이용 시간 전에 취소하면 10% 공제', '우천: 전액 환불'],
+    ]),
+    ...['INDEP_NW001', 'INDEP_NW002', 'INDEP_NW003', 'INDEP_NW004'].flatMap((id): [string, string, string | null][] => [
+      [id, '주말·공휴일: 5,200원\r\n', '5,200원 + 조명료'],
+      [id, '조명을 켜는 시간대만 1시간 3,000원 추가', null],
+    ]),
+    ['INDEP_SD001', '2코트는 평일 중 수요일과 주말에만 대관 신청 가능 (월·화·목·금 불가)', null],
   ])('%s: %s', (id, expected, removed) => {
     expect(textOf(id)).toContain(expected);
     if (removed) expect(textOf(id)).not.toContain(removed);

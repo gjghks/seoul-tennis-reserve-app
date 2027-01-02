@@ -144,7 +144,7 @@ export default function GuideContent({ district, savedStats }: GuideContentProps
             <p>
               무료 시설은 <strong>{stat.freeCourts}곳({stat.freeRate}%)</strong>으로,
               서울 평균({avg.freeRate}%)
-              {stat.freeRate > avg.freeRate ? '보다 높습니다. 비용 부담 없이 테니스를 즐기기 좋은 지역입니다.' :
+              {stat.freeRate > avg.freeRate ? '보다 높습니다.' :
                stat.freeRate < avg.freeRate ? '보다 낮습니다.' :
                '와 비슷한 수준입니다.'}
             </p>
@@ -182,7 +182,7 @@ export default function GuideContent({ district, savedStats }: GuideContentProps
             {stat.competitionRate !== null && stat.competitionRate >= 50 && (
               <li className="flex items-start gap-2">
                 <span className="shrink-0">💡</span>
-                <span>경쟁이 치열한 지역입니다. 예약 오픈 시간(보통 매월 1일 또는 전월 말)에 맞춰 빠르게 신청하세요.</span>
+                <span>경쟁이 치열한 지역입니다. 예약 오픈일은 코트마다 다르니 코트 안내문에서 미리 확인하고, 오픈 시간에 맞춰 빠르게 신청하세요.</span>
               </li>
             )}
             <li className="flex items-start gap-2">
@@ -194,14 +194,14 @@ export default function GuideContent({ district, savedStats }: GuideContentProps
                 <span className="shrink-0">💡</span>
                 <span>
                   {stat.nameKo}에는 무료 코트가 {stat.freeCourts}곳 있습니다.
-                  비용을 절약하고 싶다면 무료 시설을 먼저 확인해 보세요.
+                  무료 시설 중에는 해당 구나 동 주민만 예약할 수 있는 곳도 있으니, 코트 상세에서 이용 대상을 먼저 확인해 주세요.
                 </span>
               </li>
             )}
             <li className="flex items-start gap-2">
               <span className="shrink-0">💡</span>
               {stat.hasExternalOnly ? (
-                <span>각 자치구 시설관리공단 예약 시스템에서 직접 예약해야 합니다. 서울 테니스에서 해당 예약 사이트로 바로 이동할 수 있습니다.</span>
+                <span>시설마다 예약 방법(온라인·전화)이 다릅니다. 코트 상세에서 예약 방법을 확인해 주세요.</span>
               ) : stat.externalCourts > 0 ? (
                 <span>시설에 따라 서울시 공공서비스예약 시스템 또는 각 시설의 예약 사이트에서 직접 예약해야 합니다. 서울 테니스에서 예약 페이지로 바로 이동할 수 있습니다.</span>
               ) : (

@@ -144,7 +144,7 @@ export function computeDistrictStats(services: SeoulService[]): DistrictGuideSta
     earliestOpen: earliestMinutes !== null ? minutesToTime(earliestMinutes) : null,
     latestClose: latestMinutes !== null ? minutesToTime(latestMinutes) : null,
     courtNames: [...new Set(services.map(s => s.SVCNM))],
-    placeNames: [...new Set(services.map(s => s.PLACENM))],
+    placeNames: [...new Set(services.filter(s => s.PLACENM?.trim()).map(facilityKeyOf))],
     hasExternalOnly: total > 0 && externalCount === total,
   };
 }

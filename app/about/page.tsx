@@ -4,16 +4,17 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useThemeClass } from '@/lib/cn';
 import dynamic from 'next/dynamic';
+import { retryImport } from '@/lib/utils/retryImport';
 
 const FeedbackModal = dynamic(
-  () => import('@/components/feedback/FeedbackModal'),
+  () => retryImport(() => import('@/components/feedback/FeedbackModal')),
   { ssr: false }
 );
 
 const CORE_FEATURES = [
   { emoji: '🏠', title: '홈', desc: '자치구별 테니스장 목록, 인기 랭킹, 즐겨찾기 현황, 날씨·미세먼지를 한 화면에서' },
   { emoji: '📅', title: '오늘 예약', desc: '오늘 바로 예약할 수 있는 테니스장만 모아 빠르게 탐색' },
-  { emoji: '📊', title: '구별 비교', desc: '자치구별 코트 수·예약률·평점을 한눈에 비교' },
+  { emoji: '📊', title: '구별 비교', desc: '자치구별 시설 수·예약 가능·경쟁률을 한눈에 비교' },
   { emoji: '📈', title: '추이', desc: '접수 현황이 요일별·날짜별로 달라지는 모습 확인' },
   { emoji: '🗓️', title: '캘린더', desc: '날짜별 예약 현황을 캘린더에서 직관적으로 확인' },
   { emoji: '🎾', title: '경기 기록', desc: '나의 테니스 경기를 기록하고 통계로 실력 변화를 추적' },
@@ -35,14 +36,14 @@ const COURT_DETAIL_FEATURES = [
 
 const CONVENIENCE_FEATURES = [
   { title: '즐겨찾기', desc: '자주 이용하는 테니스장을 저장하고 홈에서 바로 확인' },
-  { title: '푸시 알림', desc: '즐겨찾기한 코트의 예약이 시작되면 알림으로 안내' },
+  { title: '푸시 알림', desc: '코트 상세 화면에서 알림을 켠 코트의 예약이 시작되면 푸시로 안내' },
   { title: '자치구 가이드', desc: '지역별 테니스장 특징·접근성·주차 등 상세 가이드' },
   { title: '인기 랭킹 TOP 5', desc: '평점·즐겨찾기·경쟁률을 종합한 인기 테니스장 랭킹' },
   { title: '앱 설치 (PWA)', desc: '홈 화면에 추가하여 앱처럼 사용' },
   { title: '테니스장 검색', desc: '이름이나 장소로 원하는 테니스장을 빠르게 검색' },
   { title: '카카오 공유', desc: '코트 정보를 카카오톡으로 간편하게 공유' },
   { title: '테마 전환', desc: '미니멀·네오브루탈리즘 두 가지 디자인 테마 지원' },
-  { title: '경기 통계', desc: '승률, 세트 스코어, 코트별 전적 등 자동 분석' },
+  { title: '경기 통계', desc: '승률, 상대별 전적, 월별 활동, 자주 간 코트 등 자동 분석' },
   { title: '유저 프로필', desc: '닉네임·아바타·NTRP 레이팅으로 나만의 테니스 프로필 구성' },
   { title: '벚꽃 시즌 테마', desc: '계절 테마로 벚꽃 배너와 오버레이를 즐겨보세요' },
 ] as const;

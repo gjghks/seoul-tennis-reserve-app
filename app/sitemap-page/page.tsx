@@ -14,7 +14,7 @@ export default function SitemapPage() {
   const mainPages = [
     { href: '/', label: '홈', description: '서울시 전체 테니스장 예약 현황' },
     { href: '/today', label: '오늘 예약', description: '오늘 예약 가능한 테니스장' },
-    { href: '/compare', label: '구별 비교', description: '자치구별 코트 수·예약률·평점 비교' },
+    { href: '/compare', label: '구별 비교', description: '자치구별 시설 수·예약 가능·경쟁률 비교' },
     { href: '/trends', label: '추이', description: '요일별·날짜별 접수 현황' },
     { href: '/calendar', label: '캘린더', description: '날짜별 예약 현황 캘린더 뷰' },
     { href: '/map', label: '지도', description: '전체 테니스장 지도 뷰' },

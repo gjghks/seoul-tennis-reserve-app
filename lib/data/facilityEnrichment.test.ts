@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { getIndependentCourts } from './independentCourts';
 import { findEnrichment, getAllFacilities, getMapPOIName } from './facilityEnrichment';
 
 // Regression cases from the 2026-09-29 25-district data audit.
@@ -73,6 +74,27 @@ describe('findEnrichment — 2026-09-29 audit fixes', () => {
     expect(a).not.toBeNull();
     expect(a).toBe(b);
     expect(a?.courtCount).toBe(3);
+  });
+
+  it('has a record for every independent court, so the surface filter can find it', () => {
+    const missing = getIndependentCourts().filter(c => !findEnrichment(c.SVCNM, c.AREANM, c.PLACENM)).map(c => c.SVCID);
+    expect(missing).toEqual([]);
+    expect(findEnrichment('용산어린이정원 테니스장', '용산구', '용산어린이정원 테니스장'))
+      .toMatchObject({ courtCount: 6, surfaceCategory: 'mixed', surfaceDisplay: '하드코트 4면, 인조잔디 2면' });
+    expect(findEnrichment('안양천 테니스장 (오금교 밑)', '양천구', '안양천 테니스장'))
+      .toMatchObject({ courtCount: 3, surfaceCategory: 'hard', manager: '양천구청' });
+    expect(findEnrichment('안양천 하드코트테니스장', '영등포구', '안양천 하드코트테니스장')?.courtCount).toBe(9);
+  });
+
+  // 서울물재생시설공단 시설 안내 (swr.or.kr C0200, C0207)
+  it('shows the official surfaces of 서남 and no unpublished lighting figures for 마루공원', () => {
+    expect(findEnrichment('서남물재생센터 테니스장 1번', '강서구', '서남물재생센터'))
+      .toMatchObject({ surfaceCategory: 'mixed', surfaceDisplay: '인조잔디 10면 (실외 7·실내 3), 케미칼(하드) 4면' });
+    expect(findEnrichment('마루공원 테니스장', '강남구', '마루공원')?.lighting).toEqual({ count: 0, lux: null });
+  });
+
+  it('hides the court area of 용마폭포공원, whose source figure is larger than the site', () => {
+    expect(findEnrichment('용마폭포공원 테니스장', '중랑구', '용마폭포공원')?.area).toBe(0);
   });
 
   it('no map POI name points at a private academy', () => {
