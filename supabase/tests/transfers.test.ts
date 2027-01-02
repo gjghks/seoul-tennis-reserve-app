@@ -136,3 +136,21 @@ it('판매자는 진행 중인 양도를 끝내거나 취소할 수만 있고, �
   await db.service(`update public.court_transfers set status = 'expired' where id = $1`, [other[0].id]);
   expect(await status()).toBe('expired');
 });
+
+it('사이트를 거치지 않아도 양도가는 원가를 넘을 수 없다', async () => {
+  const seller = await db.member('판매자');
+  const add = (original: number, asking: number, free = false) => db.as<{ id: string }>(seller, `
+    insert into public.court_transfers (seller_id, play_date, play_time_start, court_name, district, title, original_price, asking_price, is_free)
+    values ($1, '2020-02-01', '10:00', '코트', '중구', '양도해요', $2, $3, $4) returning id`, [seller, original, asking, free]);
+  await expect(add(10000, 10001)).rejects.toThrow('price_not_above_original');
+  await expect(add(0, 5000, true)).rejects.toThrow('price_not_above_original');
+  await add(0, 0, true);
+  const [{ id }] = await add(10000, 10000);
+  const set = (change: string) => db.as(seller, `update public.court_transfers set ${change} where id = $1`, [id]);
+  await expect(set('asking_price = 10001')).rejects.toThrow('price_not_above_original');
+  await expect(set('original_price = 9999')).rejects.toThrow('price_not_above_original');
+  await set('original_price = 9000, asking_price = 8000');
+  // 날짜가 지난 글을 마감하는 작업은 그대로 된다.
+  await db.admin(`update public.court_transfers set status = 'expired', updated_at = now() where play_date < '2021-01-01' and status in ('available', 'reserved')`);
+  expect(await db.admin('select status from public.court_transfers where id = $1', [id])).toEqual([{ status: 'expired' }]);
+});
